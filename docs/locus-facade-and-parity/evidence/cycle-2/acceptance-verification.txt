@@ -1,0 +1,57 @@
+=== Cycle 2 Independent Clean-Clone Acceptance Verification ===
+Clone source: /Users/draco/Work/fluxionlab/locus/main
+CLONE_HEAD: 1278b55d5fe3469f1b6fb1cfe30fc403b39541b1
+origin/main: 1278b55d5fe3469f1b6fb1cfe30fc403b39541b1 (HEAD == origin/main)
+Baseline commit: c1691d308b774e5aab24d9ad166e8404782f855f
+
+--- 1. scripts/ci.sh (clean clone, DELTA_DIR=/Users/draco/Work/fluxionlab/delta) ---
+[0/6] Ensuring local workspace dependencies (.deps/delta)... OK
+[1/6] Checking formatting (moon fmt --check ./src)... OK (8 tasks)
+[2/6] Updating & verifying package interfaces (.mbti)... OK (17 tasks, 0 drift)
+[3/6] Typechecking all packages & README doctests across native/js/wasm-gc (--deny-warn)... OK (26 tasks x 3)
+[4/6] native backend test suite: Total tests: 165, passed: 165, failed: 0.
+[5/6] js backend test suite: Total tests: 165, passed: 165, failed: 0.
+[6/6] wasm-gc backend test suite: Total tests: 165, passed: 165, failed: 0.
+Elapsed: 5s (exit 0)
+
+--- 2. D-06 Three-Backend Full-Package --release --deny-warn (clean clone) ---
+Packages enumerated (7): ./src/display_list ./src/input ./src/math ./src ./src/primitive ./src/scene ./src/spatial + README.mbt.md
+- native --release --deny-warn: Total tests: 165, passed: 165, failed: 0. (7s)
+- js --release --deny-warn: Total tests: 165, passed: 165, failed: 0. (1s)
+- wasm-gc --release --deny-warn: Total tests: 165, passed: 165, failed: 0. (<1s)
+Total clean-clone ci.sh + 3x --release elapsed: 13s (exit 0, 0 warnings)
+
+--- 3. Exact Per-Package Test Breakdown (native) ---
+- ./src/math: 28/28
+- ./src/primitive: 29/29
+- ./src/spatial: 21/21
+- ./src/scene: 23/23
+- ./src/input: 26/26
+- ./src/display_list: 22/22
+  (6 subpackages subtotal: 149/149, 0 regression from baseline 150 = 149 + 1 root smoke test)
+- ./src (including src/README.mbt.md -> ../README.mbt.md 4 doctests + 5 locus_test + 2 desktop_e2e + 4 canvas_e2e + 1 parity_stress): 16/16
+Total: 165/165
+
+--- 4. Static Boundary, Purity & MBTI Symbol Audit (clean clone) ---
+- grep -rnE '\bextern\b' src/: 0 matches (0 platform FFI)
+- grep -rnE '@(math|primitive|spatial|scene|input|display_list)\.' src/locus_test.mbt src/desktop_e2e_test.mbt src/canvas_e2e_test.mbt src/parity_stress_test.mbt README.mbt.md: 0 matches
+- git -C .deps/delta diff --exit-code: exit 0 (## main...origin/main)
+- src/README.mbt.md -> ../README.mbt.md: valid relative symlink
+- MBTI symbol audit:
+  Subpkg types: 66, Root exported types: 66, Missing: 0
+  Subpkg fns: 12, Root exported fns: 19 (own: 7: pointer_router, render_frame, render_frame_wire, render_frame_with_stats, scene_graph, version, wire_encoder), Missing: 0
+  Subpkg consts: 6, Root exported consts: 6, Missing: 0
+  Total root public symbols: 91; Private struct leaks in root mbti: 0
+- git diff --name-only c1691d3..HEAD: strictly restricted to README.mbt.md, src/README.mbt.md, src/{facade,locus_test,desktop_e2e_test,canvas_e2e_test,parity_stress_test}.mbt, src/moon.pkg, src/pkg.generated.mbti, and docs/locus-facade-and-parity/ (0 subpackage edits, 0 edits to prompt/locus.md or other task docs).
+
+--- 5. Independent Adversarial Probes (clean clone) ---
+- Probe 1 (Pre-dispose OwnerScope zero-leak check in parity_stress_test.mbt on native --release):
+  Injected strict pre-dispose checks (scene.diagnostics().is_clean(), router.diagnostics().active_listeners == 0, active_listener_scopes == 0, active_captures == 0) at all 8 mid-run 256-round checkpoints AND final teardown BEFORE router.dispose() and scene.dispose() -> PASSED (16/16). Proves OwnerScope::dispose() alone cleans 100% of retained nodes, bindings, and router listeners/captures with zero leaks masked by dispose().
+- Probe 2 (ABA generation guard disabled in src/math/handle.mbt GenArena):
+  Clean compile, runtime failure caught in src/desktop_e2e_test.mbt:305 (`3 != 2`, Total tests: 2, passed: 1, failed: 1).
+- Probe 3 (Old rendered_world_aabb damage omitted in src/scene/kinematics.mbt):
+  Clean compile, runtime failure caught in src/canvas_e2e_test.mbt:554 (`1 != 2`, Total tests: 4, passed: 3, failed: 1).
+- Probe 4 (EvenOdd star mutated to NonZero in src/canvas_e2e_test.mbt):
+  Clean compile, runtime failure caught in src/canvas_e2e_test.mbt:444 (`Some({ index: 7, gen: 1 }) != Some({ index: 6, gen: 1 })`, Total tests: 4, passed: 3, failed: 1).
+- Probe 5 (Leaked session_scope in src/parity_stress_test.mbt on native --release):
+  Clean compile, runtime failure caught in src/parity_stress_test.mbt:604 (`false` is not true, Total tests: 1, passed: 0, failed: 1).
