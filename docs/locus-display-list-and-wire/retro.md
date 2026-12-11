@@ -147,3 +147,48 @@
 - **本轮用量**：无
 - **活动墙钟**：~7 min
 - **下一步**：交由主 agent 派发 Cycle 2 验收者对 `M-02` 进行干净克隆独立核验。
+
+## Cycle 2 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 2` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-02 / Step 1` 工作者已留下检查点提交（`47910b2` + `af26ef1`，已推送至 `origin locus-display-list-and-wire`，工作树干净）与完整「工作者提案」并将 `M-02` 标为 `待审`，立即新起独立验收者执行 `Cycle 2` 干净克隆独立复验。
+- **上一轮预期核对**：无（待 `Cycle 2` 独立验收者对照 `Cycle 1` 验收预期逐条核对）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 2 预期（验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`、`docs/locus-display-list-and-wire/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 2` 独立验收者返回结论。
+
+## Cycle 2 验收（M-02）— 验收者
+
+- **轮次与角色**：`Cycle 2` / 验收者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受` — 里程碑 `M-02` 独立复验通过，标为 `已完成`（`milestones: 2/3`），风险 `R-04` 标为 `已退休`（`risks: 4/5`），进度量 `requirements_verified(up)` 实测推进至 `7`（新增确立 `REQ-05`–`REQ-07` 与 `REQ-08` 下游消费/`.mbti` 部分），`cycle` 推进至 `2/3`，`current-milestone` 置为 `M-03`，接受工作者提案将 `next-step` 置为 `M-03 / Step 1`。无实现缺陷，无验证缺口。
+- **上一轮预期核对**：
+  1. 「`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在检查点提交的干净克隆上于 `native` / `js` / `wasm-gc` 三后端 100% 通过、零警告、`.mbti` 零漂移，`wire_test.mbt` 与 `downstream_test.mbt` 覆盖全部 17 项 `RenderOp` 无损往返、逐记录 8 字节对齐审计、跨帧 `WireEncoder` 复用无残留、全类畸形/截断/未对齐/非有限浮点/栈失衡负例安全返回 `Err(WireError)` 及 `Q-07` 双宿主端到端链路且诊断归零」→ **命中**（于 `af26ef1` / 代码检查点 `47910b2` 临时干净克隆冷运行 `bash scripts/ci.sh` 三后端全部 `124/124 passed, 0 failed`、零警告、`.mbti` 零漂移，耗时 `3203 ms`；逐字节核对 17 条指令 `f64` 对齐与 `src/math` / `src/primitive` 构造不变量一致，并运行 3 项独立对抗探针覆盖 `Int32` 极值、零/负容量 `WireEncoder`、`Some(empty/0/transparent)` vs `None` 区分、`-0.0` 规范化、变长记录过短截断、非活跃槽位 `NaN` 拒绝与 32 层深嵌套 IEEE-754 位校验，三后端全部 `25/25` 通过；证据：`docs/locus-display-list-and-wire/evidence/cycle-2/acceptance-clean-clone.txt`）。
+  2. 「`git diff c74ef3f..HEAD --name-only` 严格限定于 `src/display_list/` 与 `docs/locus-display-list-and-wire/`，源码 `0` 处 `extern`，`.deps/delta` 零改动，检查点已推送至 `origin locus-display-list-and-wire`」→ **命中**（越界文件 `0`、`extern` 命中 `0`、`/Users/draco/Work/fluxionlab/delta` 脏文件 `0`、`origin/locus-display-list-and-wire == af26ef1`、`M-01` 既有实现文件零修改；证据：`docs/locus-display-list-and-wire/evidence/cycle-2/acceptance-clean-clone.txt`）。
+  3. 「预计投入：工作者 `~6–8 min`（1 步），验收者 `~3–4 min`」→ **命中**（工作者实测 `~7 min`，验收者实测 `~3 min`，且主要预期全部命中）。
+- **本轮预期与预计投入**：
+  1. `M-03 / Step 1` 完成非变基合并 `origin/main`、本地三后端门禁全绿、推送并创建 PR、双平台 GitHub Actions CI（`ubuntu-latest` / `macos-latest`）全绿并经 `gh pr merge --merge` 合入 `main`（PR 状态为 `MERGED` 且 PR 头提交为 `origin/main` 祖先）。
+  2. 验收者在 `origin/main` 临时干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 100% 通过、零警告、`.mbti` 零漂移、源码零 `extern`、`.deps/delta` 零改动，且本地 worktree 保持在 `locus-display-list-and-wire` 分支。
+  3. 预计投入：工作者 `~3–5 min`（含等待双平台 PR CI），验收者 `~2.5–3.5 min`。
+- **做法偏离**：无（工作者与此前独立评审均无偏离）。
+- **证据位置**：`docs/locus-display-list-and-wire/evidence/cycle-2/acceptance-clean-clone.txt`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：交由主 agent 派发 `M-03 / Step 1` 工作者。
+
+## Cycle 3 派发（M-03 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 3` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发新工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `Cycle 2` 独立验收结论为 `接受`（`M-02` `已完成`，`R-04` `已退休`，`milestones: 2/3`，`risks: 4/5`，`progress: requirements_verified(up): 0, 4, 7`，`next-step: M-03 / Step 1`），状态头与验收记录一致，新起工作者执行 `M-03 / Step 1`。
+- **上一轮预期核对**：Cycle 2 独立验收已完成核对（3 条预期全部命中，无实现缺陷；证据：`docs/locus-display-list-and-wire/evidence/cycle-2/acceptance-clean-clone.txt`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 3 预期（工作者 `~3–5 min`，验收者 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-03 / Step 1` 工作者完成合入 `main`、检查点提交与「工作者提案」。

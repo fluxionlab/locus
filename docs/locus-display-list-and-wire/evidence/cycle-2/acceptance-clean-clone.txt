@@ -1,0 +1,90 @@
+=== Cycle 2 Independent Acceptance (Clean Clone) ===
+Source worktree: /Users/draco/Work/fluxionlab/locus/locus-display-list-and-wire
+Clone dir: /tmp/locus-accept-c2.hxhbBZ
+Cloning into '/tmp/locus-accept-c2.hxhbBZ'...
+done.
+Note: switching to 'af26ef1b725e077cc4d7efafe74cbc25707f3001'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at af26ef1 docs(locus-display-list-and-wire): mark M-02 pending review and record Cycle 2 worker proposal and evidence
+
+--- Git Revision & Remote Sync ---
+Clone HEAD: af26ef1b725e077cc4d7efafe74cbc25707f3001
+Worktree origin/locus-display-list-and-wire: af26ef1b725e077cc4d7efafe74cbc25707f3001
+Code checkpoint 47910b2 ancestor check: OK
+
+--- Boundary Audit (git diff c74ef3f..HEAD --name-only) ---
+docs/locus-display-list-and-wire/evidence/cycle-1/acceptance-clean-clone.txt
+docs/locus-display-list-and-wire/evidence/cycle-1/boundary-audit.txt
+docs/locus-display-list-and-wire/evidence/cycle-1/ci.txt
+docs/locus-display-list-and-wire/evidence/cycle-2/boundary-audit.txt
+docs/locus-display-list-and-wire/evidence/cycle-2/ci.txt
+docs/locus-display-list-and-wire/evidence/d0/baseline-env-and-api-audit.txt
+docs/locus-display-list-and-wire/evidence/d0/clean-clone-ci.txt
+docs/locus-display-list-and-wire/evidence/d0/warm-ci.txt
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-task.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/retro.md
+src/display_list/builder.mbt
+src/display_list/builder_test.mbt
+src/display_list/downstream_test.mbt
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/types.mbt
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_test.mbt
+src/display_list/wire_types.mbt
+Outside boundary count: 0
+
+--- Zero extern Audit (src/display_list/) ---
+Extern matches: 0
+
+--- Upstream .deps/delta Clean Check ---
+Delta dirty count: 0
+
+--- Clean Clone Full CI Gate (bash scripts/ci.sh) ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 15 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 124, passed: 124, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 124, passed: 124, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 124, passed: 124, failed: 0.
+==> All CI gates passed.
+CI exit code: 0
+CI cold run elapsed ms: 3203
+
+--- Cycle 2 Independent Adversarial Probes (3 Backends) ---
+[native]
+Total tests: 25, passed: 25, failed: 0.
+[js]
+Total tests: 25, passed: 25, failed: 0.
+[wasm-gc]
+Total tests: 25, passed: 25, failed: 0.

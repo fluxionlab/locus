@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/3
-current-milestone: M-02
-milestones: 1/3
-risks: 3/5
-progress: requirements_verified(up): 0, 4
+cycle: 2/3
+current-milestone: M-03
+milestones: 2/3
+risks: 4/5
+progress: requirements_verified(up): 0, 4, 7
 reentries: 0
-next-step: M-02 / Step 1
+next-step: M-03 / Step 1
 ```
 
 # locus-display-list-and-wire 设计文档
@@ -167,8 +167,8 @@ next-step: M-02 / Step 1
 | `R-01` | 上游 `src/math`、`src/primitive`、`src/spatial`、`src/scene` 与 MoonBit 标准库 `core/buffer` / `builtin` 是否完备支撑 `src/display_list/` 零修改消费 | `D-01`–`D-05` | 立项期义务：逐符号审计 `src/{math,primitive,spatial,scene}/pkg.generated.mbti` 与 `~/.moon/lib/core/{buffer,builtin}/pkg.generated.mbti`。已确认全部构造器、访问器与 LE/IEEE-754 API 100% 就绪（证据 `evidence/d0/baseline-env-and-api-audit.txt`）。 | 已退休 |
 | `R-02` | 当前 102 测基线在临时干净克隆目录运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 与 GitHub PR CI 环境是否就绪 | 验收契约 1–3 | 立项期义务：核查 `.github/workflows/ci.yml`、`gh auth status` 并在临时干净克隆实测冷运行。已三后端 `102/102` 全绿、零警告（冷运行 `3196 ms`，热运行 `3207 ms`；证据 `evidence/d0/clean-clone-ci.txt`、`evidence/d0/warm-ci.txt`）。 | 已退休 |
 | `R-03` | 大型场景脏区剪枝、双矩阵滚动与自身裁剪分离、嵌套早退回滚栈平衡、以及 `1e7 px` 大坐标与 `1x`/`2x` 累积边缘像素对齐在三后端是否零误差成立 | `D-02`、`D-03` | 排入 `M-01`：已通过 `src/display_list/builder_test.mbt`（11 项全量黑盒测试）与 Cycle 1 干净克隆三后端门禁（`113/113` 全绿、零警告）及独立对抗探针（`13/13` 三后端全绿）验证退休（证据 `evidence/cycle-1/acceptance-clean-clone.txt`）。 | 已退休 |
-| `R-04` | IEEE-754 `Double`（含极值、`1e7 px`、次正规/负零规范值）小端二进制编解码在 `native` / `js` / `wasm-gc` 三后端是否 100% 比特无损一致，且全部 17 项 `RenderOp` 与畸形流负例均安全通过 | `D-04`、`D-05` | 排入 `M-02`：通过 `src/display_list/wire_test.mbt` 在 `native` / `js` / `wasm-gc` 三后端执行全变体往返、`inspect_wire_layout` 逐记录 `offset % 8 == 0` 校验、`WireEncoder` 跨帧复用无残留校验及全部 17 类畸形字节流负向测试；若某后端浮点位转换有差异则按纯整数位操作统一修复。 | 开放 |
-| `R-05` | `src/display_list/` 公开接口是否完整覆盖下游 `Q-07`（Desktop 120Hz VSync + Web/Mobile 嵌入式画布）零修改消费，且与并行分支 `Q-05` 合入 `main` 时零冲突通过双平台 GitHub Actions CI | `D-01`–`D-05` | 排入 `M-02`（`downstream_test.mbt` 模拟 `Q-07` 全部链路）与 `M-03`（`git merge origin/main` + PR + 双平台 `gh pr checks --watch` + `gh pr merge --merge` + `origin/main` 干净克隆 `bash scripts/ci.sh` 全绿）最终退休。 | 开放 |
+| `R-04` | IEEE-754 `Double`（含极值、`1e7 px`、次正规/负零规范值）小端二进制编解码在 `native` / `js` / `wasm-gc` 三后端是否 100% 比特无损一致，且全部 17 项 `RenderOp` 与畸形流负例均安全通过 | `D-04`、`D-05` | 排入 `M-02`：已通过 `src/display_list/wire_test.mbt`（9 项全量黑盒测试）、Cycle 2 干净克隆三后端门禁（`124/124` 全绿、零警告）及 3 项独立对抗探针（`25/25` 三后端全绿，含 `Int32` 极值、`-0.0` 规范化、变长记录截断与 32 层深嵌套 IEEE-754 位校验）验证退休（证据 `evidence/cycle-2/acceptance-clean-clone.txt`）。 | 已退休 |
+| `R-05` | `src/display_list/` 公开接口是否完整覆盖下游 `Q-07`（Desktop 120Hz VSync + Web/Mobile 嵌入式画布）零修改消费，且与并行分支 `Q-05` 合入 `main` 时零冲突通过双平台 GitHub Actions CI | `D-01`–`D-05` | 下游消费部分已在 `M-02` 通过 `downstream_test.mbt`（三后端全绿且 `scene`/`@delta` 诊断归零）核验；剩余合入 `main` 与双平台 PR CI 部分排入 `M-03`（`git merge origin/main` + PR + 双平台 `gh pr checks --watch` + `gh pr merge --merge` + `origin/main` 干净克隆 `bash scripts/ci.sh` 全绿）最终退休。 | 开放 |
 
 ## 5. 验收契约
 
@@ -224,7 +224,7 @@ next-step: M-02 / Step 1
 - **初始步划分**：
   - `M-01 / Step 1`：新建 `src/display_list/moon.pkg`、`src/display_list/types.mbt`、`src/display_list/builder.mbt`、`src/display_list/builder_test.mbt`，执行 `bash scripts/update-mbti.sh && bash scripts/ci.sh`，自查并推送检查点至 `origin locus-display-list-and-wire`，标 `M-01` 为 `待审`。
 
-### `M-02`：8 字节自然对齐小端二进制编解码协议、复用缓冲与下游 `Q-07` 消费核验（状态：`待审`）
+### `M-02`：8 字节自然对齐小端二进制编解码协议、复用缓冲与下游 `Q-07` 消费核验（状态：`已完成`）
 - **可观察的结果**：在 `src/display_list/` 交付 24 字节小端帧头 + 32 字节脏区 + 全记录 8 字节自然对齐的 `WireEncoder`（可复用 `@buffer.Buffer`）、`encode_frame`、全防御性 `decode_frame(Bytes) -> Result[DisplayFrame, WireError]`、`inspect_wire_layout`、全变体往返与全类畸形流负向测试 `wire_test.mbt` 以及模拟 `Q-07` 跨宿主消费的 `downstream_test.mbt`，更新零漂移 `src/display_list/pkg.generated.mbti`，`bash scripts/ci.sh` 三后端零警告全绿并推送检查点至 `origin locus-display-list-and-wire`。
 - **覆盖的 Task 要求**：`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`（下游消费与 `.mbti` 部分）。
 - **前置里程碑**：`M-01`。
