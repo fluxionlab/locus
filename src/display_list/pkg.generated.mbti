@@ -9,9 +9,27 @@ import {
 }
 
 // Values
+pub const WIRE_ALIGNMENT : Int32 = 8
+
+pub const WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
+
+pub const WIRE_HEADER_BYTES : Int32 = 24
+
+pub const WIRE_MAGIC : UInt32 = 0x5344434C
+
+pub const WIRE_RECT_BYTES : Int32 = 32
+
+pub const WIRE_VERSION : Int32 = 1
+
 pub fn build_display_list(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> DisplayFrame
 
 pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> (DisplayFrame, BuildStats)
+
+pub fn decode_frame(Bytes) -> Result[DisplayFrame, WireError]
+
+pub fn encode_frame(DisplayFrame) -> Bytes
+
+pub fn inspect_wire_layout(Bytes) -> Result[(WireHeader, Array[WireRecordSpan]), WireError]
 
 pub fn validate_stack_balance(Array[RenderOp]) -> Result[Unit, StackBalanceError]
 
@@ -102,6 +120,56 @@ pub(all) enum StackKind {
   Clip
   OpacityLayer
 }
+
+pub struct WireEncoder {
+  // private fields
+}
+pub fn WireEncoder::encode(Self, DisplayFrame) -> Bytes
+pub fn WireEncoder::last_byte_length(Self) -> Int32
+pub fn WireEncoder::new(capacity? : Int32) -> Self
+pub fn WireEncoder::reset(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WireError {
+  TruncatedHeader
+  InvalidMagic(UInt32)
+  UnsupportedVersion(Int32)
+  InvalidFlags(Int32)
+  UnalignedLength(Int32)
+  LengthMismatch(expected~ : Int32, actual~ : Int32)
+  NegativeCount(Int32)
+  TruncatedPayload(offset~ : Int32)
+  UnalignedRecord(offset~ : Int32, record_bytes~ : Int32)
+  RecordLengthMismatch(offset~ : Int32, expected~ : Int32, actual~ : Int32)
+  NonZeroPadding(offset~ : Int32)
+  UnknownOpcode(offset~ : Int32, opcode~ : Int32)
+  InvalidEnumTag(offset~ : Int32, tag~ : Int32)
+  NonFiniteFloat(offset~ : Int32)
+  InvalidValue(offset~ : Int32)
+  TrailingBytes(offset~ : Int32)
+  UnbalancedStack(StackBalanceError)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct WireHeader {
+  // private fields
+}
+pub fn WireHeader::byte_length(Self) -> Int32
+pub fn WireHeader::command_count(Self) -> Int32
+pub fn WireHeader::damage_count(Self) -> Int32
+pub fn WireHeader::flags(Self) -> Int32
+pub fn WireHeader::is_pixel_snapped(Self) -> Bool
+pub fn WireHeader::magic(Self) -> UInt32
+pub fn WireHeader::version(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct WireRecordSpan {
+  // private fields
+}
+pub fn WireRecordSpan::byte_offset(Self) -> Int32
+pub fn WireRecordSpan::is_aligned(Self) -> Bool
+pub fn WireRecordSpan::opcode(Self) -> Int32
+pub fn WireRecordSpan::record_bytes(Self) -> Int32
 
 // Type aliases
 

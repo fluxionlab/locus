@@ -2,6 +2,7 @@ import {
   "fluxionlab/locus/math",
   "fluxionlab/locus/primitive",
   "fluxionlab/locus/scene",
+  "moonbitlang/core/buffer",
 }
 
 import {
