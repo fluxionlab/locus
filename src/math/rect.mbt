@@ -17,7 +17,7 @@ pub struct Rect {
 ///|
 /// Returns the canonical empty rectangle `(0.0, 0.0, 0.0, 0.0)`.
 pub fn Rect::empty() -> Rect {
-  { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+  { x: 0.0, y: 0.0, width: 0.0, height: 0.0, }
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn Rect::new(
   if !(sx + width).is_finite() || !(sy + height).is_finite() {
     return Rect::empty()
   }
-  { x: sx, y: sy, width, height }
+  { x: sx, y: sy, width, height, }
 }
 
 ///|
@@ -76,7 +76,7 @@ pub fn Rect::from_ltrb(
   if !(sx + width).is_finite() || !(sy + height).is_finite() {
     return Rect::empty()
   }
-  { x: sx, y: sy, width, height }
+  { x: sx, y: sy, width, height, }
 }
 
 ///|
@@ -335,4 +335,410 @@ pub fn Rect::snap_to_pixel_grid(self : Rect, scale_factor : Double) -> Rect {
     return self
   }
   Rect::from_ltrb(l, t, r, b)
+}
+
+///|
+fn sanitize_corner_radius(r : Vec2) -> Vec2 {
+  let rx = sanitize_non_negative(r.x())
+  let ry = sanitize_non_negative(r.y())
+  if rx <= 0.0 || ry <= 0.0 {
+    Vec2::zero()
+  } else {
+    Vec2::new(rx, ry)
+  }
+}
+
+///|
+fn sanitize_circular_radius(r : Double) -> Vec2 {
+  let s = sanitize_non_negative(r)
+  if s <= 0.0 {
+    Vec2::zero()
+  } else {
+    Vec2::new(s, s)
+  }
+}
+
+///|
+fn edge_scale_ratio(extent : Double, a : Double, b : Double) -> Double {
+  let sum = a + b
+  if sum <= 0.0 {
+    1.0
+  } else if sum.is_finite() {
+    extent / sum
+  } else {
+    extent * 0.5 / (a * 0.5 + b * 0.5)
+  }
+}
+
+///|
+fn inset_corner(corner : Vec2, h_edge : Double, v_edge : Double) -> Vec2 {
+  if corner.is_zero() {
+    Vec2::zero()
+  } else {
+    sanitize_corner_radius(Vec2::new(corner.x() - h_edge, corner.y() - v_edge))
+  }
+}
+
+///|
+fn outset_corner(corner : Vec2, h_edge : Double, v_edge : Double) -> Vec2 {
+  if corner.is_zero() {
+    Vec2::zero()
+  } else {
+    sanitize_corner_radius(Vec2::new(corner.x() + h_edge, corner.y() + v_edge))
+  }
+}
+
+///|
+/// Independent elliptical corner radii (`top_left`, `top_right`,
+/// `bottom_right`, `bottom_left`) in logical pixels.
+///
+/// Each corner stores a non-negative finite `(rx, ry)` pair; if either axis is
+/// non-positive or non-finite the corner canonicalizes to a sharp `(0.0, 0.0)`
+/// corner.
+#valtype
+#derive(Eq, Hash, Debug)
+pub struct CornerRadii {
+  priv top_left : Vec2
+  priv top_right : Vec2
+  priv bottom_right : Vec2
+  priv bottom_left : Vec2
+}
+
+///|
+/// Returns zero (sharp) radii for all four corners.
+pub fn CornerRadii::zero() -> CornerRadii {
+  let z = Vec2::zero()
+  { top_left: z, top_right: z, bottom_right: z, bottom_left: z, }
+}
+
+///|
+/// Constructs uniform circular corner radii on all four corners.
+pub fn CornerRadii::uniform(radius : Double) -> CornerRadii {
+  let c = sanitize_circular_radius(radius)
+  { top_left: c, top_right: c, bottom_right: c, bottom_left: c, }
+}
+
+///|
+/// Constructs circular corner radii in CSS clockwise order
+/// `(top_left, top_right, bottom_right, bottom_left)`.
+pub fn CornerRadii::from_corners(
+  top_left : Double,
+  top_right : Double,
+  bottom_right : Double,
+  bottom_left : Double,
+) -> CornerRadii {
+  {
+    top_left: sanitize_circular_radius(top_left),
+    top_right: sanitize_circular_radius(top_right),
+    bottom_right: sanitize_circular_radius(bottom_right),
+    bottom_left: sanitize_circular_radius(bottom_left),
+  }
+}
+
+///|
+/// Constructs independent elliptical corner radii `(rx, ry)` in CSS clockwise
+/// order `(top_left, top_right, bottom_right, bottom_left)`.
+pub fn CornerRadii::from_elliptical(
+  top_left : Vec2,
+  top_right : Vec2,
+  bottom_right : Vec2,
+  bottom_left : Vec2,
+) -> CornerRadii {
+  {
+    top_left: sanitize_corner_radius(top_left),
+    top_right: sanitize_corner_radius(top_right),
+    bottom_right: sanitize_corner_radius(bottom_right),
+    bottom_left: sanitize_corner_radius(bottom_left),
+  }
+}
+
+///|
+/// Top-left elliptical corner radii `(rx, ry)`.
+pub fn CornerRadii::top_left(self : CornerRadii) -> Vec2 {
+  self.top_left
+}
+
+///|
+/// Top-right elliptical corner radii `(rx, ry)`.
+pub fn CornerRadii::top_right(self : CornerRadii) -> Vec2 {
+  self.top_right
+}
+
+///|
+/// Bottom-right elliptical corner radii `(rx, ry)`.
+pub fn CornerRadii::bottom_right(self : CornerRadii) -> Vec2 {
+  self.bottom_right
+}
+
+///|
+/// Bottom-left elliptical corner radii `(rx, ry)`.
+pub fn CornerRadii::bottom_left(self : CornerRadii) -> Vec2 {
+  self.bottom_left
+}
+
+///|
+/// Returns `true` when all four corners are sharp (`(0.0, 0.0)`).
+pub fn CornerRadii::is_zero(self : CornerRadii) -> Bool {
+  self.top_left.is_zero() &&
+  self.top_right.is_zero() &&
+  self.bottom_right.is_zero() &&
+  self.bottom_left.is_zero()
+}
+
+///|
+/// Scales all corner radii uniformly by `max(0.0, factor)`.
+pub fn CornerRadii::scale(self : CornerRadii, factor : Double) -> CornerRadii {
+  let f = sanitize_non_negative(factor)
+  if f <= 0.0 {
+    return CornerRadii::zero()
+  }
+  {
+    top_left: sanitize_corner_radius(self.top_left.scale(f)),
+    top_right: sanitize_corner_radius(self.top_right.scale(f)),
+    bottom_right: sanitize_corner_radius(self.bottom_right.scale(f)),
+    bottom_left: sanitize_corner_radius(self.bottom_left.scale(f)),
+  }
+}
+
+///|
+/// Axis-aligned rectangle paired with independent elliptical corner radii.
+///
+/// When `rect` is empty, `RoundedRect` canonicalizes to `RoundedRect::empty()`
+/// (`is_empty() == true`, `effective_radii() == CornerRadii::zero()`).
+#valtype
+#derive(Eq, Hash, Debug)
+pub struct RoundedRect {
+  priv rect : Rect
+  priv radii : CornerRadii
+}
+
+///|
+/// Returns the canonical empty rounded rectangle.
+pub fn RoundedRect::empty() -> RoundedRect {
+  { rect: Rect::empty(), radii: CornerRadii::zero(), }
+}
+
+///|
+/// Constructs a `RoundedRect` from `rect` and `radii`. Empty rectangles
+/// canonicalize to `RoundedRect::empty()`.
+pub fn RoundedRect::new(rect : Rect, radii : CornerRadii) -> RoundedRect {
+  if rect.is_empty() {
+    RoundedRect::empty()
+  } else {
+    { rect, radii, }
+  }
+}
+
+///|
+/// Constructs a sharp-cornered `RoundedRect` from `rect`.
+pub fn RoundedRect::from_rect(rect : Rect) -> RoundedRect {
+  RoundedRect::new(rect, CornerRadii::zero())
+}
+
+///|
+/// Constructs a `RoundedRect` with a uniform circular corner `radius`.
+pub fn RoundedRect::uniform(rect : Rect, radius : Double) -> RoundedRect {
+  RoundedRect::new(rect, CornerRadii::uniform(radius))
+}
+
+///|
+/// Outer bounding rectangle.
+pub fn RoundedRect::rect(self : RoundedRect) -> Rect {
+  self.rect
+}
+
+///|
+/// Raw (unclamped) corner radii stored on this rounded rectangle.
+pub fn RoundedRect::radii(self : RoundedRect) -> CornerRadii {
+  self.radii
+}
+
+///|
+/// Returns `true` when the underlying rectangle is empty.
+pub fn RoundedRect::is_empty(self : RoundedRect) -> Bool {
+  self.rect.is_empty()
+}
+
+///|
+/// Returns `true` when all effective corner radii are zero (sharp rectangle).
+pub fn RoundedRect::is_rect(self : RoundedRect) -> Bool {
+  self.effective_radii().is_zero()
+}
+
+///|
+/// Returns the CSS Backgrounds-3 §5.5 effective corner radii, proportionally
+/// scaling all eight radius components by the minimum edge ratio `f <= 1.0`
+/// whenever adjacent corner radii exceed their shared edge length.
+///
+/// Returns `CornerRadii::zero()` for empty rectangles.
+pub fn RoundedRect::effective_radii(self : RoundedRect) -> CornerRadii {
+  if self.rect.is_empty() || self.radii.is_zero() {
+    return CornerRadii::zero()
+  }
+  let w = self.rect.width()
+  let h = self.rect.height()
+  let tl = self.radii.top_left
+  let tr = self.radii.top_right
+  let br = self.radii.bottom_right
+  let bl = self.radii.bottom_left
+
+  let mut f = 1.0
+  let r_top = edge_scale_ratio(w, tl.x(), tr.x())
+  if r_top < f {
+    f = r_top
+  }
+  let r_bottom = edge_scale_ratio(w, bl.x(), br.x())
+  if r_bottom < f {
+    f = r_bottom
+  }
+  let r_left = edge_scale_ratio(h, tl.y(), bl.y())
+  if r_left < f {
+    f = r_left
+  }
+  let r_right = edge_scale_ratio(h, tr.y(), br.y())
+  if r_right < f {
+    f = r_right
+  }
+
+  if !f.is_finite() || f <= 0.0 {
+    return CornerRadii::zero()
+  }
+  if f >= 1.0 {
+    return self.radii
+  }
+  {
+    top_left: sanitize_corner_radius(
+      Vec2::new((tl.x() * f).min(w), (tl.y() * f).min(h)),
+    ),
+    top_right: sanitize_corner_radius(
+      Vec2::new((tr.x() * f).min(w), (tr.y() * f).min(h)),
+    ),
+    bottom_right: sanitize_corner_radius(
+      Vec2::new((br.x() * f).min(w), (br.y() * f).min(h)),
+    ),
+    bottom_left: sanitize_corner_radius(
+      Vec2::new((bl.x() * f).min(w), (bl.y() * f).min(h)),
+    ),
+  }
+}
+
+///|
+/// Exact geometric point containment using half-open outer `Rect` bounds
+/// `[x, x + width) x [y, y + height)` refined by quarter-ellipse inequalities
+/// at each rounded corner using `effective_radii()`.
+pub fn RoundedRect::contains_point(self : RoundedRect, pt : Vec2) -> Bool {
+  if !self.rect.contains_point(pt) {
+    return false
+  }
+  let eff = self.effective_radii()
+  if eff.is_zero() {
+    return true
+  }
+  let x = pt.x()
+  let y = pt.y()
+  let l = self.rect.min_x()
+  let t = self.rect.min_y()
+  let r = self.rect.max_x()
+  let b = self.rect.max_y()
+
+  let tl = eff.top_left
+  if tl.x() > 0.0 && tl.y() > 0.0 && x < l + tl.x() && y < t + tl.y() {
+    let dx = (l + tl.x() - x) / tl.x()
+    let dy = (t + tl.y() - y) / tl.y()
+    if dx * dx + dy * dy > 1.0 {
+      return false
+    }
+  }
+
+  let tr = eff.top_right
+  if tr.x() > 0.0 && tr.y() > 0.0 && x > r - tr.x() && y < t + tr.y() {
+    let dx = (x - (r - tr.x())) / tr.x()
+    let dy = (t + tr.y() - y) / tr.y()
+    if dx * dx + dy * dy > 1.0 {
+      return false
+    }
+  }
+
+  let br = eff.bottom_right
+  if br.x() > 0.0 && br.y() > 0.0 && x > r - br.x() && y > b - br.y() {
+    let dx = (x - (r - br.x())) / br.x()
+    let dy = (y - (b - br.y())) / br.y()
+    if dx * dx + dy * dy > 1.0 {
+      return false
+    }
+  }
+
+  let bl = eff.bottom_left
+  if bl.x() > 0.0 && bl.y() > 0.0 && x < l + bl.x() && y > b - bl.y() {
+    let dx = (l + bl.x() - x) / bl.x()
+    let dy = (y - (b - bl.y())) / bl.y()
+    if dx * dx + dy * dy > 1.0 {
+      return false
+    }
+  }
+
+  true
+}
+
+///|
+/// Translates this rounded rectangle by `offset`, preserving empty state.
+pub fn RoundedRect::translate(self : RoundedRect, offset : Vec2) -> RoundedRect {
+  if self.is_empty() {
+    return RoundedRect::empty()
+  }
+  RoundedRect::new(self.rect.translate(offset), self.radii)
+}
+
+///|
+/// Concentrically expands (or shrinks if negative) by `(dx, dy)` symmetrically.
+pub fn RoundedRect::inflate(
+  self : RoundedRect,
+  dx : Double,
+  dy : Double,
+) -> RoundedRect {
+  self.outset(Edges::symmetric(dx, dy))
+}
+
+///|
+/// Concentrically expands each side outward by `edges` using
+/// `effective_radii()` as the baseline. Sharp `(0.0, 0.0)` corners remain sharp
+/// (matching CSS box-shadow spread semantics); empty rectangles remain empty.
+pub fn RoundedRect::outset(self : RoundedRect, edges : Edges) -> RoundedRect {
+  if self.is_empty() {
+    return RoundedRect::empty()
+  }
+  let next_rect = self.rect.outset(edges)
+  if next_rect.is_empty() {
+    return RoundedRect::empty()
+  }
+  let eff = self.effective_radii()
+  let next_radii : CornerRadii = {
+    top_left: outset_corner(eff.top_left, edges.left(), edges.top()),
+    top_right: outset_corner(eff.top_right, edges.right(), edges.top()),
+    bottom_right: outset_corner(eff.bottom_right, edges.right(), edges.bottom()),
+    bottom_left: outset_corner(eff.bottom_left, edges.left(), edges.bottom()),
+  }
+  RoundedRect::new(next_rect, next_radii)
+}
+
+///|
+/// Concentrically shrinks each side inward by `edges` using
+/// `effective_radii()` as the baseline, clamping corner radii at `0.0`. Empty
+/// rectangles remain empty.
+pub fn RoundedRect::inset(self : RoundedRect, edges : Edges) -> RoundedRect {
+  if self.is_empty() {
+    return RoundedRect::empty()
+  }
+  let next_rect = self.rect.inset(edges)
+  if next_rect.is_empty() {
+    return RoundedRect::empty()
+  }
+  let eff = self.effective_radii()
+  let next_radii : CornerRadii = {
+    top_left: inset_corner(eff.top_left, edges.left(), edges.top()),
+    top_right: inset_corner(eff.top_right, edges.right(), edges.top()),
+    bottom_right: inset_corner(eff.bottom_right, edges.right(), edges.bottom()),
+    bottom_left: inset_corner(eff.bottom_left, edges.left(), edges.bottom()),
+  }
+  RoundedRect::new(next_rect, next_radii)
 }

@@ -37,6 +37,21 @@ pub fn Color::white() -> Self
 pub fn Color::with_alpha(Self, Double) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
+pub struct CornerRadii {
+  // private fields
+}
+pub fn CornerRadii::bottom_left(Self) -> Vec2
+pub fn CornerRadii::bottom_right(Self) -> Vec2
+pub fn CornerRadii::from_corners(Double, Double, Double, Double) -> Self
+pub fn CornerRadii::from_elliptical(Vec2, Vec2, Vec2, Vec2) -> Self
+pub fn CornerRadii::is_zero(Self) -> Bool
+pub fn CornerRadii::scale(Self, Double) -> Self
+pub fn CornerRadii::top_left(Self) -> Vec2
+pub fn CornerRadii::top_right(Self) -> Vec2
+pub fn CornerRadii::uniform(Double) -> Self
+pub fn CornerRadii::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
 pub struct Edges {
   // private fields
 }
@@ -110,6 +125,25 @@ pub fn Rect::x(Self) -> Double
 pub fn Rect::y(Self) -> Double
 
 #derive(Eq, Hash, @debug.Debug)
+pub struct RoundedRect {
+  // private fields
+}
+pub fn RoundedRect::contains_point(Self, Vec2) -> Bool
+pub fn RoundedRect::effective_radii(Self) -> CornerRadii
+pub fn RoundedRect::empty() -> Self
+pub fn RoundedRect::from_rect(Rect) -> Self
+pub fn RoundedRect::inflate(Self, Double, Double) -> Self
+pub fn RoundedRect::inset(Self, Edges) -> Self
+pub fn RoundedRect::is_empty(Self) -> Bool
+pub fn RoundedRect::is_rect(Self) -> Bool
+pub fn RoundedRect::new(Rect, CornerRadii) -> Self
+pub fn RoundedRect::outset(Self, Edges) -> Self
+pub fn RoundedRect::radii(Self) -> CornerRadii
+pub fn RoundedRect::rect(Self) -> Rect
+pub fn RoundedRect::translate(Self, Vec2) -> Self
+pub fn RoundedRect::uniform(Rect, Double) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
 pub struct SceneNodeId {
   // private fields
 }
@@ -138,6 +172,40 @@ pub fn Size::splat(Double) -> Self
 pub fn Size::to_vec2(Self) -> Vec2
 pub fn Size::width(Self) -> Double
 pub fn Size::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Transform2D {
+  // private fields
+}
+pub fn Transform2D::a(Self) -> Double
+pub fn Transform2D::around_origin(Vec2, Self) -> Self
+pub fn Transform2D::b(Self) -> Double
+pub fn Transform2D::c(Self) -> Double
+pub fn Transform2D::compose(Self, Self) -> Self
+pub fn Transform2D::d(Self) -> Double
+pub fn Transform2D::determinant(Self) -> Double
+pub fn Transform2D::e(Self) -> Double
+pub fn Transform2D::f(Self) -> Double
+pub fn Transform2D::from_components(Double, Double, Double, Double, Double, Double) -> Self
+pub fn Transform2D::identity() -> Self
+pub fn Transform2D::inverse(Self) -> Self?
+pub fn Transform2D::is_identity(Self) -> Bool
+pub fn Transform2D::is_translation_only(Self) -> Bool
+pub fn Transform2D::mul(Self, Self) -> Self
+pub fn Transform2D::rotate(Double) -> Self
+pub fn Transform2D::scale(Double, Double) -> Self
+pub fn Transform2D::scale_uniform(Double) -> Self
+pub fn Transform2D::skew(Double, Double) -> Self
+pub fn Transform2D::skew_factors(Double, Double) -> Self
+pub fn Transform2D::transform_point(Self, Vec2) -> Vec2
+pub fn Transform2D::transform_rect_aabb(Self, Rect) -> Rect
+pub fn Transform2D::transform_vector(Self, Vec2) -> Vec2
+pub fn Transform2D::translate(Double, Double) -> Self
+pub fn Transform2D::translate_vec(Vec2) -> Self
+pub fn Transform2D::translation(Self) -> Vec2
+pub fn Transform2D::tx(Self) -> Double
+pub fn Transform2D::ty(Self) -> Double
+pub impl Mul for Transform2D
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct Vec2 {
