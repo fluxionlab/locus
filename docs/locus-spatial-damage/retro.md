@@ -53,3 +53,44 @@
 - **本轮用量**：无
 - **活动墙钟**：~7 min
 - **下一步**：交独立验收者执行 Cycle 1 验收。
+
+## Cycle 1 中 · 主 agent（核对 M-01 / Step 1 工作者产出并派发 Cycle 1 验收者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 / Step 1` 工作者留有检查点提交（`54e67b3`、`0719ab6`，已推送 `origin locus-spatial-damage`，工作树干净）与验收记录「工作者提案」段；现新起 `验收者`（`Cycle 1`）独立复验。
+- **对上一轮预期的核对**：待验收者独立判定。
+- **本轮预期与预计投入**：预期验收者在最后一次提交的干净克隆上独立核验 `M-01` 全部验收命令、契约 1 与隔离边界并给出明确结论（预计 `2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`、`docs/locus-spatial-damage/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:06）
+- **下一步**：新起「验收者」（圈编号：`Cycle 1`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 1 · 验收者（M-01 / Step 1 独立验收）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 标为 `已完成`，`R-03` 标为 `已退休`，`milestones: 1/3`，`risks: 3/4`，`progress: requirements_verified(up): 0, 3`，`cycle: 1/3`，`current-milestone: M-02`，接受工作者提案推进 `M-02 / Step 1`）。
+- **对上一轮预期的核对**：
+  1. 推进预期（交付 `src/spatial/{moon.pkg,spatial_index.mbt,spatial_index_test.mbt,pkg.generated.mbti}`、10,000+ 节点次线性与暴力真值/不变量断言、落盘证据并标 `M-01` 为 `待审`）→ **命中**（额外附白盒测试 `src/spatial/spatial_index_wbtest.mbt` 验证 `free_list` 零泄漏与 `validate_invariants()` 9 类损坏态拒绝；证据见提交 `54e67b3`/`0719ab6` 与 `evidence/cycle-1/verifier-clean-clone.txt`）。
+  2. 门禁预期（最后提交干净克隆 `ci.sh` 三后端全绿零警告、`.mbti` 零漂移、隔离边界纯净、`.deps/delta` 零改动、已推送 `origin locus-spatial-damage`）→ **命中**（干净克隆 `0719ab6` 冷运行 `2267 ms`，三后端 `native`/`js`/`wasm-gc` 均 `40/40` 通过零警告，`.mbti` 零漂移，边界仅含 `src/spatial/` 与 `docs/locus-spatial-damage/`，零 `extern`，`.deps/delta` 零改动，远程对齐 `0719ab6`）。
+  3. 投入核对：预期工作者 `~4–6 min`、实测 `~7 min`（因含白盒 9 类负向自检与 4 种 10k 压测，合理）；预期验收者 `~2–3 min`、实测 `~3 min`（命中）。
+  4. 偏离核对：工作者在 `src/spatial/` 新增 `spatial_index_wbtest.mbt` 的偏离严格遵守隔离边界，不扩张公开 API，直接满足「引入证明方法先证明能拒绝失败」的目的，予以接受。
+- **对抗性核验摘要**：独立在临时干净克隆上补充运行 10,000 同心嵌套盒、10,000 微网格 + 20 全画布大遮罩、10,000 倒序插入 + 半数删/偏移重插抖动、指数递增盒、单根空矩形移除、2 节点双侧移除与大盒缩小紧缩 `root_bounds` 等对抗性用例，三后端全量通过（树高 `15–18`，局部 `upsert` 访问 `41 < 200`，局部 `64×64` `query_rect` 访问 `145–189 < 300`，`validate_invariants() == true`）；无阻塞缺陷与验证缺口。
+- **本轮预期与预计投入（Cycle 2）**：
+  1. 推进预期：`M-02 / Step 1` 交付 `src/spatial/{damage_tracker.mbt,damage_tracker_test.mbt,downstream_test.mbt}` 并更新 `pkg.generated.mbti`，覆盖 `REQ-04`、`REQ-05`（4K 双角 2 矩形 `< 1000 px²`、静态帧/空视口/屏外 `[]`、新旧双区、超 `max_rects` 有界全覆盖、`flush` 清零）与 `REQ-06` 下游消费演练，落盘 `evidence/cycle-2/` 并标 `M-02` 为 `待审`。
+  2. 门禁预期：干净克隆 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端全量零警告通过，`.mbti` 零漂移，边界纯净，已推送 `origin locus-spatial-damage`。
+  3. 预计投入：工作者 `~5–7 min`，验收者 `~2–3 min`。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/evidence/cycle-1/verifier-clean-clone.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`、`docs/locus-spatial-damage/locus-spatial-damage.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：由主 agent 按 `next-step` 派发 `M-02 / Step 1` 工作者。
+
+## Cycle 2 前 · 主 agent（处理 Cycle 1 验收结论并派发 M-02 / Step 1 工作者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 独立验收结论 `接受`（`M-01` 已完成、`R-03` 已退休、`progress` 推进至 `3`），已核对状态头（`current-milestone: M-02`、`next-step: M-02 / Step 1...`）与验收记录「下一步要达成的结果」完全一致，提交并推送 Cycle 1 收口记录至 `origin locus-spatial-damage`；现新起 `工作者` 执行 `M-02 / Step 1`。
+- **对上一轮预期的核对**：命中（验收者于干净克隆独立复验三后端 `40/40` 通过 + 独立对抗性压测全通过，耗时 ~3 min，证据 `docs/locus-spatial-damage/evidence/cycle-1/verifier-clean-clone.txt`）。
+- **本轮预期与预计投入**：按验收记录 `M-02 / Step 1` 预期（工作者预计 `5–7 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/evidence/cycle-1/verifier-clean-clone.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:10）
+- **下一步**：新起「工作者」（步编号：`M-02 / Step 1`，模型：`Gemini 4 Neon / High`）。

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/3
-current-milestone: M-01
-milestones: 0/3
-risks: 2/4
-progress: requirements_verified(up): 0
+cycle: 1/3
+current-milestone: M-02
+milestones: 1/3
+risks: 3/4
+progress: requirements_verified(up): 0, 3
 reentries: 0
-next-step: M-01 / Step 1: 新建 src/spatial/ 子包（moon.pkg、spatial_index.mbt、spatial_index_test.mbt），交付纯数组槽位无环 SAH+AVL 平衡旋转 SpatialIndex 及 10,000+ 节点次线性与不变量单测、生成 .mbti、通过三后端 ci.sh 并推送至 origin locus-spatial-damage，标 M-01 为待审
+next-step: M-02 / Step 1: 实现 src/spatial/damage_tracker.mbt、src/spatial/damage_tracker_test.mbt、src/spatial/downstream_test.mbt，更新 .mbti，通过三后端 ci.sh 并推送至 origin locus-spatial-damage，标 M-02 为待审
 ```
 
 # locus-spatial-damage 设计文档
@@ -123,7 +123,7 @@ next-step: M-01 / Step 1: 新建 src/spatial/ 子包（moon.pkg、spatial_index.
 |---|---|---|---|---|
 | `R-01` | `src/math/` 现有公开接口（`SceneNodeId`、`Rect`、`Vec2`）是否完整支撑 `src/spatial/` 而无需改动 `src/math/` | `D-01`、`D-02`、`D-05` | 立项期义务：核查 `src/math/pkg.generated.mbti` 与 `src/math/rect.mbt`。已确认全部所需符号与半开/严格相交语义完备（证据 `evidence/d0/env-and-math-api.txt`）。 | 已退休 |
 | `R-02` | 干净克隆运行 `bash scripts/ci.sh` 与 GitHub PR CI 环境是否就绪 | 验收契约 1–3 | 立项期义务：检查 `.github/workflows/ci.yml`、`gh auth status`，并在临时干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端全绿（冷运行 `1908 ms`；证据 `evidence/d0/env-and-math-api.txt`、`evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
-| `R-03` | `10,000+` 节点分布画布下，贪心 SAH + AVL 平衡旋转 BVH 在 `native`/`js`/`wasm-gc` 三后端的节点访问次数与执行耗时是否同时满足次线性与高速门禁要求 | `D-02`、`D-03` | 排入 `M-01`：在 `src/spatial/spatial_index_test.mbt` 构造 `>= 10,000` 个网格与集群分布节点，实测断言局部单节点 `upsert` 访问数 `< 200`、`64 × 64` 局部视口 `query_rect` 访问数 `< 300`、`validate_invariants() == true`，并在三后端跑通 `bash scripts/ci.sh`。分支：若特定分布访问数超标或 `wasm-gc` 耗时过高，调优 SAH 决胜/旋转或迭代栈复用，不放宽次线性与不变量标准。 | 开放 |
+| `R-03` | `10,000+` 节点分布画布下，贪心 SAH + AVL 平衡旋转 BVH 在 `native`/`js`/`wasm-gc` 三后端的节点访问次数与执行耗时是否同时满足次线性与高速门禁要求 | `D-02`、`D-03` | 排入 `M-01`：已在 Cycle 1 独立验收通过（干净克隆三后端 `40/40` 全绿，冷运行 `2267 ms`；网格、集群、全重叠、随机动态及验收者附加同心/混合大遮罩/倒序半删重插等 10,000 节点压测树高 `15–18`、局部 `upsert` 访问 `41 < 200`、`64 × 64` `query_rect` 访问 `145–189 < 300`；证据 `evidence/cycle-1/verifier-clean-clone.txt`）。 | 已退休 |
 | `R-04` | `src/spatial/` 公开 API 是否完整覆盖下游 `Q-04`（`SceneGraph`）、`Q-05`（`hit_test`）、`Q-06`（`DisplayList`）零修改消费需求，且与并行分支 `Q-02` 合入 `main` 时零冲突 | `D-01`..`D-05` | 排入 `M-02`（编写黑盒下游消费测试 `downstream_test.mbt` 并逐项核查 `pkg.generated.mbti`）与 `M-03`（`git merge origin/main` + PR CI + `origin/main` 干净克隆 `bash scripts/ci.sh` 复验）。分支：若发现下游所需纯只读访问器缺失，在 `M-02` 补齐；若 `origin/main` 已有 `Q-02` 合入，验证仅因独立目录完全无冲突合并。 | 开放 |
 
 ## 5. 验收契约
@@ -166,7 +166,7 @@ next-step: M-01 / Step 1: 新建 src/spatial/ 子包（moon.pkg、spatial_index.
 
 ## 6. 圈计划
 
-### `M-01`（竖切）：`src/spatial/` 子包初始化与 `SpatialIndex` 增量动态空间索引（状态：`待审`）
+### `M-01`（竖切）：`src/spatial/` 子包初始化与 `SpatialIndex` 增量动态空间索引（状态：`已完成`）
 - **可观察的结果**：建成仅依赖 `fluxionlab/locus/math` 的独立子包 `src/spatial/`，交付纯数组槽位无环 SAH Dynamic AABB Tree `SpatialIndex`、全量黑盒单元测试（含 `10,000+` 节点局部 `upsert` 与 `64 × 64` 局部 `query_rect` 次线性访问计数实测断言及暴力真值对照）与自动生成的 `src/spatial/pkg.generated.mbti`，`bash scripts/ci.sh` 三后端零警告全绿并推送检查点至 `origin locus-spatial-damage`。
 - **覆盖的 Task 要求**：`REQ-01`、`REQ-02`、`REQ-03`。
 - **前置里程碑**：无。
