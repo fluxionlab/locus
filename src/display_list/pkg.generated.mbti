@@ -1,0 +1,176 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/display_list"
+
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const WIRE_ALIGNMENT : Int32 = 8
+
+pub const WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
+
+pub const WIRE_HEADER_BYTES : Int32 = 24
+
+pub const WIRE_MAGIC : UInt32 = 0x5344434C
+
+pub const WIRE_RECT_BYTES : Int32 = 32
+
+pub const WIRE_VERSION : Int32 = 1
+
+pub fn build_display_list(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> DisplayFrame
+
+pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> (DisplayFrame, BuildStats)
+
+pub fn decode_frame(Bytes) -> Result[DisplayFrame, WireError]
+
+pub fn encode_frame(DisplayFrame) -> Bytes
+
+pub fn inspect_wire_layout(Bytes) -> Result[(WireHeader, Array[WireRecordSpan]), WireError]
+
+pub fn validate_stack_balance(Array[RenderOp]) -> Result[Unit, StackBalanceError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct BuildStats {
+  // private fields
+}
+pub fn BuildStats::culled_subtrees(Self) -> Int32
+pub fn BuildStats::visited_nodes(Self) -> Int32
+pub fn BuildStats::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct DisplayFrame {
+  // private fields
+}
+pub fn DisplayFrame::damage_rect_at(Self, Int32) -> @math.Rect?
+pub fn DisplayFrame::damage_rect_count(Self) -> Int32
+pub fn DisplayFrame::damage_rects(Self) -> Array[@math.Rect]
+pub fn DisplayFrame::empty() -> Self
+pub fn DisplayFrame::from_parts(Array[@math.Rect], Array[RenderOp], pixel_snapped? : Bool) -> Self
+pub fn DisplayFrame::is_empty(Self) -> Bool
+pub fn DisplayFrame::is_pixel_snapped(Self) -> Bool
+pub fn DisplayFrame::is_stack_balanced(Self) -> Bool
+pub fn DisplayFrame::op_at(Self, Int32) -> RenderOp?
+pub fn DisplayFrame::op_count(Self) -> Int32
+pub fn DisplayFrame::ops(Self) -> Array[RenderOp]
+
+#derive(Eq, @debug.Debug)
+pub struct DisplayListConfig {
+  // private fields
+}
+pub fn DisplayListConfig::default() -> Self
+pub fn DisplayListConfig::new(pixel_snap_scale? : Double?) -> Self
+pub fn DisplayListConfig::pixel_snap_scale(Self) -> Double?
+pub fn DisplayListConfig::with_pixel_snap(Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub enum RenderOp {
+  PushTransform(@math.Transform2D)
+  PopTransform
+  PushClipRect(@math.Rect)
+  PushClipRoundedRect(@math.RoundedRect)
+  PushClipPath(@primitive.VectorPath)
+  PopClip
+  PushOpacityLayer(opacity~ : Double, bounds~ : @math.Rect, blend_mode~ : @primitive.BlendMode)
+  PopOpacityLayer
+  DrawRectFill(@math.Rect, @primitive.Paint)
+  DrawRectStroke(@math.Rect, @primitive.StrokeStyle)
+  DrawRoundedRectFill(@math.RoundedRect, @primitive.Paint)
+  DrawRoundedRectStroke(@math.RoundedRect, @primitive.StrokeStyle)
+  DrawBoxShadow(@math.RoundedRect, @primitive.BoxShadow)
+  DrawPathFill(@primitive.VectorPath, @primitive.Paint)
+  DrawPathStroke(@primitive.VectorPath, @primitive.StrokeStyle)
+  DrawTextRun(shaped_text~ : @primitive.ShapedTextId, bounds~ : @math.Rect, baseline~ : Double?, style~ : @primitive.TextRunVisual)
+  DrawImage(image~ : @primitive.ImageId, dest_rect~ : @math.Rect, source_rect~ : @math.Rect?, fit~ : @primitive.ImageFit, radii~ : @math.CornerRadii)
+}
+pub fn RenderOp::draw_box_shadow(@math.RoundedRect, @primitive.BoxShadow) -> Self
+pub fn RenderOp::draw_image(@primitive.ImageId, @math.Rect, source_rect? : @math.Rect?, fit? : @primitive.ImageFit, radii? : @math.CornerRadii) -> Self
+pub fn RenderOp::draw_path_fill(@primitive.VectorPath, @primitive.Paint) -> Self
+pub fn RenderOp::draw_path_stroke(@primitive.VectorPath, @primitive.StrokeStyle) -> Self
+pub fn RenderOp::draw_rect_fill(@math.Rect, @primitive.Paint) -> Self
+pub fn RenderOp::draw_rect_stroke(@math.Rect, @primitive.StrokeStyle) -> Self
+pub fn RenderOp::draw_rounded_rect_fill(@math.RoundedRect, @primitive.Paint) -> Self
+pub fn RenderOp::draw_rounded_rect_stroke(@math.RoundedRect, @primitive.StrokeStyle) -> Self
+pub fn RenderOp::draw_text_run(@primitive.ShapedTextId, @math.Rect, @primitive.TextRunVisual, baseline? : Double?) -> Self
+pub fn RenderOp::pop_clip() -> Self
+pub fn RenderOp::pop_opacity_layer() -> Self
+pub fn RenderOp::pop_transform() -> Self
+pub fn RenderOp::push_clip_path(@primitive.VectorPath) -> Self
+pub fn RenderOp::push_clip_rect(@math.Rect) -> Self
+pub fn RenderOp::push_clip_rounded_rect(@math.RoundedRect) -> Self
+pub fn RenderOp::push_opacity_layer(Double, @math.Rect, blend_mode? : @primitive.BlendMode) -> Self
+pub fn RenderOp::push_transform(@math.Transform2D) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StackBalanceError {
+  Underflow(op_index~ : Int32, found~ : StackKind)
+  MismatchedPop(op_index~ : Int32, expected~ : StackKind, found~ : StackKind)
+  Unclosed(remaining~ : Array[StackKind])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StackKind {
+  Transform
+  Clip
+  OpacityLayer
+}
+
+pub struct WireEncoder {
+  // private fields
+}
+pub fn WireEncoder::encode(Self, DisplayFrame) -> Bytes
+pub fn WireEncoder::last_byte_length(Self) -> Int32
+pub fn WireEncoder::new(capacity? : Int32) -> Self
+pub fn WireEncoder::reset(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WireError {
+  TruncatedHeader
+  InvalidMagic(UInt32)
+  UnsupportedVersion(Int32)
+  InvalidFlags(Int32)
+  UnalignedLength(Int32)
+  LengthMismatch(expected~ : Int32, actual~ : Int32)
+  NegativeCount(Int32)
+  TruncatedPayload(offset~ : Int32)
+  UnalignedRecord(offset~ : Int32, record_bytes~ : Int32)
+  RecordLengthMismatch(offset~ : Int32, expected~ : Int32, actual~ : Int32)
+  NonZeroPadding(offset~ : Int32)
+  UnknownOpcode(offset~ : Int32, opcode~ : Int32)
+  InvalidEnumTag(offset~ : Int32, tag~ : Int32)
+  NonFiniteFloat(offset~ : Int32)
+  InvalidValue(offset~ : Int32)
+  TrailingBytes(offset~ : Int32)
+  UnbalancedStack(StackBalanceError)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct WireHeader {
+  // private fields
+}
+pub fn WireHeader::byte_length(Self) -> Int32
+pub fn WireHeader::command_count(Self) -> Int32
+pub fn WireHeader::damage_count(Self) -> Int32
+pub fn WireHeader::flags(Self) -> Int32
+pub fn WireHeader::is_pixel_snapped(Self) -> Bool
+pub fn WireHeader::magic(Self) -> UInt32
+pub fn WireHeader::version(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct WireRecordSpan {
+  // private fields
+}
+pub fn WireRecordSpan::byte_offset(Self) -> Int32
+pub fn WireRecordSpan::is_aligned(Self) -> Bool
+pub fn WireRecordSpan::opcode(Self) -> Int32
+pub fn WireRecordSpan::record_bytes(Self) -> Int32
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,28 @@
+=== git status --short ===
+A  src/display_list/builder.mbt
+A  src/display_list/builder_test.mbt
+A  src/display_list/moon.pkg
+A  src/display_list/pkg.generated.mbti
+A  src/display_list/types.mbt
+?? docs/locus-display-list-and-wire/
+=== git diff --cached --name-only ===
+src/display_list/builder.mbt
+src/display_list/builder_test.mbt
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/types.mbt
+=== extern keyword check in src/display_list/ ===
+0 extern keyword matches
+=== src/display_list/moon.pkg ===
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/locus/spatial",
+} for "test"
+=== .deps/delta status ===
+=== .deps/delta clean ===

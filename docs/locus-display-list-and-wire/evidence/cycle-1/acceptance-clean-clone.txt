@@ -1,0 +1,20 @@
+# Cycle 1 Independent Acceptance Evidence (Clean Clone & Adversarial Probe)
+
+- Verified commit: `7f2930584e0b62b36f6a8f68f93ff34513b80183` (code checkpoint `2c7d81bbf2fa7a92dfd1bc50a6159bb2a7dc9cab`, `git diff 2c7d81b..7f29305 -- src/` empty)
+- Remote sync: `git ls-remote origin refs/heads/locus-display-list-and-wire` == `7f2930584e0b62b36f6a8f68f93ff34513b80183`
+- Isolation boundary (`git diff c74ef3f..7f29305 --name-only`):
+  - `src/display_list/{moon.pkg,types.mbt,builder.mbt,builder_test.mbt,pkg.generated.mbti}`
+  - `docs/locus-display-list-and-wire/**`
+  - `0` `extern` declarations in `src/display_list/`
+  - `/Users/draco/Work/fluxionlab/delta` working tree clean (`0` modified/untracked files)
+- Clean-clone `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` (`4181 ms`):
+  - `[1/6] moon fmt --check ./src`: pass
+  - `[2/6] update-mbti.sh --check`: pass (0 drift)
+  - `[3/6] moon check --deny-warn` (`native`, `js`, `wasm-gc`): 0 warnings
+  - `[4/6] native`: `Total tests: 113, passed: 113, failed: 0.`
+  - `[5/6] js`: `Total tests: 113, passed: 113, failed: 0.`
+  - `[6/6] wasm-gc`: `Total tests: 113, passed: 113, failed: 0.`
+- Independent adversarial probe (temp clone, 2 extra tests covering `scale(-1, 1)` mirror reflection with opacity layer, empty `ClipShape::Path` preserving self `DrawRectStroke` while clipping child, empty `VectorPath` rollback, `DisplayListConfig::new(Some(-0.0))`, and nested `rotate + skew + scale + scroll + transform_origin` world transform matching `SceneGraph::world_self_transform` within `1e-12`):
+  - `native`: `13/13 passed, 0 failed`
+  - `js`: `13/13 passed, 0 failed`
+  - `wasm-gc`: `13/13 passed, 0 failed`
