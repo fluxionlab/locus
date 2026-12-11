@@ -1,0 +1,18 @@
+=== PR HEAD ===
+8be6414749b040269eba735dd0bdd559bf290d68
+
+=== gh pr checks 4 ===
+check (macos-latest)	pass	46s	https://github.com/fluxionlab/locus/actions/runs/48842716204/job/150186727671	
+check (ubuntu-latest)	pass	32s	https://github.com/fluxionlab/locus/actions/runs/48842716204/job/150186728496	
+
+=== gh pr merge 4 --merge ===
+
+=== gh pr view 4 ===
+{"baseRefName":"main","headRefName":"locus-hit-test-and-input","headRefOid":"8be6414749b040269eba735dd0bdd559bf290d68","mergeCommit":{"oid":"e3b1cc2881929249714e3b7bd70b9e8b7590edd3"},"mergedAt":"2026-12-11T18:07:44Z","number":4,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-11T18:02:06Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48842716204/job/150186728496","name":"check (ubuntu-latest)","startedAt":"2026-12-11T18:01:34Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-11T18:07:21Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48842716204/job/150186727671","name":"check (macos-latest)","startedAt":"2026-12-11T18:06:35Z","status":"COMPLETED","workflowName":"CI"}],"url":"https://github.com/fluxionlab/locus/pull/4"}
+
+=== git fetch origin & ancestor check ===
+From github.com:fluxionlab/locus
+   51ef6d3..e3b1cc2  main       -> origin/main
+origin/main=e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+PASS: 8be6414749b040269eba735dd0bdd559bf290d68 is an ancestor of origin/main
+current_branch=locus-hit-test-and-input

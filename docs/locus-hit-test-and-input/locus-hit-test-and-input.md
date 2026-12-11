@@ -250,7 +250,7 @@ next-step: M-03 / Step 1：合并最新 origin/main、全量 CI 通过后经 PR 
 - **初始步划分**：
   - `M-02 / Step 1`：更新 `src/input/moon.pkg`，实现 `src/input/events.mbt`、`src/input/router.mbt`、`src/input/router_test.mbt`、`src/input/downstream_test.mbt`，执行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点至 `origin locus-hit-test-and-input`，标 `M-02` 为 `待审`。
 
-### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`开放`）
+### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`待审`）
 - **可观察的结果**：将最新 `origin/main` 合并进 `locus-hit-test-and-input`（`git merge origin/main`，不用 rebase，按仓库规则解决冲突），本地 `bash scripts/ci.sh` 三后端全绿，推送 `origin locus-hit-test-and-input` 后执行 `gh pr create --fill`、`gh pr checks --watch` 双平台全绿、`gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由独立验收者在 `origin/main` 的干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 核验全部核心目标与约束通过。
 - **覆盖的 Task 要求**：`REQ-08`（合入 `main` 与 `origin/main` 干净克隆终验）。
 - **前置里程碑**：`M-02`。

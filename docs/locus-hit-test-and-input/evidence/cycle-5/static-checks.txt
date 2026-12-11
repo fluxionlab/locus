@@ -1,0 +1,59 @@
+=== PR HEAD (merged with origin/main) ===
+8be6414749b040269eba735dd0bdd559bf290d68
+
+=== git diff origin/main...HEAD --name-only ===
+docs/locus-hit-test-and-input/evidence/cycle-2/acceptance-clean-clone.txt
+docs/locus-hit-test-and-input/evidence/cycle-2/ci.txt
+docs/locus-hit-test-and-input/evidence/cycle-2/self-check-mutation.txt
+docs/locus-hit-test-and-input/evidence/cycle-2/static-checks.txt
+docs/locus-hit-test-and-input/evidence/cycle-3/acceptance-clean-clone.txt
+docs/locus-hit-test-and-input/evidence/cycle-3/ci.txt
+docs/locus-hit-test-and-input/evidence/cycle-3/self-check-mutation.txt
+docs/locus-hit-test-and-input/evidence/cycle-3/static-checks.txt
+docs/locus-hit-test-and-input/evidence/cycle-4/acceptance-clean-clone.txt
+docs/locus-hit-test-and-input/evidence/cycle-4/ci.txt
+docs/locus-hit-test-and-input/evidence/cycle-4/red-repro.txt
+docs/locus-hit-test-and-input/evidence/cycle-4/self-check-mutation.txt
+docs/locus-hit-test-and-input/evidence/cycle-4/static-checks.txt
+docs/locus-hit-test-and-input/evidence/d0/baseline-env.txt
+docs/locus-hit-test-and-input/evidence/d0/clean-clone-ci.txt
+docs/locus-hit-test-and-input/evidence/d0/warm-ci.txt
+docs/locus-hit-test-and-input/evidence/snapshots/design-d1/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/evidence/snapshots/design-d1/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/evidence/snapshots/review-c0/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/evidence/snapshots/review-c0/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-task.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/retro.md
+src/input/downstream_test.mbt
+src/input/events.mbt
+src/input/hit_test_test.mbt
+src/input/hit_testing.mbt
+src/input/moon.pkg
+src/input/pkg.generated.mbti
+src/input/router.mbt
+src/input/router_test.mbt
+
+=== Verify boundary: files outside src/input/ and docs/locus-hit-test-and-input/ ===
+PASS: 0 files outside src/input/ and docs/locus-hit-test-and-input/
+
+=== src/input/moon.pkg ===
+import {
+  "fluxionlab/delta/core" @delta_core,
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "moonbitlang/core/math" @core_math,
+} for "test"
+
+=== extern check in src/input/ ===
+PASS: 0 extern occurrences in src/input/
+
+=== .deps/delta status ===
+PASS: .deps/delta working tree is clean

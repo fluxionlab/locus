@@ -293,3 +293,16 @@
 - **本轮用量**：无
 - **活动墙钟**：<1 min
 - **下一步**：等待 `M-03 / Step 1` 工作者完成合入 `main`、检查点提交与「工作者提案」。
+
+## Cycle 5 工作（M-03 / Step 1）— 工作者
+
+- **轮次与角色**：`Cycle 5` / 工作者（`M-03 / Step 1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-03 / Step 1` 全部合入交付：在隔离 worktree `locus-hit-test-and-input` 提交 Cycle 4 验收与 Cycle 5 派发文档（`0855468`）后零冲突执行 `git merge --no-edit origin/main`（生成 PR 头提交 `8be6414749b040269eba735dd0bdd559bf290d68`，合入含 Q-06 `src/display_list/` 的 `51ef6d3`），本地 `bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端全部 **`150/150 passed, 0 failed`**（`3069 ms`）、零警告、边界纯净且 `0` 处 `extern`；推送分支并创建 PR [#4](https://github.com/fluxionlab/locus/pull/4)，等待 GitHub Actions 双平台 CI 全绿（`ubuntu-latest` `32s` / `macos-latest` `46s` 均 `SUCCESS`）后执行 `gh pr merge 4 --merge`（未传 `--delete-branch`）合入 `main`（合并提交 `e3b1cc2881929249714e3b7bd70b9e8b7590edd3`），并通过 `origin/main` 远端临时干净克隆自查确认三后端 **`150/150 passed, 0 failed`**、零警告、`0` 处 `extern`；已将 `M-03` 标为 `待审`、填写「工作者提案」并提交推送 `evidence/cycle-5/` 证据检查点至 `origin locus-hit-test-and-input`。
+- **上一轮预期核对**：不适用（工作者不自评预期命中，由 Cycle 5 独立验收者核对）。
+- **本轮预期与预计投入**：由 Cycle 5 独立验收者核验 PR #4 与 `origin/main` 干净克隆全量门禁，退休 `R-05` 并判定任务终态（预计验收墙钟 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-5/ci.txt`、`docs/locus-hit-test-and-input/evidence/cycle-5/static-checks.txt`、`docs/locus-hit-test-and-input/evidence/cycle-5/pr-and-merge.txt`、`docs/locus-hit-test-and-input/evidence/cycle-5/origin-main-selfcheck.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`（末尾「工作者提案」）、PR #4（`https://github.com/fluxionlab/locus/pull/4`，PR HEAD `8be6414749b040269eba735dd0bdd559bf290d68`，`origin/main` 合并提交 `e3b1cc2881929249714e3b7bd70b9e8b7590edd3`）。
+- **本轮用量**：无
+- **活动墙钟**：~7.5 min（含 ~5.5 min GitHub Actions `macos-latest` 排队等待，本地操作 ~2 min）
+- **下一步**：交由主 agent 派发 Cycle 5 独立验收者于 `origin/main` 干净克隆执行最终核验。

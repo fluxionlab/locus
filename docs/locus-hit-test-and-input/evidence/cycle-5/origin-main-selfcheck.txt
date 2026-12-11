@@ -1,0 +1,25 @@
+=== Clean clone self-check of origin/main (git@github.com:fluxionlab/locus.git) ===
+clone_head=e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+origin_main=e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+
+=== DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 17 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 150, passed: 150, failed: 0.
+==> All CI gates passed.
+
+=== extern check in clone src/input/ ===
+PASS: 0 extern in src/input/
+elapsed_ms=7085
