@@ -205,3 +205,74 @@
 - **本轮用量**：无
 - **活动墙钟**：~9 min（含等待 GitHub Actions `macos-latest` runner 排队 `~5 min`）
 - **下一步**：交由主 agent 派发 Cycle 3 验收者于 `origin/main` 干净克隆执行最终独立核验。
+
+## Cycle 3 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 3` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-03 / Step 1` 工作者已完成 `origin/main` 非变基合并、本地全量门禁、PR [#3](https://github.com/fluxionlab/locus/pull/3) 双平台 GitHub Actions CI 全绿及 `gh pr merge 3 --merge` 合入 `main`（`e925df3`），留下检查点提交 `7fb2b41`（已推送至 `origin locus-display-list-and-wire`，本地 worktree 停留在 `locus-display-list-and-wire` 且工作树干净）与完整「工作者提案」并将 `M-03` 标为 `待审`，立即新起独立验收者执行 `Cycle 3` 于 `origin/main` 干净克隆上的终验。
+- **上一轮预期核对**：无（待 `Cycle 3` 独立验收者核对 Cycle 3 预期与全项目终验条件）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 3 预期（验收者 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`、`docs/locus-display-list-and-wire/evidence/cycle-3/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 3` 独立验收者返回终验结论。
+
+
+## Cycle 3 验收（M-03 与终态核验）— 验收者
+
+- **轮次与角色**：`Cycle 3` / 验收者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成` — 里程碑 `M-03` 独立终验通过，标为 `已完成`（`milestones: 3/3`），风险 `R-05` 标为 `已退休`（`risks: 5/5`），进度量 `requirements_verified(up)` 实测推进至 `8`（全部 `REQ-01`–`REQ-08` 与 3 条核心目标、3 份 A 类契约无降级 100% 通过），`cycle` 推进至 `3/3`，`status` 置为 `已完成`，`next-step` 置为 `无（已完成）`。无实现缺陷，无验证缺口。
+- **上一轮预期核对**：
+  1. 「PR 在 GitHub 上状态为 `MERGED`，全部 GitHub Actions Checks（`ubuntu-latest` / `macos-latest`）通过，且 PR 头提交经 `git merge-base --is-ancestor <pr_head> origin/main` 核实已合入 `origin/main`」→ **命中**（独立执行 `gh pr view 3` 证实 `state == "MERGED"`，`headRefOid == f89347e96c93e0fb79b02fe6dd491c5ebe218794`，`mergeCommit.oid == e925df3045af649f605b3c04581d52624798a8ae`（两父合并提交 `c74ef3f` + `f89347e`），`check (ubuntu-latest)` 与 `check (macos-latest)` 均为 `COMPLETED / SUCCESS`；`git ls-remote origin refs/heads/main` 为 `e925df3045af649f605b3c04581d52624798a8ae` 且 `git merge-base --is-ancestor f89347e origin/main` 返回 `0`；证据：`docs/locus-display-list-and-wire/evidence/cycle-3/acceptance-origin-main.txt`）。
+  2. 「验收者在 `origin/main` 的临时干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`，在 `native` / `js` / `wasm-gc` 三后端 100% 通过、零警告、`.mbti` 零漂移、源码零 `extern`、`.deps/delta` 零改动，且本地 worktree 停留在 `locus-display-list-and-wire` 分支」→ **命中**（在 `origin/main` `e925df3045af649f605b3c04581d52624798a8ae` 的临时干净克隆上冷运行 `bash scripts/ci.sh`，三后端全部 `124/124 passed, 0 failed`、零警告、`.mbti` 零漂移、耗时 `3226 ms`、克隆后工作树 `0` 脏文件；`c74ef3f..origin/main` 越界文件 `0`、`src/display_list/` 零 `extern`、与 Cycle 2 代码检查点 `47910b2` 零差异、`/Users/draco/Work/fluxionlab/delta` 脏文件 `0`、PR 合入后分支仅新增 `docs/locus-display-list-and-wire/` 文档提交、本地 worktree 停留在 `locus-display-list-and-wire`；证据：`docs/locus-display-list-and-wire/evidence/cycle-3/acceptance-origin-main.txt`）。
+  3. 「预计投入：工作者 `~3–5 min`（含等待双平台 GitHub Actions CI），验收者 `~2.5–3.5 min`（含 `origin/main` 干净克隆全量终验）」→ **未命中（工作者投入超出）**（工作者实测 `~9 min`，高于预计 `~3–5 min`，经 `gh pr view 3` 时间戳核实系 GitHub Actions `macos-latest` runner 排队等待约 `~5 min`，本地执行仅约 `~3 min`；验收者实测 `~2.5 min` 落在预计区间内；两条交付与门禁核心预期全部命中）。
+- **本轮预期与预计投入**：无（任务已达终态 `已完成`，交由主 agent 完成终态总结、终态记录合入 `main`、向用户报告及队列接力）。
+- **做法偏离**：无（工作者与此前独立评审均无偏离）。
+- **证据位置**：`docs/locus-display-list-and-wire/evidence/cycle-3/acceptance-origin-main.txt`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire.md`。
+- **本轮用量**：无
+- **活动墙钟**：~2.5 min
+- **下一步**：交由主 agent 执行终态总结、合入终态记录至 `main`、向用户报告并触发队列接力。
+
+## 任务终止总结（主 agent）
+
+- **终止状态与原因**：`已完成`。全部 3 条核心目标验收契约、8 项编号要求（`REQ-01`–`REQ-08`）、5 项风险（`R-01`–`R-05`）与 3 个里程碑（`M-01`、`M-02`、`M-03`）均经独立验收者在干净克隆上全量终验通过；`src/display_list/` 全部源码、黑盒测试与自动生成的 `src/display_list/pkg.generated.mbti` 已通过 PR [#3](https://github.com/fluxionlab/locus/pull/3)（双平台 GitHub Actions CI `ubuntu-latest` / `macos-latest` 全绿、`gh pr merge 3 --merge` 合并提交 `e925df3045af649f605b3c04581d52624798a8ae`）合入 `main`，验收者在 `origin/main` 临时干净克隆上冷运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 **`124/124 passed, 0 failed`**、零警告、`.mbti` 零漂移（耗时 `3226 ms`），并行隔离范围越界文件 `0`、源码 `0` 处 `extern`、`.deps/delta` 零改动。
+- **立项轮数、圈数与里程碑最终状态**：
+  - 立项轮数：`1` 次修订（`design-round: 1/3`；`d0` 独立评审拦截 3 项跨里程碑/类型边界/根节点门控阻塞项 `L-01`–`L-03`，`d1` 修订复核一次通过）。
+  - 执行圈数：`3/3`（与初始估算 `C = 3` 精确吻合，全部 3 个里程碑均一次验收通过、零返工）。
+  - 里程碑最终状态：`M-01` `已完成`（Cycle 1）、`M-02` `已完成`（Cycle 2）、`M-03` `已完成`（Cycle 3）；总计 `3/3`。
+  - 风险最终状态：`R-01`–`R-05` 全部 `已退休`（`5/5`）。
+- **预期核对的命中情况**：
+  - `d0` 独立评审：`1/1` 命中。
+  - `d1` 独立评审：`1/1` 命中。
+  - `Cycle 1` 独立验收：门禁预期 `1/1` 命中、范围预期 `1/1` 命中、投入预期 `1/1` 命中（`3/3`）。
+  - `Cycle 2` 独立验收：门禁与推进预期 `1/1` 命中、范围预期 `1/1` 命中、投入预期 `1/1` 命中（`3/3`）。
+  - `Cycle 3` 独立验收：PR 合入预期 `1/1` 命中、`origin/main` 干净克隆门禁预期 `1/1` 命中、投入预期 `0/1` 未命中（工作者 `~9 min` 超预计 `~3–5 min`，经时间戳核实系 GitHub Actions `macos-latest` runner 排队约 `~5 min`）。
+  - 合计：全部评审、交付与门禁核心预期 `8/8`（100%）命中，投入预期 `2/3` 命中。
+- **评审账本统计**（`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`）：
+  - 阻塞问题（`blocking`）：`3`（`L-01`–`L-03`，均在 `d1` 修订闭合为 `closed`）
+  - 注意事项（`note`）：`2`（`L-04`、`L-05`）
+  - 范围外（`out-of-scope`）：`0`
+  - 驳回（`rebutted`）：`0`
+  - 转换为风险：`0`
+- **再入次数与原因**：`0` 次（`reentries: 0`，无运行期复评或再设计）。
+- **实现缺陷、验证缺口与结构性修改**：
+  - 实现缺陷数：`0`；验证缺口数：`0`。
+  - 逃逸类别分布：A `0` / B `0` / C `0`。
+  - 「机制·模块」分布与结构性修改：无（Cycle 1 追加 2 项独立对抗探针三后端 `13/13` 全绿、Cycle 2 追加 3 项独立对抗探针三后端 `25/25` 全绿，全程零实现缺陷）。
+- **进度量完整序列**：`requirements_verified(up): 0, 4, 7, 8`（无换量）。
+- **主干既有缺陷及登记**：无（基线 `c74ef3f` 与终态 `origin/main` `e925df3` `bash scripts/ci.sh` 均零既有失败）。
+- **对编号要求的取舍**：无（`REQ-01`–`REQ-08` 全部按原口径 100% 确立，未启用任何降级分支）。
+- **各角色用量合计与实测单位成本**（供下游 `Q-07` 估算引用）：
+  - 付费验证用量：`0 美元`（硬预算上限 `0 美元`）。
+  - Token/费用报告：执行环境不自动报告，均记「无」。
+  - 主 agent：立项 `d0`（`~4 min`）+ 再设计 `d1`（`~2 min`）+ 6 次派发与终态收口（累计 `~3 min`），合计 `~9 min`。
+  - 独立评审：`2` 次（`d0` `~3 min`、`d1` `~2 min`，合计 `~5 min`）；运行期复评 `0` 次，复评次数与圈数之比 `0/3 = 0.0`。
+  - 工作者：`3` 步次（`M-01 / Step 1` `~5 min`、`M-02 / Step 1` `~7 min`、`M-03 / Step 1` `~9 min` 含 `~5 min` CI 排队，合计 `~21 min`），实测单位成本：**完整编码步 `~6.0 min / 步`**，PR+双平台 CI 合并步 `~9.0 min / 步`（本地 `~3 min` + 远端 runner 排队 `~6 min`）。
+  - 验收者：`3` 圈（`Cycle 1` `~3 min`、`Cycle 2` `~3 min`、`Cycle 3` `~2.5 min`，合计 `~8.5 min`），实测单位成本 **`~2.8 min / 圈`**（含干净克隆 `DELTA_DIR=... bash scripts/ci.sh` 冷运行 `3.2–4.2 s` 与独立对抗探针）。
+- **人工介入次数**：`0` 次（全程无人值守完成）。
+- **对协议的改进建议**（附本运行证据）：
+  1. **立项 `d0` 独立评审提前锁定跨里程碑序列化同构与类型可见性边界实现后续三圈零缺陷**：`d0` 独立评审仅花 `~3 min` 捕获 `L-01`（`DisplayFrame` `Eq` 与 24B 帧头字段对齐）、`L-02`（`pub enum RenderOp` 智能构造器净化）与 `L-03`（`root` 统一门控），直接避免了 `M-01`/`M-02` 任何接口返工，使实现期三圈 0 缺陷一次通过（证据：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`、`retro.md`）。
+  2. **含外部 GitHub Actions `macos-latest` 等待的合并里程碑估算应区分本地执行与云端排队**：`M-03 / Step 1` 本地操作仅 `~3 min` 而 `macos-latest` runner 排队占 `~5 min`，建议在隔离 worktree 合并里程碑的预计投入中将外部 CI 排队弹性计入 `~5–10 min`（证据：`docs/locus-display-list-and-wire/evidence/cycle-3/pr-and-merge.txt`）。

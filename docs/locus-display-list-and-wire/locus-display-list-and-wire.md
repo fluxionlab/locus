@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 1/3
-cycle: 2/3
+cycle: 3/3
 current-milestone: M-03
-milestones: 2/3
-risks: 4/5
-progress: requirements_verified(up): 0, 4, 7
+milestones: 3/3
+risks: 5/5
+progress: requirements_verified(up): 0, 4, 7, 8
 reentries: 0
-next-step: M-03 / Step 1
+next-step: 无（已完成）
 ```
 
 # locus-display-list-and-wire 设计文档
@@ -168,7 +168,7 @@ next-step: M-03 / Step 1
 | `R-02` | 当前 102 测基线在临时干净克隆目录运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 与 GitHub PR CI 环境是否就绪 | 验收契约 1–3 | 立项期义务：核查 `.github/workflows/ci.yml`、`gh auth status` 并在临时干净克隆实测冷运行。已三后端 `102/102` 全绿、零警告（冷运行 `3196 ms`，热运行 `3207 ms`；证据 `evidence/d0/clean-clone-ci.txt`、`evidence/d0/warm-ci.txt`）。 | 已退休 |
 | `R-03` | 大型场景脏区剪枝、双矩阵滚动与自身裁剪分离、嵌套早退回滚栈平衡、以及 `1e7 px` 大坐标与 `1x`/`2x` 累积边缘像素对齐在三后端是否零误差成立 | `D-02`、`D-03` | 排入 `M-01`：已通过 `src/display_list/builder_test.mbt`（11 项全量黑盒测试）与 Cycle 1 干净克隆三后端门禁（`113/113` 全绿、零警告）及独立对抗探针（`13/13` 三后端全绿）验证退休（证据 `evidence/cycle-1/acceptance-clean-clone.txt`）。 | 已退休 |
 | `R-04` | IEEE-754 `Double`（含极值、`1e7 px`、次正规/负零规范值）小端二进制编解码在 `native` / `js` / `wasm-gc` 三后端是否 100% 比特无损一致，且全部 17 项 `RenderOp` 与畸形流负例均安全通过 | `D-04`、`D-05` | 排入 `M-02`：已通过 `src/display_list/wire_test.mbt`（9 项全量黑盒测试）、Cycle 2 干净克隆三后端门禁（`124/124` 全绿、零警告）及 3 项独立对抗探针（`25/25` 三后端全绿，含 `Int32` 极值、`-0.0` 规范化、变长记录截断与 32 层深嵌套 IEEE-754 位校验）验证退休（证据 `evidence/cycle-2/acceptance-clean-clone.txt`）。 | 已退休 |
-| `R-05` | `src/display_list/` 公开接口是否完整覆盖下游 `Q-07`（Desktop 120Hz VSync + Web/Mobile 嵌入式画布）零修改消费，且与并行分支 `Q-05` 合入 `main` 时零冲突通过双平台 GitHub Actions CI | `D-01`–`D-05` | 下游消费部分已在 `M-02` 通过 `downstream_test.mbt`（三后端全绿且 `scene`/`@delta` 诊断归零）核验；剩余合入 `main` 与双平台 PR CI 部分排入 `M-03`（`git merge origin/main` + PR + 双平台 `gh pr checks --watch` + `gh pr merge --merge` + `origin/main` 干净克隆 `bash scripts/ci.sh` 全绿）最终退休。 | 开放 |
+| `R-05` | `src/display_list/` 公开接口是否完整覆盖下游 `Q-07`（Desktop 120Hz VSync + Web/Mobile 嵌入式画布）零修改消费，且与并行分支 `Q-05` 合入 `main` 时零冲突通过双平台 GitHub Actions CI | `D-01`–`D-05` | 下游消费部分已在 `M-02` 通过 `downstream_test.mbt`（三后端全绿且 `scene`/`@delta` 诊断归零）核验；合入 `main` 与双平台 PR CI 部分已在 `M-03` 经 PR #3 双平台 CI（`ubuntu-latest` / `macos-latest`）全绿、`gh pr merge --merge` 合入 `origin/main`（`e925df3`）及 Cycle 3 验收者在 `origin/main` 干净克隆运行 `bash scripts/ci.sh` 三后端 `124/124` 零警告全绿最终退休（证据 `evidence/cycle-3/acceptance-origin-main.txt`）。 | 已退休 |
 
 ## 5. 验收契约
 
@@ -238,7 +238,7 @@ next-step: M-03 / Step 1
 - **初始步划分**：
   - `M-02 / Step 1`：新增 `src/display_list/wire.mbt`（或拆分为 `wire_types.mbt`/`wire_encode.mbt`/`wire_decode.mbt`）、更新 `src/display_list/moon.pkg` 加入 `moonbitlang/core/buffer`、新增 `src/display_list/wire_test.mbt` 与 `src/display_list/downstream_test.mbt`，执行 `bash scripts/update-mbti.sh && bash scripts/ci.sh`，自查并推送检查点至 `origin locus-display-list-and-wire`，标 `M-02` 为 `待审`。
 
-### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与 `origin/main` 干净克隆终验（状态：`待审`）
+### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与 `origin/main` 干净克隆终验（状态：`已完成`）
 - **可观察的结果**：将最新 `origin/main` 合并进 `locus-display-list-and-wire`（`git merge origin/main`，不用 rebase；冲突按仓库规则解决，共享台账与清单取并集），本地 `bash scripts/ci.sh` 三后端全绿，执行 `git push -u origin locus-display-list-and-wire`、`gh pr create --fill`、`gh pr checks --watch` 全绿、`gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由验收者在 `origin/main` 的干净克隆上独立运行 `bash scripts/ci.sh` 核验全部核心目标与约束通过。
 - **覆盖的 Task 要求**：`REQ-08`（合入 `main` 与 `origin/main` 干净克隆终验）。
 - **前置里程碑**：`M-02`。
