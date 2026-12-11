@@ -1,0 +1,801 @@
+///|
+/// Creates a new `SceneGraph` bound to `@delta_core.Runtime` with an immutable
+/// root sentinel node (`root()`).
+pub fn SceneGraph::new(
+  rt : @delta_core.Runtime,
+  damage_config? : @spatial.DamageConfig,
+) -> SceneGraph {
+  let arena : @math.GenArena[NodeSlot] = @math.GenArena::new()
+  let root_slot = NodeSlot::new(
+    @primitive.NodeVisual::container(),
+    @math.Rect::empty(),
+    @math.Transform2D::identity(),
+    @math.Vec2::zero(),
+    @math.Vec2::zero(),
+    true,
+    0,
+    true,
+    true,
+  )
+  let root_id = arena.alloc(root_slot)
+  let damage = match damage_config {
+    Some(cfg) => @spatial.DamageTracker::new(config=cfg)
+    None => @spatial.DamageTracker::new()
+  }
+  {
+    rt,
+    arena,
+    root_id,
+    spatial: @spatial.SpatialIndex::new(),
+    damage,
+    dirty_nodes: [],
+    dirty_subtree_bounds_ancestors: [],
+    pending_detached: [],
+    last_recomputed_nodes: 0,
+    active_value_bindings: 0,
+    active_list_bindings: 0,
+  }
+}
+
+///|
+/// Returns the `@delta_core.Runtime` associated with this scene graph.
+pub fn SceneGraph::runtime(self : SceneGraph) -> @delta_core.Runtime {
+  self.rt
+}
+
+///|
+/// Returns the immutable root sentinel node handle.
+pub fn SceneGraph::root(self : SceneGraph) -> @math.SceneNodeId {
+  self.root_id
+}
+
+///|
+/// Returns `true` when `id` refers to a currently live node in this graph.
+pub fn SceneGraph::contains(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Bool {
+  self.arena.contains(id)
+}
+
+///|
+/// Returns live retained-node and reactive-binding diagnostics.
+pub fn SceneGraph::diagnostics(self : SceneGraph) -> RetainedDiagnostics {
+  let raw_active = self.arena.active_count() - 1
+  let active_nodes = if raw_active < 0 { 0 } else { raw_active }
+  {
+    active_nodes,
+    active_value_bindings: self.active_value_bindings,
+    active_list_bindings: self.active_list_bindings,
+  }
+}
+
+///|
+/// Removes all user nodes, disposes all owned scopes, and resets spatial and
+/// damage state while keeping the root sentinel intact.
+pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
+  let all_ids = self.arena.ids()
+  for i = 0; i < all_ids.length(); i = i + 1 {
+    let id = all_ids[i]
+    if id != self.root_id {
+      ignore(self.remove_node(id))
+    }
+  }
+  match self.arena.get(self.root_id) {
+    Some(root_slot) => {
+      root_slot.children.clear()
+      root_slot.rendered_world_aabb = @math.Rect::empty()
+      root_slot.subtree_world_aabb = @math.Rect::empty()
+      root_slot.dirty_flags = DIRTY_NONE
+      root_slot.in_dirty_queue = false
+      root_slot.in_pending_detached = false
+      root_slot.pending_expand_aabb = @math.Rect::empty()
+    }
+    None => ()
+  }
+  self.dirty_nodes = []
+  self.dirty_subtree_bounds_ancestors = []
+  self.pending_detached = []
+  self.spatial.clear()
+  self.damage.clear()
+  self.last_recomputed_nodes = 0
+}
+
+///|
+/// Allocates a new detached scene node in the Arena.
+///
+/// Ownership scope attachment follows cross-repo contract §3.5:
+/// - If an explicit `scope` is provided and `!scope.is_alive()`, allocation is
+///   rejected immediately with `SceneNodeId::none()` without mutating active
+///   node counts or `@delta` runtime state.
+/// - If a live explicit `scope` is provided, or if `scope` is omitted while
+///   `rt.current_scope()` is active, a lightweight child scope is created and
+///   wired to call `remove_node(id)` on disposal; manual `remove_node(id)`
+///   disposes that child scope in `O(1)` so parent scopes never accumulate
+///   stale closures.
+pub fn SceneGraph::create_node(
+  self : SceneGraph,
+  visual? : @primitive.NodeVisual = @primitive.NodeVisual::container(),
+  rect? : @math.Rect = @math.Rect::empty(),
+  local_transform? : @math.Transform2D = @math.Transform2D::identity(),
+  transform_origin? : @math.Vec2 = @math.Vec2::zero(),
+  scroll_offset? : @math.Vec2 = @math.Vec2::zero(),
+  visible? : Bool = true,
+  z_index? : Int32 = 0,
+  scope? : @delta_core.OwnerScope,
+) -> @math.SceneNodeId {
+  let node_scope : @delta_core.OwnerScope? = match scope {
+    Some(s) => {
+      if !s.is_alive() {
+        return @math.SceneNodeId::none()
+      }
+      Some(self.rt.with_scope(s, () => self.rt.create_scope()))
+    }
+    None =>
+      match self.rt.current_scope() {
+        Some(_) => Some(self.rt.create_scope())
+        None => None
+      }
+  }
+  let slot = NodeSlot::new(
+    visual, rect, local_transform, transform_origin, scroll_offset, visible, z_index,
+    false, false,
+  )
+  let id = self.arena.alloc(slot)
+  match node_scope {
+    Some(ns) => {
+      slot.node_scope_id = Some(ns.id())
+      ns.on_cleanup(() => ignore(self.remove_node(id)))
+    }
+    None => ()
+  }
+  id
+}
+
+///|
+/// Recursively removes `id` and its entire subtree from the graph, emitting
+/// removal tombstones for any previously rendered bounds, removing entries
+/// from `SpatialIndex`, shrinking the former parent's `subtree_world_aabb`,
+/// and idempotently disposing all node-owned `@delta` scopes.
+///
+/// Returns `false` if `id` is `root()` or already removed/invalid.
+pub fn SceneGraph::remove_node(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Bool {
+  if id == self.root_id {
+    return false
+  }
+  let parent_id = match self.arena.get(id) {
+    None => return false
+    Some(slot) => slot.parent
+  }
+  if parent_id.is_valid() {
+    match self.arena.get(parent_id) {
+      Some(pslot) => {
+        ignore(remove_child_id_from_array(pslot.children, id))
+        self.enqueue_subtree_shrink(parent_id)
+      }
+      None => ()
+    }
+  }
+  let stack : Array[@math.SceneNodeId] = [id]
+  let scopes_to_dispose : Array[@delta_core.ScopeId] = []
+  while !stack.is_empty() {
+    match stack.pop() {
+      None => break
+      Some(cur) =>
+        match self.arena.remove(cur) {
+          None => ()
+          Some(slot) => {
+            if !slot.rendered_world_aabb.is_empty() {
+              self.damage.record_removal(slot.rendered_world_aabb)
+            }
+            ignore(self.spatial.remove(cur))
+            match slot.node_scope_id {
+              Some(sid) => {
+                slot.node_scope_id = None
+                scopes_to_dispose.push(sid)
+              }
+              None => ()
+            }
+            for i = 0; i < slot.children.length(); i = i + 1 {
+              stack.push(slot.children[i])
+            }
+          }
+        }
+    }
+  }
+  for i = 0; i < scopes_to_dispose.length(); i = i + 1 {
+    self.rt.dispose_scope(scopes_to_dispose[i])
+  }
+  true
+}
+
+///|
+fn remove_child_id_from_array(
+  arr : Array[@math.SceneNodeId],
+  target : @math.SceneNodeId,
+) -> Bool {
+  for i = 0; i < arr.length(); i = i + 1 {
+    if arr[i] == target {
+      ignore(arr.remove(i))
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn find_child_index(
+  arr : Array[@math.SceneNodeId],
+  target : @math.SceneNodeId,
+) -> Int32 {
+  for i = 0; i < arr.length(); i = i + 1 {
+    if arr[i] == target {
+      return i
+    }
+  }
+  -1
+}
+
+///|
+fn SceneGraph::is_ancestor_of(
+  self : SceneGraph,
+  possible_ancestor : @math.SceneNodeId,
+  node : @math.SceneNodeId,
+) -> Bool {
+  let mut cur = node
+  while cur.is_valid() {
+    if cur == possible_ancestor {
+      return true
+    }
+    match self.arena.get(cur) {
+      Some(slot) => cur = slot.parent
+      None => break
+    }
+  }
+  false
+}
+
+///|
+/// Appends `child` to the end of `parent`'s child list.
+///
+/// Rejects invalid handles, attaching `root()`, self-cycles, and ancestor
+/// cycles without mutating the tree.
+pub fn SceneGraph::append_child(
+  self : SceneGraph,
+  parent : @math.SceneNodeId,
+  child : @math.SceneNodeId,
+) -> Bool {
+  match self.arena.get(parent) {
+    None => false
+    Some(pslot) => self.insert_child(parent, pslot.children.length(), child)
+  }
+}
+
+///|
+/// Inserts `child` into `parent`'s child list at `index` (clamped to valid
+/// bounds).
+///
+/// Rejects invalid handles, attaching `root()`, self-cycles, and ancestor
+/// cycles without mutating the tree. Moving an existing sibling within the
+/// same parent marks only `DIRTY_ORDER` (zero transform recomputation).
+pub fn SceneGraph::insert_child(
+  self : SceneGraph,
+  parent : @math.SceneNodeId,
+  index : Int32,
+  child : @math.SceneNodeId,
+) -> Bool {
+  if child == self.root_id || child == parent {
+    return false
+  }
+  let pslot = match self.arena.get(parent) {
+    None => return false
+    Some(s) => s
+  }
+  let cslot = match self.arena.get(child) {
+    None => return false
+    Some(s) => s
+  }
+  if self.is_ancestor_of(child, parent) {
+    return false
+  }
+  if cslot.parent == parent {
+    let old_idx = find_child_index(pslot.children, child)
+    if old_idx < 0 {
+      return false
+    }
+    let max_idx = pslot.children.length() - 1
+    let target = if index < 0 {
+      0
+    } else if index > max_idx {
+      max_idx
+    } else {
+      index
+    }
+    if target == old_idx {
+      return true
+    }
+    ignore(pslot.children.remove(old_idx))
+    pslot.children.insert(target, child)
+    self.mark_dirty(child, DIRTY_ORDER)
+    return true
+  }
+  let old_parent = cslot.parent
+  if old_parent.is_valid() {
+    match self.arena.get(old_parent) {
+      Some(old_pslot) => {
+        ignore(remove_child_id_from_array(old_pslot.children, child))
+        self.enqueue_subtree_shrink(old_parent)
+      }
+      None => ()
+    }
+  }
+  let len = pslot.children.length()
+  let target = if index < 0 { 0 } else if index > len { len } else { index }
+  pslot.children.insert(target, child)
+  cslot.parent = parent
+  self.mark_dirty(
+    child,
+    DIRTY_TRANSFORM | DIRTY_CLIP | DIRTY_VISIBLE | DIRTY_ORDER,
+  )
+  self.enqueue_subtree_shrink(parent)
+  true
+}
+
+///|
+/// Detaches `child` from `parent` without destroying `child`'s slot or
+/// bindings.
+///
+/// The former parent's `subtree_world_aabb` is scheduled for exact shrink
+/// recomputation, and `child` is queued in `pending_detached` so its old
+/// rendered pixels receive removal tombstones on `flush_frame` unless it is
+/// re-attached to the root tree before commit.
+pub fn SceneGraph::remove_child(
+  self : SceneGraph,
+  parent : @math.SceneNodeId,
+  child : @math.SceneNodeId,
+) -> Bool {
+  let pslot = match self.arena.get(parent) {
+    None => return false
+    Some(s) => s
+  }
+  let cslot = match self.arena.get(child) {
+    None => return false
+    Some(s) => s
+  }
+  if cslot.parent != parent {
+    return false
+  }
+  ignore(remove_child_id_from_array(pslot.children, child))
+  cslot.parent = @math.SceneNodeId::none()
+  self.enqueue_subtree_shrink(parent)
+  if !cslot.in_pending_detached {
+    cslot.in_pending_detached = true
+    self.pending_detached.push(child)
+  }
+  true
+}
+
+///|
+/// Moves `child` under `new_parent` (at optional `index`, or appended to the
+/// end when omitted). Rejects invalid handles, `root()`, self-cycles, and
+/// ancestor cycles without mutating the tree.
+pub fn SceneGraph::reparent(
+  self : SceneGraph,
+  child : @math.SceneNodeId,
+  new_parent : @math.SceneNodeId,
+  index? : Int32,
+) -> Bool {
+  match index {
+    Some(idx) => self.insert_child(new_parent, idx, child)
+    None => self.append_child(new_parent, child)
+  }
+}
+
+///|
+/// Returns the parent of `id`, or `None` for `root()`, detached nodes, or
+/// invalid handles.
+pub fn SceneGraph::parent(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.SceneNodeId? {
+  match self.arena.get(id) {
+    None => None
+    Some(slot) =>
+      if slot.parent.is_valid() {
+        Some(slot.parent)
+      } else {
+        None
+      }
+  }
+}
+
+///|
+/// Returns a copy of `id`'s direct children in insertion order.
+pub fn SceneGraph::children(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Array[@math.SceneNodeId] {
+  match self.arena.get(id) {
+    None => []
+    Some(slot) => slot.children.copy()
+  }
+}
+
+///|
+/// Returns the number of direct children of `id` (`0` if invalid).
+pub fn SceneGraph::child_count(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32 {
+  match self.arena.get(id) {
+    None => 0
+    Some(slot) => slot.children.length()
+  }
+}
+
+///|
+fn SceneGraph::node_z_index_unchecked(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32 {
+  match self.arena.get(id) {
+    Some(slot) => slot.z_index
+    None => 0
+  }
+}
+
+///|
+/// Returns `id`'s direct children sorted in deterministic ascending paint
+/// order (`z_index` ascending, preserving stable insertion order for ties).
+pub fn SceneGraph::children_in_paint_order(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Array[@math.SceneNodeId] {
+  let slot = match self.arena.get(id) {
+    None => return []
+    Some(s) => s
+  }
+  let kids = slot.children
+  let len = kids.length()
+  if len <= 1 {
+    return kids.copy()
+  }
+  let first_z = self.node_z_index_unchecked(kids[0])
+  let mut all_same = true
+  for i = 1; i < len; i = i + 1 {
+    if self.node_z_index_unchecked(kids[i]) != first_z {
+      all_same = false
+      break
+    }
+  }
+  if all_same {
+    return kids.copy()
+  }
+  let entries : Array[(Int32, Int32, @math.SceneNodeId)] = Array(capacity=len)
+  for i = 0; i < len; i = i + 1 {
+    let cid = kids[i]
+    entries.push((self.node_z_index_unchecked(cid), i, cid))
+  }
+  entries.sort_by((a, b) => {
+    if a.0 < b.0 {
+      -1
+    } else if a.0 > b.0 {
+      1
+    } else if a.1 < b.1 {
+      -1
+    } else if a.1 > b.1 {
+      1
+    } else {
+      0
+    }
+  })
+  let out : Array[@math.SceneNodeId] = Array(capacity=len)
+  for i = 0; i < len; i = i + 1 {
+    out.push(entries[i].2)
+  }
+  out
+}
+
+///|
+/// Returns strict ancestors of `id` in bottom-up bubbling order
+/// `[parent(id), parent(parent(id)), ..., top_ancestor]` (excluding `id`).
+pub fn SceneGraph::ancestors(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Array[@math.SceneNodeId] {
+  let out : Array[@math.SceneNodeId] = []
+  let mut cur = match self.arena.get(id) {
+    None => return out
+    Some(slot) => slot.parent
+  }
+  while cur.is_valid() {
+    out.push(cur)
+    match self.arena.get(cur) {
+      Some(slot) => cur = slot.parent
+      None => break
+    }
+  }
+  out
+}
+
+///|
+/// Returns the inclusive path from the highest ancestor down to `id`:
+/// `[top_ancestor, ..., parent(id), id]` (empty for invalid handles).
+pub fn SceneGraph::path_from_root(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Array[@math.SceneNodeId] {
+  let out : Array[@math.SceneNodeId] = []
+  if !self.arena.contains(id) {
+    return out
+  }
+  let mut cur = id
+  while cur.is_valid() {
+    out.push(cur)
+    match self.arena.get(cur) {
+      Some(slot) => cur = slot.parent
+      None => break
+    }
+  }
+  out.rev_in_place()
+  out
+}
+
+///|
+/// Updates `id`'s visual description with fine-grained dirty classification
+/// (`DIRTY_CLIP`, `DIRTY_COMPOSITE`, `DIRTY_VISUAL`). Short-circuits on
+/// equality.
+pub fn SceneGraph::set_visual(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  visual : @primitive.NodeVisual,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.visual == visual {
+    return true
+  }
+  let old = slot.visual
+  let mut flags = DIRTY_NONE
+  if old.clip() != visual.clip() {
+    flags = flags | DIRTY_CLIP
+  }
+  if old.opacity() != visual.opacity() ||
+    old.blend_mode() != visual.blend_mode() {
+    flags = flags | DIRTY_COMPOSITE | DIRTY_VISUAL
+  }
+  if old.kind() != visual.kind() {
+    flags = flags | DIRTY_VISUAL
+  }
+  slot.visual = visual
+  if flags != DIRTY_NONE {
+    self.mark_dirty(id, flags)
+  }
+  true
+}
+
+///|
+/// Updates `id`'s unscrolled parent-relative layout box. Short-circuits on
+/// equality.
+pub fn SceneGraph::set_rect(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  rect : @math.Rect,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.rect == rect {
+    return true
+  }
+  slot.rect = rect
+  self.mark_dirty(id, DIRTY_TRANSFORM)
+  true
+}
+
+///|
+/// Updates `id`'s local 2D affine transform. Short-circuits on equality.
+pub fn SceneGraph::set_local_transform(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  transform : @math.Transform2D,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.local_transform == transform {
+    return true
+  }
+  slot.local_transform = transform
+  self.mark_dirty(id, DIRTY_TRANSFORM)
+  true
+}
+
+///|
+/// Updates `id`'s transform anchor origin in local coordinates.
+/// Short-circuits on equality.
+pub fn SceneGraph::set_transform_origin(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  origin : @math.Vec2,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.transform_origin == origin {
+    return true
+  }
+  slot.transform_origin = origin
+  self.mark_dirty(id, DIRTY_TRANSFORM)
+  true
+}
+
+///|
+/// Updates `id`'s scroll offset, affecting only `W_children` (and descendants)
+/// without moving `id`'s own `W_self`, background, border, shadow, or
+/// `self_clip_world_aabb`. Short-circuits on equality.
+pub fn SceneGraph::set_scroll_offset(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  scroll : @math.Vec2,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.scroll_offset == scroll {
+    return true
+  }
+  slot.scroll_offset = scroll
+  self.mark_dirty(id, DIRTY_CHILDREN_TRANSFORM)
+  true
+}
+
+///|
+/// Updates `id`'s local visibility flag. Short-circuits on equality.
+pub fn SceneGraph::set_visible(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  visible : Bool,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.visible == visible {
+    return true
+  }
+  slot.visible = visible
+  self.mark_dirty(id, DIRTY_VISIBLE)
+  true
+}
+
+///|
+/// Updates `id`'s stacking order (`z_index`), marking only `DIRTY_ORDER`
+/// without triggering subtree matrix recomputation. Short-circuits on equality.
+pub fn SceneGraph::set_z_index(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  z_index : Int32,
+) -> Bool {
+  let slot = match self.arena.get(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.z_index == z_index {
+    return true
+  }
+  slot.z_index = z_index
+  self.mark_dirty(id, DIRTY_ORDER)
+  true
+}
+
+///|
+/// Returns `id`'s current `NodeVisual`, or `None` if `id` is invalid.
+pub fn SceneGraph::visual(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @primitive.NodeVisual? {
+  self.arena.get(id).map(slot => slot.visual)
+}
+
+///|
+/// Returns `id`'s unscrolled parent-relative layout box, or `None` if invalid.
+pub fn SceneGraph::rect(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Rect? {
+  self.arena.get(id).map(slot => slot.rect)
+}
+
+///|
+/// Returns `id`'s layout box size, or `None` if invalid.
+pub fn SceneGraph::size(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Size? {
+  self.arena.get(id).map(slot => slot.rect.size())
+}
+
+///|
+/// Returns `id`'s content overflow size, or `None` if invalid.
+pub fn SceneGraph::content_size(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Size? {
+  self.arena.get(id).map(slot => slot.content_size)
+}
+
+///|
+/// Returns `id`'s first-line baseline offset, or `None` if unset or invalid.
+pub fn SceneGraph::first_baseline(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Double? {
+  match self.arena.get(id) {
+    None => None
+    Some(slot) => slot.first_baseline
+  }
+}
+
+///|
+/// Returns `id`'s shaped text handle, or `None` if `id` is invalid.
+pub fn SceneGraph::shaped_text(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @primitive.ShapedTextId? {
+  self.arena.get(id).map(slot => slot.shaped_text)
+}
+
+///|
+/// Returns `id`'s local affine transform, or `None` if invalid.
+pub fn SceneGraph::local_transform(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Transform2D? {
+  self.arena.get(id).map(slot => slot.local_transform)
+}
+
+///|
+/// Returns `id`'s transform anchor origin, or `None` if invalid.
+pub fn SceneGraph::transform_origin(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Vec2? {
+  self.arena.get(id).map(slot => slot.transform_origin)
+}
+
+///|
+/// Returns `id`'s scroll offset, or `None` if invalid.
+pub fn SceneGraph::scroll_offset(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> @math.Vec2? {
+  self.arena.get(id).map(slot => slot.scroll_offset)
+}
+
+///|
+/// Returns `id`'s local visibility flag, or `None` if invalid.
+pub fn SceneGraph::visible(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Bool? {
+  self.arena.get(id).map(slot => slot.visible)
+}
+
+///|
+/// Returns `id`'s stacking `z_index`, or `None` if invalid.
+pub fn SceneGraph::z_index(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32? {
+  self.arena.get(id).map(slot => slot.z_index)
+}
