@@ -1,0 +1,5 @@
+L-01 verify offset=(10,20) e=0 -> Edges(top=0.0, right=10.0, bottom=20.0, left=0.0) OK
+L-02 cubic (0,1,1,0) -> roots=[0.5], range=[0.0, 0.75] OK
+L-02 cubic S-curve (0,1,-1,0) -> roots=[0.7886751345948128, 0.21132486540518713], range=[-0.288675135, 0.288675135] (expected +/-0.288675135) OK
+L-02 cubic 1e7 shifted -> roots=[0.5], delta_max=0.750000000 OK
+L-03 verify cubic dev=3.0 rejected (u^2=144.0 > 1.0), dev=0.25 exact boundary (u^2=1.0 == 1.0) OK
