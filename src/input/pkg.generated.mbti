@@ -1,0 +1,189 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/input"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/scene",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_all(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_with_stats(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+pub fn hit_test_xy(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_xy_all(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_xy_with_stats(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct DispatchResult {
+  // private fields
+}
+pub fn DispatchResult::events(Self) -> Array[PointerEvent]
+pub fn DispatchResult::propagation_stopped(Self) -> Bool
+pub fn DispatchResult::target(Self) -> @math.SceneNodeId?
+
+#derive(Eq, @debug.Debug)
+pub struct HitTestEntry {
+  // private fields
+}
+pub fn HitTestEntry::local_pos(Self) -> @math.Vec2
+pub fn HitTestEntry::node(Self) -> @math.SceneNodeId
+
+#derive(Eq, @debug.Debug)
+pub struct HitTestOptions {
+  // private fields
+}
+pub fn HitTestOptions::default() -> Self
+pub fn HitTestOptions::new(tolerance? : Double?, use_spatial_index? : Bool) -> Self
+pub fn HitTestOptions::spatial_pruned() -> Self
+pub fn HitTestOptions::tolerance(Self) -> Double?
+pub fn HitTestOptions::use_spatial_index(Self) -> Bool
+pub fn HitTestOptions::with_spatial_index(Self, Bool) -> Self
+pub fn HitTestOptions::with_tolerance(Self, Double?) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct HitTestResult {
+  // private fields
+}
+pub fn HitTestResult::depth(Self) -> Int32
+pub fn HitTestResult::local_pos(Self) -> @math.Vec2
+pub fn HitTestResult::node_path(Self) -> Array[@math.SceneNodeId]
+pub fn HitTestResult::path(Self) -> Array[HitTestEntry]
+pub fn HitTestResult::target(Self) -> @math.SceneNodeId
+pub fn HitTestResult::world_pos(Self) -> @math.Vec2
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct KeyModifiers {
+  // private fields
+}
+pub fn KeyModifiers::alt(Self) -> Bool
+pub fn KeyModifiers::ctrl(Self) -> Bool
+pub fn KeyModifiers::is_empty(Self) -> Bool
+pub fn KeyModifiers::meta(Self) -> Bool
+pub fn KeyModifiers::new(shift? : Bool, ctrl? : Bool, alt? : Bool, meta? : Bool) -> Self
+pub fn KeyModifiers::none() -> Self
+pub fn KeyModifiers::shift(Self) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct ListenerHandle {
+  // private fields
+}
+pub fn ListenerHandle::is_none(Self) -> Bool
+pub fn ListenerHandle::is_valid(Self) -> Bool
+pub fn ListenerHandle::none() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum MouseButton {
+  None
+  Left
+  Right
+  Middle
+  Back
+  Forward
+}
+
+#derive(Eq, @debug.Debug)
+pub struct PointerEvent {
+  // private fields
+}
+pub fn PointerEvent::bubbles(Self) -> Bool
+pub fn PointerEvent::button(Self) -> MouseButton
+pub fn PointerEvent::click_count(Self) -> Int32
+pub fn PointerEvent::current_target(Self) -> @math.SceneNodeId
+pub fn PointerEvent::delta_x(Self) -> Double
+pub fn PointerEvent::delta_y(Self) -> Double
+pub fn PointerEvent::is_captured(Self) -> Bool
+pub fn PointerEvent::kind(Self) -> PointerEventKind
+pub fn PointerEvent::local_pos(Self) -> @math.Vec2
+pub fn PointerEvent::modifiers(Self) -> KeyModifiers
+pub fn PointerEvent::pointer_id(Self) -> Int32
+pub fn PointerEvent::target(Self) -> @math.SceneNodeId
+pub fn PointerEvent::target_local_pos(Self) -> @math.Vec2
+pub fn PointerEvent::world_pos(Self) -> @math.Vec2
+
+pub struct PointerEventContext {
+  // private fields
+}
+pub fn PointerEventContext::event(Self) -> PointerEvent
+pub fn PointerEventContext::is_immediate_propagation_stopped(Self) -> Bool
+pub fn PointerEventContext::is_propagation_stopped(Self) -> Bool
+pub fn PointerEventContext::stop_immediate_propagation(Self) -> Unit
+pub fn PointerEventContext::stop_propagation(Self) -> Unit
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum PointerEventKind {
+  Down
+  Move
+  Up
+  Wheel
+  Cancel
+  Enter
+  Leave
+}
+pub fn PointerEventKind::bubbles(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct PointerInput {
+  // private fields
+}
+pub fn PointerInput::button(Self) -> MouseButton
+pub fn PointerInput::cancel(world_pos? : @math.Vec2, pointer_id? : Int32, modifiers? : KeyModifiers) -> Self
+pub fn PointerInput::click_count(Self) -> Int32
+pub fn PointerInput::delta_x(Self) -> Double
+pub fn PointerInput::delta_y(Self) -> Double
+pub fn PointerInput::down(@math.Vec2, pointer_id? : Int32, button? : MouseButton, modifiers? : KeyModifiers, click_count? : Int32) -> Self
+pub fn PointerInput::kind(Self) -> PointerEventKind
+pub fn PointerInput::modifiers(Self) -> KeyModifiers
+pub fn PointerInput::move_to(@math.Vec2, pointer_id? : Int32, button? : MouseButton, modifiers? : KeyModifiers) -> Self
+pub fn PointerInput::new(PointerEventKind, @math.Vec2, pointer_id? : Int32, button? : MouseButton, modifiers? : KeyModifiers, click_count? : Int32, delta_x? : Double, delta_y? : Double) -> Self
+pub fn PointerInput::pointer_id(Self) -> Int32
+pub fn PointerInput::up(@math.Vec2, pointer_id? : Int32, button? : MouseButton, modifiers? : KeyModifiers, click_count? : Int32) -> Self
+pub fn PointerInput::wheel(@math.Vec2, Double, Double, pointer_id? : Int32, modifiers? : KeyModifiers) -> Self
+pub fn PointerInput::world_pos(Self) -> @math.Vec2
+
+pub struct PointerRouter {
+  // private fields
+}
+pub fn PointerRouter::captured_node(Self, Int32) -> @math.SceneNodeId?
+pub fn PointerRouter::diagnostics(Self) -> RouterDiagnostics
+pub fn PointerRouter::dispatch(Self, @scene.SceneGraph, PointerInput, options? : HitTestOptions) -> DispatchResult
+pub fn PointerRouter::dispose(Self) -> Unit
+pub fn PointerRouter::hover_path(Self, Int32) -> Array[@math.SceneNodeId]
+pub fn PointerRouter::hover_target(Self, Int32) -> @math.SceneNodeId?
+pub fn PointerRouter::last_world_pos(Self, Int32) -> @math.Vec2?
+pub fn PointerRouter::listener_count(Self, @math.SceneNodeId) -> Int32
+pub fn PointerRouter::new(@core.Runtime) -> Self
+pub fn PointerRouter::off(Self, ListenerHandle) -> Bool
+pub fn PointerRouter::on(Self, @math.SceneNodeId, PointerEventKind, (PointerEventContext) -> Unit, scope? : @core.OwnerScope) -> ListenerHandle
+pub fn PointerRouter::pointer_leave_viewport(Self, @scene.SceneGraph, Int32) -> DispatchResult
+pub fn PointerRouter::prune_dead_nodes(Self, @scene.SceneGraph) -> Int32
+pub fn PointerRouter::release_pointer_capture(Self, Int32) -> Bool
+pub fn PointerRouter::remove_node_listeners(Self, @math.SceneNodeId) -> Int32
+pub fn PointerRouter::remove_pointer(Self, Int32) -> Bool
+pub fn PointerRouter::runtime(Self) -> @core.Runtime
+pub fn PointerRouter::set_pointer_capture(Self, Int32, @math.SceneNodeId) -> Bool
+pub fn PointerRouter::sync_hover(Self, @scene.SceneGraph, options? : HitTestOptions) -> DispatchResult
+pub fn PointerRouter::sync_hover_for_pointer(Self, @scene.SceneGraph, Int32, options? : HitTestOptions) -> DispatchResult
+
+#derive(Eq, @debug.Debug)
+pub struct RouterDiagnostics {
+  active_listeners : Int32
+  active_listener_scopes : Int32
+  active_pointers : Int32
+  active_captures : Int32
+}
+pub fn RouterDiagnostics::is_clean(Self) -> Bool
+
+// Type aliases
+
+// Traits

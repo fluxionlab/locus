@@ -1,0 +1,43 @@
+=== Cycle 4 Independent Acceptance Verification (Clean Clone) ===
+Commit verified: b2de3a610dea22caac8c7b44ddce3306628f4fc1 (origin/locus-hit-test-and-input synced)
+Code fix commit: 305dc5ccd9f962540975dd005bb23b700fb97cf2
+Temp clean clone: /tmp/locus-c4-verify.mZwOlG (cleaned up after verification)
+
+1. Full CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh):
+   - Exit code: 0
+   - Elapsed wall time: 3202 ms
+   - [0/6] .deps/delta ensured
+   - [1/6] moon fmt --check ./src: passed
+   - [2/6] update-mbti.sh & zero drift check: passed
+   - [3/6] moon check --deny-warn (native/js/wasm-gc + README doctests): passed, 0 warnings
+   - [4/6] native backend: Total tests: 128, passed: 128, failed: 0
+   - [5/6] js backend: Total tests: 128, passed: 128, failed: 0
+   - [6/6] wasm-gc backend: Total tests: 128, passed: 128, failed: 0
+
+2. Static & Boundary Audits:
+   - git diff 72289161e79072245405275792cb39c12201a26f..HEAD --name-only:
+     0 out-of-bounds files (strictly confined to src/input/ and docs/locus-hit-test-and-input/)
+   - grep -rn 'extern' src/input/: 0 matches
+   - git -C /Users/draco/Work/fluxionlab/delta status --short: empty (0 modifications)
+   - Dead-node cleanup single-source audit (src/input/router.mbt):
+     - Explicit cleanup only: remove_node_listeners (L277), prune_dead_nodes -> remove_node_listeners (L330)
+     - Single automatic gate: cleanup_dead_node_if_unreferenced (L489 -> L498)
+     - All 5 automatic cleanup sites unified through cleanup_dead_node_if_unreferenced:
+       L707 (reconcile_hover), L975/L1009/L1062 (dispatch Scenario C), L1117 (sync_single_pointer_internal), L1231 (pointer_leave_viewport)
+     - 0 duplicate automatic cleanup paths remain
+
+3. Independent Adversarial Probes (7 new probes added to clean clone src/input/adversarial_c4_test.mbt):
+   - A-PROBE-1: 3-pointer mixed hover / capture-only / live-capture-locked dead-node interleaving
+   - A-PROBE-2: Shared dead subtree cleans unreferenced child immediately while preserving shared parent
+   - A-PROBE-3: Capture without position pointer_leave_viewport preserves bucket for second capturing pointer
+   - A-PROBE-4: Reentrant cross-pointer sync_hover_for_pointer and off inside dead-node Leave callback
+   - A-PROBE-5: Reentrant cross-pointer dispatch inside dead-capture Cancel callback
+   - A-PROBE-6: Scenario A Cancel without capture across two pointers preserves dead bucket until last pointer cancels
+   - A-PROBE-7: NaN/-0.0/Inf sanitization and Eq reflexivity across PointerInput and HitTestOptions
+   - Results across all 3 backends (26 existing src/input tests + 7 adversarial probes = 33 tests):
+     - native:  Total tests: 33, passed: 33, failed: 0
+     - js:      Total tests: 33, passed: 33, failed: 0
+     - wasm-gc: Total tests: 33, passed: 33, failed: 0
+
+4. Conclusion:
+   DEF-01 structurally closed; R-04 retired; M-02 accepted as 已完成.

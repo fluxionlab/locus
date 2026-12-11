@@ -1,0 +1,56 @@
+[fluxionlab/locus] test input/hit_test_test.mbt:195 ("W_self ClipShape gating: Rect scroll overflow, 4-corner RoundedRect chamfer, VectorPath clip, self Outside stroke") failed: src/input/hit_test_test.mbt:268:5-271:6@fluxionlab/locus FAILED: `Some(
+  {
+    target: { index: 2, gen: 1 },
+    local_pos: { x: 115, y: 5 },
+    world_pos: { x: 200, y: 85 },
+    path: [
+      { node: { index: 0, gen: 1 }, local_pos: { x: 200, y: 85 } },
+      { node: { index: 1, gen: 1 }, local_pos: { x: 100, y: -15 } },
+      { node: { index: 2, gen: 1 }, local_pos: { x: 115, y: 5 } },
+    ],
+  },
+) != None`
+diff:
+-Some(
+  {
+    target: { index: 2, gen: 1 },
+    local_pos: { x: 115, y: 5 },
+    world_pos: { x: 200, y: 85 },
+    path: [
+      { node: { index: 0, gen: 1 }, local_pos: { x: 200, y: 85 } },
+      { node: { index: 1, gen: 1 }, local_pos: { x: 100, y: -15 } },
+      { node: { index: 2, gen: 1 }, local_pos: { x: 115, y: 5 } },
+    ],
+  },
+)
++None
+[fluxionlab/locus] test input/hit_test_test.mbt:1368 ("adversarial boundaries: zero-size negative-coord Path, nested clips, detached subtrees, extreme z_index, -0.0 xy") failed: src/input/hit_test_test.mbt:1462:5-1462:74@fluxionlab/locus FAILED: `Some(
+  {
+    target: { index: 4, gen: 1 },
+    local_pos: { x: 12, y: 12 },
+    world_pos: { x: 222, y: 22 },
+    path: [
+      { node: { index: 0, gen: 1 }, local_pos: { x: 222, y: 22 } },
+      { node: { index: 2, gen: 1 }, local_pos: { x: 22, y: 22 } },
+      { node: { index: 3, gen: 1 }, local_pos: { x: 2, y: 2 } },
+      { node: { index: 4, gen: 1 }, local_pos: { x: 12, y: 12 } },
+    ],
+  },
+) != None`
+diff:
+-Some(
+  {
+    target: { index: 4, gen: 1 },
+    local_pos: { x: 12, y: 12 },
+    world_pos: { x: 222, y: 22 },
+    path: [
+      { node: { index: 0, gen: 1 }, local_pos: { x: 222, y: 22 } },
+      { node: { index: 2, gen: 1 }, local_pos: { x: 22, y: 22 } },
+      { node: { index: 3, gen: 1 }, local_pos: { x: 2, y: 2 } },
+      { node: { index: 4, gen: 1 }, local_pos: { x: 12, y: 12 } },
+    ],
+  },
+)
++None
+Total tests: 12, passed: 10, failed: 2.
+MUTATION_EXIT_CODE=2

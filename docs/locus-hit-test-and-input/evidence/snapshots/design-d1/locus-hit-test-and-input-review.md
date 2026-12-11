@@ -1,0 +1,31 @@
+# 设计评审账本
+
+跨轮追加，不覆盖。类别：blocking（阻塞）、note（注意事项）、out-of-scope（范围外）。状态：open、closed、rebutted、note。
+
+| id | 轮次 | 类别 | 攻击对象 | 后果或内容 | 状态 | 处置说明 |
+|---|---|---|---|---|---|---|
+| L-01 | d0 | blocking | D-02 / 契约 1 | 经核查 src/math/primitives.mbt L49-L62，@math.Vec2 为私有字段且全部公开构造器与算子均经 sanitize_finite 将 NaN/±Infinity 静默归零为 0.0，类型系统上不可构造非有限 Vec2。D-02 仅提供接收 @math.Vec2 的 hit_test 入口并主张第 1 步以 world_pos.is_finite() 拒绝非有限查询点，使该校验成为死代码，并导致契约 1 负向资格化项「非有限查询点返回 None」无法通过黑盒测试真实触发（调用 Vec2::new(0.0/0.0, 0.0) 反而会落到 (0,0) 误命中原点图元），属于关键技术主张验证不真实且涉及跨里程碑/跨下游公开入口签名（如补齐接收原始 Double 的 hit_test_xy 或同类入口并统一校验）。同类范围：核查 src/input/ 全部接收世界坐标的公开入口（hit_test/hit_test_with_stats/hit_test_all 及 PointerInput 构造器）如何对原始非有限坐标提供可测试的拒绝或规范化契约。 | open | |
+| L-02 | d0 | blocking | D-04 | 捕获节点卸载自愈与非捕获事件派发存在两处语义冲突及一处留白：(1) D-04 捕获自愈第 3 步在第 4 步 LCA Hover 重判定之前就清空了 cap_id 的全部监听器桶，当 cap_id 位于 old_path 中时（拖拽控件常态）其外层存活的 Leave 监听器会被提前抹除，与第 126 行「死节点先派发 Leave 再清理死桶」自相矛盾；(2) 当捕获节点已卸载且当次 dispatch 输入本身为 PointerEventKind::Cancel 时，若按第 4 步先重算 Hover（对光标下无关新节点派发 Enter）再走 Cancel 分支，将向无关节点误发 Enter + 重复 Cancel + Leave，直接破坏核心目标 2（Hover 状态不撕裂、残余容忍 0）；(3) 非捕获态下 Down/Up/Wheel（如无前置 Move 的触控首触、点击或滚轮）是否更新 last_world_pos/has_position 并驱动 LCA Hover 差分未在 D-04 明确定义，易造成实现期状态模型缺维度返工。同类范围：核对 PointerRouter::dispatch 在全部 7 种 PointerEventKind × {存活捕获, 死捕获自愈, 无捕获} 状态矩阵下的转移与监听器清理顺序。 | open | |
+| L-03 | d0 | blocking | D-02 | 经核查 src/scene/scene_graph.mbt L499-L546，SceneGraph::children_in_paint_order(node) 每次调用都会拷贝（且混合 z_index 时排序）node 的全部直接子节点。D-02 空间索引剪枝方案仅构造 allowed : Map[@math.SceneNodeId, Bool] 并在遍历中调用 children_in_paint_order(node)，对平坦千节点画布（root 下挂 1,000+ 直接子节点，正是最典型的 M-01 剪枝切片）每次查询仍执行 O(N)/O(N log N) 数组拷贝与全量扫描，与其宣称的 O(log N + k * depth) 关键技术主张矛盾，且仅在 visited 计数器里跳过非 allowed 节点会掩盖真实复杂度退化。改为按父节点建 allowed_children : Map[SceneNodeId, Array[SceneNodeId]]（单子直接 O(1) 下潜，多子优先按 z_index 排且仅在同 z_index 平局时回退 children 序）即可在零上游改动下达成真实 O(log N + k * depth)。同类范围：核对 hit_test / hit_test_with_stats / hit_test_all 三入口启用 use_spatial_index 时的剪枝遍历与访问计数口径。 | open | |
+| L-04 | d0 | note | D-03 / D-05 | 建议在实现期或文档中明确 DispatchResult::events() 对冒泡事件（Down/Up/Move/Wheel）的记录粒度（按每经过一个冒泡层记录含 current_target 与该层 local_pos 的 PointerEvent，还是仅记录目标层）；另留意上游 src/primitive/visual.mbt L521-L524 中 BoxVisual::contains_local_point 按 s.box_outset() 计算描边外扩而未过滤透明描边画刷（与 local_ink_bounds 略有差异），单测用例中构造有效可见描边即可避免误判。 | note | |
+| L-05 | d0 | note | D-02 / M-01 | 建议在 M-01 hit_test_test.mbt 中同时断言脏帧（未 flush_frame）启用 use_spatial_index=true 时自动回退到全树遍历的访问计数与最新几何坐标结果，并覆盖无墨水透明热区（opacity==0.0 / BoxVisual(fill=None)）在默认 use_spatial_index=false 下的精确命中。 | note | |
+
+
+## d0 独立评审结论（首次立项的评审）
+
+- **结论**：**`需要修订`**（`design-round` 已推进至 `1/3`，`status` 保持 `立项中`）。
+- **四项评审条件核验**：
+  1. **无未反驳阻塞问题**：**未通过**。发现 3 项 `open` 阻塞问题（`L-01`–`L-03`），均附源码核验证据并直接触及关键技术主张真实性、跨里程碑公开接口或核心目标 2 零残余不变量：
+     - `L-01`（`D-02 / 契约 1`）：`src/math/primitives.mbt` L49–L62 保证 `@math.Vec2` 私有字段且全部构造器/算子经 `sanitize_finite` 静默归零非有限值，类型系统上不可构造非有限 `Vec2`。仅暴露 `@math.Vec2` 入参并宣称用 `world_pos.is_finite()` 拒绝非有限点使该检查沦为死代码，且使契约 1 负向资格化项「非有限查询点返回 `None`」无法被黑盒测试真实触发（传入 `Vec2::new(0.0/0.0, 0.0)` 反而误命中原点）。须在公开入口层（如补充原始 `Double` 坐标入口 `hit_test_xy` 等）与契约 1 负向口径上闭合。
+     - `L-02`（`D-04`）：捕获卸载自愈存在两处语义冲突（先清 `cap_id` 监听器再执行 LCA Hover 差分导致 `old_path` 中的 `cap_id` 存活 `Leave` 监听器被提前抹除，与第 126 行矛盾；本帧输入本身为 `Cancel` 时先重算 Hover 再走 `Cancel` 会向无关新节点误发 `Enter` + 重复 `Cancel` + `Leave`）及一处留白（非捕获态 `Down`/`Up`/`Wheel` 是否更新 `last_world_pos` 与驱动 LCA Hover 差分未明确）。须补全 7 种 `PointerEventKind` × `{存活捕获, 死捕获自愈, 无捕获}` 的精确状态转移与清理顺序。
+     - `L-03`（`D-02`）：`src/scene/scene_graph.mbt` L499–L546 的 `children_in_paint_order(node)` 每次调用均全量拷贝（且混合 `z_index` 时排序）该节点所有直接子节点。`D-02` 仅维护 `allowed : Map[SceneNodeId, Bool]` 并在遍历中调用 `children_in_paint_order(node)`，在平坦千节点树上退化为 `O(N)`/`O(N log N)`，与宣称的 `O(log N + k * depth)` 主张矛盾且会由 `visited` 计数掩盖退化。须改为按父节点索引 `allowed_children`（单子 `O(1)` 直达、多子按 `z_index` 排序且仅同 `z_index` 平局回退插入序）。
+  2. **验收契约与编号要求**：**部分未通过（受 `L-01` 影响）**。3 份核心目标 A 类契约结构齐全、残余容忍 `0` 与 Task 一致、`REQ-01`–`REQ-08` 全映射，但契约 1 负向项「非有限查询点返回 `None`」在当前 `D-02` 签名下不可真实触发，须随 `L-01` 同步闭合。
+  3. **真实切片运行、单位成本与估算/硬预算分离**：**通过**。已独立复核 `evidence/d0/{baseline-env,warm-ci,clean-clone-ci}.txt`、`docs/locus-scene-graph/retro.md`（Q-04 实测单位成本 `~5.2 min / 步次`、`~3.3 min / 圈`、复评率 `0.0`）、`.github/workflows/ci.yml` 及 `scripts/update-mbti.sh`，并在当前工作树亲跑 `bash scripts/ci.sh` 验证 `native`/`js`/`wasm-gc` 三后端 `102/102 passed, 0 failed`、零警告且 `.deps/delta` 零改动；硬预算 `0 美元` 与估算 `C = 3` 明确分离。
+  4. **风险消除方式与首个里程碑竖切**：**通过**。已独立逐符号核对 `src/{math,primitive,scene}/pkg.generated.mbti`、`.deps/delta/src/core/pkg.generated.mbti` 及 `src/primitive/visual.mbt`、`src/scene/{kinematics,scene_graph,reactive,downstream_test}.mbt`，确认 `R-01`/`R-02` 立项期义务退休成立，`R-03`–`R-05` 消除方式与归属里程碑明确；`M-01` 为端到端可运行竖切片并优先消除 `R-03`。
+- **已验证但未阻塞的要点**：
+  - `D-01` 最小单向依赖布局与 `scripts/update-mbti.sh` / `scripts/ci.sh` 自动发现机制完全兼容，严守并行 worktree 边界。
+  - `D-02` 中 `self.clip` 仅裁剪后代节点、不截断自身 `Outside` 描边的语义经核查 `src/primitive/visual.mbt`（L815、L890）与 `src/scene/kinematics.mbt`（L541–L546）完全一致；`SceneGraph::is_dirty()` 经核查 `src/scene/scene_graph.mbt`（L597–L751、L185–L254）覆盖全部空间/几何/显隐/层叠/裁剪/卸载变更，脏帧回退判定安全。
+  - `D-03` 将 `RouterDiagnostics::is_clean()` 定义为 `active_listeners == 0 && active_listener_scopes == 0` 避免了仅销毁 `OwnerScope` 时因历史指针槽存在而误报失败，设计合理。
+  - `D-05` 独立子作用域 + 幂等双路径释放模式经核查与 `src/scene/scene_graph.mbt`（L150–L175）及 `src/scene/reactive.mbt`（L170–L187）完全同源，无 Perceus 循环引用。
+  - `L-04`、`L-05` 为非阻塞注意事项（`note`），不阻塞通过。
+- **下一步要求（主 agent `d1` 再设计）**：先执行 `node prompt/skill/cycle.mjs docs/locus-hit-test-and-input snapshot design-d1`，逐项处理 `L-01`–`L-03` 并用 `ledger set` 登记处置，修订设计后重新派发首次立项独立评审。

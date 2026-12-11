@@ -1,0 +1,33 @@
+=== Mutation: bypass cross-pointer reference-retention guard in cleanup_dead_node_if_unreferenced ===
+exit_code=2
+[fluxionlab/locus] test input/router_test.mbt:359 ("REQ-06: stationary pointer sync_hover reacts to scroll, animation move, visibility, z_index, and node removal") failed: src/input/router_test.mbt:466:3-470:5@fluxionlab/locus FAILED: `[(-2, Leave, { index: 2, gen: 1 })] != [
+  (-2, Leave, { index: 2, gen: 1 }),
+  (0, Leave, { index: 2, gen: 1 }),
+  (10, Leave, { index: 2, gen: 1 }),
+]`
+diff:
+[
+  (-2, Leave, { index: 2, gen: 1 }),
+  +(0, Leave, { index: 2, gen: 1 }),
+  +(10, Leave, { index: 2, gen: 1 }),
+]
+[fluxionlab/locus] test input/router_test.mbt:1224 ("DEF-01 regression 1: pointer A hovers and pointer B captures same dead node; A dispatch(Move) then B dispatch(Move)") failed: src/input/router_test.mbt:1283:3-1283:46@fluxionlab/locus FAILED: `0 != 2`
+diff:
+-0 +2
+[fluxionlab/locus] test input/router_test.mbt:1306 ("DEF-01 regression 2: pointers A and B hover same dead node; sequential sync_hover_for_pointer(A) then (B)") failed: src/input/router_test.mbt:1345:3-1345:46@fluxionlab/locus FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/locus] test input/router_test.mbt:1362 ("DEF-01 regression 3: pointers A and B both capture same dead node; separate dispatches preserve Cancel+Leave for both") failed: src/input/router_test.mbt:1417:3-1417:46@fluxionlab/locus FAILED: `0 != 2`
+diff:
+-0 +2
+[fluxionlab/locus] test input/router_test.mbt:1435 ("DEF-01 regression 4: pointers A and B hover same dead node; A pointer_leave_viewport then sync_hover") failed: src/input/router_test.mbt:1474:3-1474:46@fluxionlab/locus FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/locus] test input/router_test.mbt:1491 ("DEF-01 regression 5: sync_hover preserves dead node bucket while pointer B holds live capture on another node, then cleans on B Up") failed: src/input/router_test.mbt:1539:3-1539:49@fluxionlab/locus FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 26, passed: 20, failed: 6.
+
+=== Restored baseline verification ===
+exit_code=0
+Total tests: 26, passed: 26, failed: 0.

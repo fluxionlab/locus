@@ -1,0 +1,34 @@
+=== Mutation 1: omit break on stop_propagation() in dispatch_bubbling ===
+exit_code=2
+[fluxionlab/locus] test input/router_test.mbt:797 ("REQ-07: bubbling coordinates, stop_propagation, stop_immediate_propagation, and reentrant listener mutations") failed: src/input/router_test.mbt:869:3-869:43@fluxionlab/locus FAILED: `["child_1", "child_2", "parent"] != ["child_1", "child_2"]`
+diff:
+["child_1", "child_2", -"parent"]
+[fluxionlab/locus] test input/downstream_test.mbt:11 ("REQ-08 downstream Q-07 consumption: reactive scene + flush_frame + hit_test + PointerRouter end-to-end") failed: src/input/downstream_test.mbt:231:3-231:36@fluxionlab/locus FAILED: `1 != 0`
+diff:
+-1 +0
+Total tests: 21, passed: 19, failed: 2.
+
+=== Mutation 2: premature cap_id bucket clear before reconcile_hover in Scenario C Move ===
+exit_code=2
+[fluxionlab/locus] test input/router_test.mbt:611 ("REQ-05 & D-04 Scenario C: dead capture unload self-healing across Move, Up, Cancel, and sync_hover") failed: src/input/router_test.mbt:685:3-690:5@fluxionlab/locus FAILED: `[
+  (Cancel, { index: 2, gen: 1 }, { x: 30, y: 40 }),
+  (Enter, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+  (Move, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+] != [
+  (Cancel, { index: 2, gen: 1 }, { x: 30, y: 40 }),
+  (Leave, { index: 2, gen: 1 }, { x: 0, y: 0 }),
+  (Enter, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+  (Move, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+]`
+diff:
+[
+  (Cancel, { index: 2, gen: 1 }, { x: 30, y: 40 }),
+  (-Enter +Leave, { index: -1 +2, gen: 1 }, { x: -60 +0, y: -80 +0 }),
+  (-Move +Enter, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+  +(Move, { index: 1, gen: 1 }, { x: 60, y: 80 }),
+]
+Total tests: 21, passed: 20, failed: 1.
+
+=== Restored baseline verification ===
+exit_code=0
+Total tests: 21, passed: 21, failed: 0.
