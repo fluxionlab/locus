@@ -147,3 +147,14 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 min（派发时刻 23:22）
 - **下一步**：新起「工作者」（步编号：`M-03 / Step 1`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 3 · 工作者（M-03 / Step 1）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-03 / Step 1` 全部合入与取证工作：合并最新 `origin/main`（无冲突）、本地 `bash scripts/ci.sh` 三后端 `50/50` 全绿零警告、推送 `origin locus-spatial-damage` 并创建 PR [#1](https://github.com/fluxionlab/locus/pull/1)、双平台 GitHub Actions CI（`ubuntu-latest` / `macos-latest`）全绿后通过 `gh pr merge 1 --merge` 合入 `main`（`mergeCommit: 6af5c9231a77125ca2be969553afc6fe65faf0b2`），独立于 `origin/main` 干净克隆自查 `bash scripts/ci.sh` 三后端 `50/50` 全绿且 `.deps/delta` 零改动，已落盘全部证据至 `docs/locus-spatial-damage/evidence/cycle-3/`、标 `M-03` 为 `待审`、填写「工作者提案」并推送检查点至 `origin locus-spatial-damage`，交验收者独立终验。
+- **对上一轮预期的核对**：待验收者独立判定（工作者自查命中全部推进与门禁预期：PR #1 `MERGED`、双平台 CI 全绿、`4f9760c` 为 `origin/main` 祖先、`origin/main` 干净克隆三后端 `50/50` 零警告通过、三点差异严格限定于 `src/spatial/` 与 `docs/locus-spatial-damage/`、`.deps/delta` 零改动、本地 worktree 保持 `locus-spatial-damage`）。
+- **本轮预期与预计投入**：预期独立验收者在 `origin/main` 干净克隆上完成全部终验核查并确认 `M-03` `已完成`、退休 `R-04` 与任务终态 `已完成`（预计投入 `~2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：PR [#1](https://github.com/fluxionlab/locus/pull/1)（PR head `4f9760cef04c04c419809b9a61a02f37149da414`、merge commit `6af5c9231a77125ca2be969553afc6fe65faf0b2`）、`docs/locus-spatial-damage/evidence/cycle-3/pre-merge-ci-and-boundary.txt`、`docs/locus-spatial-damage/evidence/cycle-3/pr-and-merge-evidence.txt`、`docs/locus-spatial-damage/evidence/cycle-3/self-check-origin-main-ci.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`（「工作者提案」段）。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：交独立验收者执行 Cycle 3 终验。
