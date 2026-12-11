@@ -1,0 +1,85 @@
+=== HEAD & origin/main ===
+9d49b66ecf878bd7af6042db3e12cdc5b06aa24b
+bd12b78f659a125107aa4a2871edae65be8dd9df
+
+=== bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 4 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 79, passed: 79, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 79, passed: 79, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 79, passed: 79, failed: 0.
+==> All CI gates passed.
+
+=== Boundary check: git diff origin/main..HEAD --name-only ===
+docs/locus-visual-primitives/evidence/cycle-1/ci.txt
+docs/locus-visual-primitives/evidence/cycle-1/self-check.txt
+docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt
+docs/locus-visual-primitives/evidence/cycle-2/ci.txt
+docs/locus-visual-primitives/evidence/cycle-2/self-check.txt
+docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt
+docs/locus-visual-primitives/evidence/d0/baseline-ci.txt
+docs/locus-visual-primitives/evidence/d0/clean-clone-ci.txt
+docs/locus-visual-primitives/evidence/d0/moonbit-probes.txt
+docs/locus-visual-primitives/evidence/d1/math-verification.txt
+docs/locus-visual-primitives/evidence/snapshots/design-d1/locus-visual-primitives-review.md
+docs/locus-visual-primitives/evidence/snapshots/design-d1/locus-visual-primitives.md
+docs/locus-visual-primitives/locus-visual-primitives-acceptance.md
+docs/locus-visual-primitives/locus-visual-primitives-review.md
+docs/locus-visual-primitives/locus-visual-primitives-task.md
+docs/locus-visual-primitives/locus-visual-primitives.md
+docs/locus-visual-primitives/retro.md
+src/primitive/downstream_test.mbt
+src/primitive/handle.mbt
+src/primitive/handle_test.mbt
+src/primitive/moon.pkg
+src/primitive/paint.mbt
+src/primitive/paint_test.mbt
+src/primitive/path.mbt
+src/primitive/path_test.mbt
+src/primitive/pkg.generated.mbti
+src/primitive/visual.mbt
+src/primitive/visual_test.mbt
+
+=== Dependency boundary: src/primitive/moon.pkg ===
+import {
+  "fluxionlab/locus/math" @math,
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/double",
+  "moonbitlang/core/math" @core_math,
+} for "test"
+
+=== Zero extern FFI check in src/primitive/ ===
+OK: zero extern FFI in src/primitive/
+
+=== Static check: TextRunVisual in src/primitive/pkg.generated.mbti ===
+155:pub fn NodeVisual::from_text_run(TextRunVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+292:pub struct TextRunVisual {
+295:pub fn TextRunVisual::color(Self) -> @math.Color
+296:pub fn TextRunVisual::decoration(Self) -> TextDecoration
+297:pub fn TextRunVisual::decoration_color(Self) -> @math.Color?
+298:pub fn TextRunVisual::decoration_thickness(Self) -> Double
+299:pub fn TextRunVisual::has_visible_decoration(Self) -> Bool
+300:pub fn TextRunVisual::is_visible(Self) -> Bool
+301:pub fn TextRunVisual::new(@math.Color, decoration? : TextDecoration, decoration_color? : @math.Color?, decoration_thickness? : Double) -> Self
+302:pub fn TextRunVisual::with_color(Self, @math.Color) -> Self
+303:pub fn TextRunVisual::with_decoration(Self, TextDecoration) -> Self
+304:pub fn TextRunVisual::with_decoration_color(Self, @math.Color?) -> Self
+305:pub fn TextRunVisual::with_decoration_thickness(Self, Double) -> Self
+348:  TextRun(TextRunVisual)
+OK: TextRunVisual has zero ShapedTextId or first_baseline
+
+=== Upstream .deps/delta clean check ===
+OK: .deps/delta clean
