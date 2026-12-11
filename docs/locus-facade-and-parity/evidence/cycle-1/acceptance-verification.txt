@@ -1,0 +1,38 @@
+Cycle 1 Independent Acceptance Verification (Clean Clone)
+=========================================================
+Verified Commit: cf7cf46634eaf43cf1ea0d3f4878f964e5fbafe0 (HEAD == origin/main)
+Code Checkpoint: 0fc92a30379210d38434c67899af03af87d5de76
+Clean Clone Path: /tmp/locus-accept-cycle1 (cleaned up after verification)
+
+1. Full CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh):
+   - [0/6] .deps/delta linked cleanly
+   - [1/6] moon fmt --check ./src: PASS
+   - [2/6] moon info & .mbti zero-drift check: PASS
+   - [3/6] moon check --deny-warn (native, js, wasm-gc): PASS (0 warnings)
+   - [4/6] moon test --target native: Total tests: 158, passed: 158, failed: 0
+   - [5/6] moon test --target js: Total tests: 158, passed: 158, failed: 0
+   - [6/6] moon test --target wasm-gc: Total tests: 158, passed: 158, failed: 0
+   - .deps/delta diff --exit-code: PASS (0 changes)
+
+2. Full 3-Target --release --deny-warn Gate (D-06, 7 packages + README.mbt.md):
+   - native --release: Total tests: 158, passed: 158, failed: 0
+   - js --release: Total tests: 158, passed: 158, failed: 0
+   - wasm-gc --release: Total tests: 158, passed: 158, failed: 0
+   - Combined clean-clone ci.sh + 3-target --release duration: 12 s
+
+3. Root Package Test Breakdown (moon test --target native -v ./src README.mbt.md):
+   - src/locus_test.mbt: 5/5 passed
+   - src/README.mbt.md (-> ../README.mbt.md): 4/4 passed (executed once, not skipped or duplicated)
+   - Subpackages (6): 149/149 passed (zero regression vs baseline 149 subpkg + 1 root smoke = 150)
+
+4. Independent Symbol & Purity Audit:
+   - Subpackage public symbols: 66 types/enums (math:10, primitive:27, spatial:3, scene:3, input:13, display_list:10), 12 fns (input:6, display_list:6), 6 consts (display_list:6)
+   - Root src/pkg.generated.mbti: 66 re-exported types, 19 fns (12 re-exported + 7 own), 6 consts, 0 own structs = 91/91 symbols, 0 missing, 0 extra, 0 private slots leaked
+   - src/locus_test.mbt @locus.<Symbol> coverage: 91/91 referenced (0 missing)
+   - Direct subpackage aliases in src/locus_test.mbt & README.mbt.md: 0
+   - grep -rnE '\bextern\b' src/: 0 matches
+   - git diff --name-only c1691d3..HEAD: strictly within README.mbt.md, src/, docs/locus-facade-and-parity/ (0 subpackage modifications; 6-package DAG intact)
+
+5. Adversarial Negative Probes (executed in clean clone, then discarded):
+   - Probe A (break README.mbt.md doctest #4 assertion): FAILED as expected (Total: 9, passed: 8, failed: 1)
+   - Probe B (remove hit_test_xy_with_stats from src/facade.mbt): moon check --deny-warn FAILED as expected (3 errors)

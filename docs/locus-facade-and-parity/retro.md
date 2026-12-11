@@ -63,3 +63,62 @@
 - **本轮用量**：无
 - **活动墙钟**：~5 min
 - **下一步**：交独立验收者执行 `Cycle 1` 干净克隆独立验收。
+
+## Cycle 1 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 1` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-01 / Step 1` 工作者已留下检查点提交（`0fc92a3` + `cf7cf46`，`HEAD == origin/main`）与「工作者提案」并将 `M-01` 标为 `待审`，新起独立验收者执行 `Cycle 1` 干净克隆独立复验。
+- **上一轮预期核对**：无（待 `Cycle 1` 独立验收者逐条核对 Cycle 1 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 1 预期（验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-facade-and-parity/locus-facade-and-parity-acceptance.md`、`docs/locus-facade-and-parity/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 1` 独立验收者返回结论。
+
+## Cycle 1 验收（M-01）— 验收者
+
+- **轮次与角色**：`Cycle 1` 验收 / 验收者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 标为 `已完成`，`R-03` 标为 `已退休`，`milestones: 1/2`，`risks: 3/5`，`progress: requirements_verified(up): 0, 3`，`cycle: 1/2`，`current-milestone: M-02`，`next-step: M-02 / Step 1`）
+- **上一轮预期核对**：
+  1. 推进预期（`M-01 / Step 1` 交付统一根门面、`src/pkg.generated.mbti`、`src/locus_test.mbt` 与 4 组 `README.mbt.md` 可执行 doctest，在干净克隆上一次通过 `M-01` 验收，`requirements_verified(up)` 由 `0` 增至 `3`，`R-03` 退休）：**命中**（证据：`docs/locus-facade-and-parity/evidence/cycle-1/acceptance-verification.txt`）。
+  2. 门禁预期（干净克隆上 `bash scripts/ci.sh` 与 `D-06` 三后端全包 `--release --deny-warn` 均 100% 零警告通过，`src/` `0` 处 `extern`，`.deps/delta` 零改动，`HEAD == origin/main`）：**命中**（干净克隆 `cf7cf46` 上 `ci.sh` 与三后端 `--release --deny-warn` 全部 `158/158 passed, 0 failed`，总耗时 `12 s`；独立负向探针 A/B 均按预期变红）。
+  3. 预计投入（工作者 `~5–8 min`、验收者 `~3–4 min`、付费 `$0`）：**命中**（工作者 `~5 min`、验收者 `~3 min`、付费 `$0`）。
+  4. 工作者额外补齐 `src/README.mbt.md -> ../README.mbt.md` 软链核对：独立验证证实该相对软链在干净克隆有效且使 4 组 doctest 真实执行一次（既不跳过也不重复），符合 `REQ-03` 与 `REQ-07`。
+- **本轮预期与预计投入**：
+  1. 推进预期：`M-02 / Step 1` 交付 `src/desktop_e2e_test.mbt`、`src/canvas_e2e_test.mbt` 与 `src/parity_stress_test.mbt`（`>= 2,000` 轮），在干净克隆上一次性通过全部 3 份契约与终验核查，`requirements_verified(up)` 由 `3` 推进至 `8`，`R-04`、`R-05` 退休，状态达到 `已完成`。
+  2. 门禁预期：干净克隆上 `bash scripts/ci.sh` 与 `D-06` 三后端全包 `--release --deny-warn` 均 100% 零警告通过，三重诊断严格归零，`0` 处 `extern`，`.deps/delta` 零改动，且 `HEAD == origin/main`。
+  3. 预计投入：工作者 `M-02 / Step 1` `~6–10 min`，验收者 `Cycle 2` `~3–5 min`（付费验证 `0 美元`）。
+- **做法偏离**：`M-02` 沿用与 `M-01` 相同的统一进度量 `requirements_verified(up)`（设计 §6 定义），因此切里程碑至 `M-02` 时使用 `progress append 3` 保持同口径连续序列 `0, 3`，未调用 `progress redefine` 制造同口径分界线；同一目标（使剩余工作与里程碑推进可见）完全满足。
+- **证据位置**：`docs/locus-facade-and-parity/evidence/cycle-1/acceptance-verification.txt`、`docs/locus-facade-and-parity/locus-facade-and-parity-acceptance.md`、`docs/locus-facade-and-parity/locus-facade-and-parity.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：派发新工作者执行 `M-02 / Step 1`。
+
+## Cycle 2 派发（M-02 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 2` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发新工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `Cycle 1` 独立验收结论为 `接受`（`M-01` `已完成`、`R-03` `已退休`、`milestones: 1/2`、`risks: 3/5`、`progress: requirements_verified(up): 0, 3`、`cycle: 1/2`、`next-step: M-02 / Step 1`），确认状态头与验收记录一致，新起工作者执行 `M-02 / Step 1`。
+- **上一轮预期核对**：`Cycle 1` 独立验收已完成核对（推进预期、门禁预期与预计投入全部命中，证据：`docs/locus-facade-and-parity/evidence/cycle-1/acceptance-verification.txt`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 2 预期（工作者 `~6–10 min`，验收者 `~3–5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-facade-and-parity/locus-facade-and-parity-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-02 / Step 1` 工作者完成端到端集成测试与 2,048 轮 Perceus 压力测试、自查、检查点提交（同步 `origin main`）与「工作者提案」。
+
+## Cycle 2 工作（M-02 / Step 1）— 工作者
+
+- **轮次与角色**：`Cycle 2` 工作（`M-02 / Step 1`） / 工作者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-02 / Step 1` 全部三大端到端集成测试与 2,048 轮 Perceus 零泄漏三后端压力测试（`src/desktop_e2e_test.mbt`、`src/canvas_e2e_test.mbt`、`src/parity_stress_test.mbt`），通过 3 组负向变异自查与全量三后端 debug + `--release --deny-warn` 门禁（全部 `165/165 passed, 0 failed` 零警告），将 `M-02` 标为 `待审`（不标 `已完成`），提交代码检查点 `f0debbab720e686ff7d9f9ab35eb7a16e1c70514` 与文档/证据提交并推送 `origin main`，交独立验收者判定。
+- **上一轮预期核对**：工作者不判定自身成果，交 `Cycle 2` 独立验收者逐条核对。
+- **本轮预期与预计投入**：遵循验收记录中 `Cycle 2` 预期（独立验收者在干净克隆上复验全部 3 份契约与终验核查，预计墙钟 `~3–5 min`）。
+- **做法偏离**：无。
+- **证据位置**：代码检查点 `f0debbab720e686ff7d9f9ab35eb7a16e1c70514`、`docs/locus-facade-and-parity/evidence/cycle-2/negative-self-check.txt`、`docs/locus-facade-and-parity/evidence/cycle-2/gates.txt`、`docs/locus-facade-and-parity/locus-facade-and-parity-acceptance.md`（「工作者提案」段）。
+- **本轮用量**：无
+- **活动墙钟**：~7 min
+- **下一步**：交独立验收者执行 `Cycle 2` 干净克隆独立终验。

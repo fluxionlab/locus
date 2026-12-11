@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/2
-current-milestone: M-01
-milestones: 0/2
-risks: 2/5
-progress: requirements_verified(up): 0
+cycle: 1/2
+current-milestone: M-02
+milestones: 1/2
+risks: 3/5
+progress: requirements_verified(up): 0, 3
 reentries: 0
-next-step: M-01 / Step 1
+next-step: M-02 / Step 1
 ```
 
 # locus-facade-and-parity 设计文档
@@ -130,7 +130,7 @@ next-step: M-01 / Step 1
 |---|---|---|---|---|
 | `R-01` | `已退休` | 六大子包符号重导出是否存在命名冲突、私有槽位暴露，或 `pub using` 对 `pub const`/`pub enum` 在三后端不兼容 | `D-01`、`D-02` | **立项期义务已通过实验退休**：`d0` 全符号审计确认 66 类型 + 12 函数 + 6 常量零冲突、零私有槽位暴露；`evidence/d0/pub-using-exp.txt` 在三后端 `--deny-warn` 全绿证实 `pub using` 兼容。 |
 | `R-02` | `已退休` | `moon test --release ./src/...` 路径语法及干净克隆三后端基线耗时 | `D-06`、估算 | **立项期义务已通过实验退休**：`evidence/d0/pub-using-exp.txt` 证实 `./src/...` 报错，`clean-clone-baseline-ci.txt` 证实显式 `PKGS` + `README.mbt.md` 三后端全绿且总耗时 `11.3 s`。 |
-| `R-03` | `开放` | `src/facade.mbt` 全量重导出 + 6 个便捷入口后，`src/pkg.generated.mbti` 是否产生未使用导入警告、冗余类型暴露或 `README.mbt.md` doctest 跨后端编译差异 | `D-01`–`D-04` | 在 `M-01` 交付门面、`src/locus_test.mbt` 与 `README.mbt.md` 后，由独立验收者在干净克隆上运行 `bash scripts/ci.sh`、三后端 `--release --deny-warn` 与 `src/pkg.generated.mbti` 逐符号核验消除；若出现依赖警告，仅精简未用导入或调整便捷入口签名。 |
+| `R-03` | `已退休` | `src/facade.mbt` 全量重导出 + 6 个便捷入口后，`src/pkg.generated.mbti` 是否产生未使用导入警告、冗余类型暴露或 `README.mbt.md` doctest 跨后端编译差异 | `D-01`–`D-04` | **已在 `Cycle 1` 经干净克隆独立验收退休**：`src/pkg.generated.mbti` 91/91 公开符号 0 私有槽位泄漏，`src/README.mbt.md -> ../README.mbt.md` 软链使 4 组 doctest 在三后端 debug 与 `--release --deny-warn` 全绿（`158/158`，零警告；证据：`evidence/cycle-1/acceptance-verification.txt`）。 |
 | `R-04` | `开放` | 链路 1（Desktop 4K/QueueScheduler/RxList/ABA/ShapedTextId/Wire/PointerRouter）与链路 2（`1e7 px`/多层圆角裁剪/贝塞尔路径/大模糊阴影零残影/`sync_hover`）端到端串联是否暴露既有子包跨层边界缺陷 | `D-05` | 在 `M-02` 交付 `desktop_e2e_test.mbt` 与 `canvas_e2e_test.mbt` 并在三后端实测消除；若暴露子包真实跨层缺陷，按根因修复原则在对应子包做最小修复（保持单向无环 DAG 与既有 150 项单测全绿）并先红后绿回归验证。 |
 | `R-05` | `开放` | 2,048 轮随机生命周期压力测试在 `native`/`js`/`wasm-gc` 的 debug 与 `--release`（尤其 `native --release` Perceus RC 优化路径）下是否存在隐藏引用环、`ShapedTextId` 漏退役或超时风险 | `D-05`、`D-06` | 在 `M-02` 交付 `parity_stress_test.mbt` 并于干净克隆在三后端 debug + `--release` 全量实测消除；若发现引用环或残留，定位并根除子包或测试外层作用域生命周期缺陷；若单后端耗时过长，仅优化每轮冗余临时对象规模（严禁把轮次降至 `< 2,000`）。 |
 
@@ -184,7 +184,7 @@ next-step: M-01 / Step 1
 
 统一进度量：`requirements_verified(up)`（已由独立验收者验证闭合的编号要求数，范围 `0..8`，与前序 `Q-01`–`Q-06` 口径一致）。
 
-### M-01（状态：`待审`）— 统一根门面（Facade）+ 可执行 `README.mbt.md`（竖切片）
+### M-01（状态：`已完成`）— 统一根门面（Facade）+ 可执行 `README.mbt.md`（竖切片）
 - **可观察结果**：`src/moon.pkg`、`src/facade.mbt`、`src/pkg.generated.mbti`、`src/locus_test.mbt` 与 `README.mbt.md` 就绪；下游仅导入 `@locus` 与 `@delta` 即可调用六大子包全部 84 个公开符号与 6 个顶层便捷入口，且 4 组 `README.mbt.md` `mbt check` doctest 在三后端零警告通过。
 - **覆盖要求**：`REQ-01`、`REQ-02`、`REQ-03`（以及 `REQ-07`、`REQ-08` 在本里程碑的增量成立）。
 - **前置里程碑**：无。
@@ -196,7 +196,7 @@ next-step: M-01 / Step 1
 - **初始步划分**：
   - `M-01 / Step 1`：更新 `src/moon.pkg`、编写 `src/facade.mbt`、扩展 `src/locus_test.mbt`、重写 `README.mbt.md`（4 组可执行 doctest）、运行 `bash scripts/update-mbti.sh`、完成负向自查与全量门禁（`bash scripts/ci.sh` + 三后端 `--release --deny-warn`）、提交并推送 `origin main`，标 `M-01` 为 `待审`。
 
-### M-02（状态：`开放`）— 三大 L3 宿主端到端集成验收 + 2,048 轮 Perceus 零泄漏三后端压力门禁 + 全量同步终验
+### M-02（状态：`待审`）— 三大 L3 宿主端到端集成验收 + 2,048 轮 Perceus 零泄漏三后端压力门禁 + 全量同步终验
 - **可观察结果**：`src/desktop_e2e_test.mbt`（链路 1）、`src/canvas_e2e_test.mbt`（链路 2）与 `src/parity_stress_test.mbt`（2,048 轮压力测试）全部仅通过 `@locus` 与 `@delta` 运行，在干净克隆的 `native` / `js` / `wasm-gc` 三后端 debug 与 `--release --deny-warn` 下 100% 零警告通过，所有用例结束时三重诊断严格归零，且 `HEAD == origin/main`。
 - **覆盖要求**：`REQ-04`、`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`。
 - **前置里程碑**：`M-01`。
