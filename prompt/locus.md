@@ -113,7 +113,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-02 | P0 | 已修复 | 编排 | locus-visual-primitives | Q-01 | worktree | 阅读本文 Q-02 正文 |
 | Q-03 | P0 | 已修复 | 编排 | locus-spatial-damage | Q-01 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P0 | 已修复 | 编排 | locus-scene-graph | Q-02, Q-03 | main | 阅读本文 Q-04 正文 |
-| Q-05 | P0 | 未修复 | 编排 | locus-hit-test-and-input | Q-04 | worktree | 阅读本文 Q-05 正文 |
+| Q-05 | P0 | 修复中 | 编排 | locus-hit-test-and-input | Q-04 | worktree | 阅读本文 Q-05 正文 |
 | Q-06 | P0 | 未修复 | 编排 | locus-display-list-and-wire | Q-04 | worktree | 阅读本文 Q-06 正文 |
 | Q-07 | P0 | 未修复 | 编排 | locus-facade-and-parity | Q-05, Q-06 | main | 阅读本文 Q-07 正文 |
 
