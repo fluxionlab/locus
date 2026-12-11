@@ -1,0 +1,46 @@
+# Cycle 3 Independent Acceptance Evidence (origin/main Clean Clone)
+
+- Date: 2026-12-12
+- Verifier: Cycle 3 Acceptor (independent)
+- Remote origin/main: e925df3045af649f605b3c04581d52624798a8ae
+- PR #3: https://github.com/fluxionlab/locus/pull/3
+  - state: MERGED
+  - baseRefName: main
+  - headRefName: locus-display-list-and-wire
+  - headRefOid: f89347e96c93e0fb79b02fe6dd491c5ebe218794
+  - mergeCommit: e925df3045af649f605b3c04581d52624798a8ae (parents: c74ef3ff3d756c0b06dd16f80d8f81534fd2f40f f89347e96c93e0fb79b02fe6dd491c5ebe218794)
+  - statusCheckRollup:
+    - check (ubuntu-latest): COMPLETED / SUCCESS (2026-12-11T17:46:10Z .. 2026-12-11T17:46:43Z, 33s)
+    - check (macos-latest): COMPLETED / SUCCESS (2026-12-11T17:50:58Z .. 2026-12-11T17:51:44Z, 46s)
+- git merge-base --is-ancestor f89347e96c93e0fb79b02fe6dd491c5ebe218794 origin/main: exit 0 (PASS)
+- Local worktree branch: locus-display-list-and-wire (HEAD: 7fb2b419c49d9455285a1e0e368752364443ba2c, synced with origin/locus-display-list-and-wire)
+
+## Isolation & Drift Audit
+
+- Out-of-scope files in `git diff --name-only c74ef3ff3d756c0b06dd16f80d8f81534fd2f40f..origin/main`: 0
+  (all 26 changed files strictly inside `src/display_list/` and `docs/locus-display-list-and-wire/`)
+- Post-PR branch diff (`git diff --name-only f89347e96c93e0fb79b02fe6dd491c5ebe218794..7fb2b419c49d9455285a1e0e368752364443ba2c`):
+  only 7 documentation/evidence files under `docs/locus-display-list-and-wire/` (0 code files changed)
+- Code drift between Cycle 2 verified checkpoint `47910b2` and `origin/main` under `src/display_list/`: 0 lines
+- `src/display_list/moon.pkg` imports:
+  - main: fluxionlab/locus/math, fluxionlab/locus/primitive, fluxionlab/locus/scene, moonbitlang/core/buffer
+  - test: fluxionlab/delta, fluxionlab/locus/spatial
+- `extern` occurrences in `src/display_list/`: 0
+- Upstream `/Users/draco/Work/fluxionlab/delta` dirty files before & after CI: 0
+
+## Clean Clone CI Verification (`origin/main` @ e925df3045af649f605b3c04581d52624798a8ae)
+
+Command: `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`
+Wall-clock duration: 3226 ms
+Exit code: 0
+
+Output summary:
+- [0/6] Ensuring local workspace dependencies (.deps/delta): OK
+- [1/6] moon fmt --check ./src: OK (0 diffs)
+- [2/6] Updating & verifying package interfaces (.mbti): OK (0 drift, 0 untracked)
+- [3/6] Typechecking all packages & README doctests across native/js/wasm-gc (--deny-warn): OK (0 warnings)
+- [4/6] native backend test suite: Total tests: 124, passed: 124, failed: 0
+- [5/6] js backend test suite: Total tests: 124, passed: 124, failed: 0
+- [6/6] wasm-gc backend test suite: Total tests: 124, passed: 124, failed: 0
+- Post-CI clean clone `git status --porcelain`: 0 lines
+- Display list test breakdown: builder_test.mbt (11) + wire_test.mbt (9) + downstream_test.mbt (2) = 22 tests (all 124 repo tests passing across 3 backends)

@@ -1,0 +1,48 @@
+=== Code Checkpoint Commit ===
+47910b2457a4caa161c2c06cc01c1844d906d239
+
+=== Changed Files Since Baseline c74ef3f ===
+docs/locus-display-list-and-wire/evidence/cycle-1/boundary-audit.txt
+docs/locus-display-list-and-wire/evidence/cycle-1/ci.txt
+docs/locus-display-list-and-wire/evidence/d0/baseline-env-and-api-audit.txt
+docs/locus-display-list-and-wire/evidence/d0/clean-clone-ci.txt
+docs/locus-display-list-and-wire/evidence/d0/warm-ci.txt
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-task.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/retro.md
+src/display_list/builder.mbt
+src/display_list/builder_test.mbt
+src/display_list/downstream_test.mbt
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/types.mbt
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_test.mbt
+src/display_list/wire_types.mbt
+
+=== Out-of-Scope File Check (must be empty) ===
+(none)
+
+=== src/display_list/moon.pkg ===
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+  "moonbitlang/core/buffer",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/locus/spatial",
+} for "test"
+
+=== extern Keyword Check in src/display_list/*.mbt (must be empty) ===
+(none)
+
+=== .deps/delta Clean Check ===
+(clean if empty above)
