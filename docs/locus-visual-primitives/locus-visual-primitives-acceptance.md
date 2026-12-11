@@ -64,4 +64,18 @@
 
 ## 工作者提案
 
-（待 `M-02 / Step 1` 工作者填写）
+- **本步完成了什么**：
+  1. 新增 `src/primitive/visual.mbt`，完整实现 `REQ-07`、`REQ-08`、`REQ-09` 及 `D-08`、`D-09`：
+     - `ClipShape`（`None`/`Rect`/`RoundedRect`/`Path`，含 `is_none`、`contains_local_point`、`local_aabb`；空裁剪形状返回 `Some(Rect::empty())` 与 `None` 区分）与 `PointerEvents`（`Auto`/`None`/`BoxNone`/`BoxOnly`，含 `tests_self`/`tests_children`）。
+     - `TextDecoration`、`TextRunVisual`（严禁存储 `ShapedTextId` 或 `first_baseline`；`decoration_thickness` 清洗为有限非负；精确区分透明文字+可见装饰线与不可见装饰线）、`ImageFit`、`ImageVisual`（含圆角 `contains_local_point`）、`BoxVisual`（`shadows` 构造/读取/更新防御性浅拷贝、圆角切角与外描边同心外扩窄相 `contains_local_point`、`outset_edges`、`local_ink_bounds`）、`PathVisual`（开放路径对齐回退 `Center`、`outset_edges`、`local_ink_bounds`、`contains_local_point`）、`VisualKind`（5 变体 `pub(all) enum`）及 `NodeVisual`（`opacity` 钳制至 `[0.0, 1.0]` 且清洗 `NaN`/`±Inf`/`-0.0`，`visual_outset`、`local_ink_bounds` 不因 `self.clip` 截断外投影与外描边）。
+  2. 新增黑盒单测 `src/primitive/visual_test.mbt`（覆盖全部 4 种 `ClipShape`、4 种 `PointerEvents`、`TextRunVisual`/`ImageVisual`、`BoxVisual` 阴影数组别名隔离/圆角切角与超限圆角+外描边命中/多层外阴影含负 `spread` 塌缩与 `inset`/透明阴影忽略、`PathVisual` 开放回退/尖角斜接与超限退化 Bevel/超盒负坐标自由路径/1D 水平垂直描边线段/中空圆环透传、以及 `NodeVisual` `opacity=0.0` 墨水归空与 `self.clip` 不截断验证）与下游集成单测 `src/primitive/downstream_test.mbt`（覆盖 Q-04 `@delta` 等值短路/双矩阵世界墨水包围盒/`ShapedTextId` 外部槽位退役队列、Q-05 裁剪门控/`PointerEvents`/窄相命中、Q-06 全变体状态栈编码配对平衡，退休 `R-04`）。
+  3. 运行 `bash scripts/update-mbti.sh` 更新 `src/primitive/pkg.generated.mbti`（静态核查 `TextRunVisual` 零 `ShapedTextId`/`first_baseline`），提交检查点 `37729e9`，合并最新 `origin/main`（`bd12b78`，含并行任务 Q-03 `src/spatial/`，零冲突，合并提交 `9d49b66`），通过 `bash scripts/ci.sh`（三后端 `native`/`js`/`wasm-gc` 均 `79/79 passed, 0 failed`，零警告，`.mbti` 零漂移，`.deps/delta` 零改动），记录合并前证据提交 `1e9dc83` 并推送 `origin locus-visual-primitives`。
+  4. 创建 PR #2（`https://github.com/fluxionlab/locus/pull/2`），`gh pr checks 2 --watch` 双平台全绿（`CI/check (ubuntu-latest)` `20s`、`CI/check (macos-latest)` `45s`），执行 `gh pr merge 2 --merge` 合入 `origin/main`（合并 commit：`22aaaa1e0492566411bd7402b72afcb9e651881e`），并在 `22aaaa1` 临时干净克隆上自查通过 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（三后端 `79/79` 全绿）。已将设计文档中 `M-02` 标为 `待审`。
+- **实际投入**：活动墙钟 `~8.5 min`（含 GitHub Actions PR 检查等待 `~1 min`），费用 `0 美元`。
+- **对照预期的完成情况**：
+  - 推进预期（实现 `visual.mbt`/`visual_test.mbt`/`downstream_test.mbt`、`pkg.generated.mbti`、合并 `origin/main`、PR + CI 全绿合入 `origin/main`、落盘 `evidence/cycle-3/`、标 `M-02` 为 `待审`）：全部完成（提交 `37729e9`、`9d49b66`、`1e9dc83`，PR #2 合并提交 `22aaaa1e0492566411bd7402b72afcb9e651881e`）。
+  - 门禁预期（`origin/main` 干净克隆 `ci.sh` 三后端 `79/79` 全绿零警告、`.mbti` 零漂移、`TextRunVisual` 无 `ShapedTextId`/`first_baseline`、PR 改动严格限于 `src/primitive/` 与 `docs/locus-visual-primitives/`、源码零 `extern`、`.deps/delta` 零改动）：自查全部通过（证据见 `docs/locus-visual-primitives/evidence/cycle-3/{pre-merge-ci-and-boundary,pr-and-merge-evidence,self-check-origin-main-ci}.txt`）。
+- **进度量的本步值及来源**：`requirements_verified(up)` 拟由 `6` 推进至 `9`（`REQ-07`–`REQ-09` 全覆盖并已合入 `origin/main`，由验收者在 `origin/main` 干净克隆独立复验并记录）。
+- **下一步提案及理由**：交由 Cycle 3「验收者」在 `origin/main`（`22aaaa1e0492566411bd7402b72afcb9e651881e`）的干净克隆上执行 `M-02` 全量验收命令、核验契约 3、退休风险 `R-04`、将 `M-02` 标为 `已完成` 并执行全任务终态核验（`status: 已完成`）。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无。

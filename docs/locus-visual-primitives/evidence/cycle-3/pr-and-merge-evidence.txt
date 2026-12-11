@@ -1,0 +1,18 @@
+=== gh pr checks 2 ===
+check (macos-latest)	pass	45s	https://github.com/fluxionlab/locus/actions/runs/48815317288/job/150089319765	
+check (ubuntu-latest)	pass	20s	https://github.com/fluxionlab/locus/actions/runs/48815317288/job/150089320406	
+
+=== gh pr merge 2 --merge ===
+
+=== git fetch origin & merge-base verification ===
+From github.com:fluxionlab/locus
+   bd12b78..22aaaa1  main       -> origin/main
+PR_NUMBER=2
+PR_HEAD=1e9dc8383b61ae5b8647e855a124b6348668f192
+MERGE_COMMIT=22aaaa1e0492566411bd7402b72afcb9e651881e
+ORIGIN_MAIN=22aaaa1e0492566411bd7402b72afcb9e651881e
+ANCESTOR_CHECK_PR_HEAD=OK
+ANCESTOR_CHECK_MERGE_COMMIT=OK
+
+=== gh pr view 2 ===
+{"mergeCommit":{"oid":"22aaaa1e0492566411bd7402b72afcb9e651881e"},"mergedAt":"2026-12-11T15:36:56Z","number":2,"state":"MERGED","url":"https://github.com/fluxionlab/locus/pull/2"}

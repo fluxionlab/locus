@@ -1,0 +1,40 @@
+Cloning into '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.82TotYcs9E'...
+done.
+HEAD is now at 22aaaa1 Merge pull request #2 from fluxionlab/locus-visual-primitives
+=== Clean clone commit ===
+22aaaa1e0492566411bd7402b72afcb9e651881e
+
+=== Clean clone DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 8 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 20 tasks, now up to date
+Finished. moon: ran 20 tasks, now up to date
+Finished. moon: ran 20 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 79, passed: 79, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 79, passed: 79, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 79, passed: 79, failed: 0.
+==> All CI gates passed.
+
+=== Clean clone TextRunVisual static check ===
+155:pub fn NodeVisual::from_text_run(TextRunVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+292:pub struct TextRunVisual {
+295:pub fn TextRunVisual::color(Self) -> @math.Color
+296:pub fn TextRunVisual::decoration(Self) -> TextDecoration
+297:pub fn TextRunVisual::decoration_color(Self) -> @math.Color?
+298:pub fn TextRunVisual::decoration_thickness(Self) -> Double
+299:pub fn TextRunVisual::has_visible_decoration(Self) -> Bool
+300:pub fn TextRunVisual::is_visible(Self) -> Bool
+301:pub fn TextRunVisual::new(@math.Color, decoration? : TextDecoration, decoration_color? : @math.Color?, decoration_thickness? : Double) -> Self
+302:pub fn TextRunVisual::with_color(Self, @math.Color) -> Self
+303:pub fn TextRunVisual::with_decoration(Self, TextDecoration) -> Self
+304:pub fn TextRunVisual::with_decoration_color(Self, @math.Color?) -> Self
+305:pub fn TextRunVisual::with_decoration_thickness(Self, Double) -> Self
+348:  TextRun(TextRunVisual)
+OK: zero ShapedTextId/first_baseline

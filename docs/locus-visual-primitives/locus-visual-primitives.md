@@ -231,7 +231,7 @@ next-step: M-02 / Step 1：实现 src/primitive/visual.mbt 与黑盒测试 visua
 - **初始步划分**：
   - `M-01 / Step 1`：搭建 `src/primitive/moon.pkg`，实现 `handle.mbt`、`paint.mbt`、`path.mbt` 与黑盒测试 `handle_test.mbt`、`paint_test.mbt`、`path_test.mbt`，执行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点到 `origin locus-visual-primitives`，标 `M-01` 为 `待审`。
 
-### M-02：裁剪、节点视觉图元、精确墨水外扩与合入 `main`（状态：`开放`）
+### M-02：裁剪、节点视觉图元、精确墨水外扩与合入 `main`（状态：`待审`）
 - **可观察结果**：在 `src/primitive/` 完成 `visual.mbt`、`visual_test.mbt`、`downstream_test.mbt` 与更新后的 `pkg.generated.mbti`，完整实现 `REQ-07`–`REQ-09`；合并最新 `origin/main` 并经 `bash scripts/ci.sh` 全绿后推送 `origin locus-visual-primitives`，通过 `gh pr create --fill` → `gh pr checks --watch` 全绿 → `gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由验收者在 `origin/main` 干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 全量核验通过。
 - **覆盖 Task 要求**：`REQ-07`、`REQ-08`、`REQ-09`（核心目标 3）及工作树合入 `main` 约束。
 - **前置里程碑**：`M-01`（`已完成`）。
