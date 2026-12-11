@@ -1,6 +1,0 @@
-import {
-  "fluxionlab/delta",
-  "fluxionlab/delta/core",
-  "fluxionlab/locus/math",
-  "fluxionlab/locus/primitive",
-}

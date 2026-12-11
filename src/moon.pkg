@@ -1,13 +1,3 @@
 import {
-  "fluxionlab/delta/core",
-  "fluxionlab/locus/math",
-  "fluxionlab/locus/primitive",
-  "fluxionlab/locus/scene",
-  "fluxionlab/locus/spatial",
-  "fluxionlab/locus/input",
-  "fluxionlab/locus/display_list",
-}
-
-import {
   "fluxionlab/delta",
 } for "test"

@@ -1,4 +1,0 @@
-import {
-  "fluxionlab/locus/math",
-  "fluxionlab/locus/scene",
-}
