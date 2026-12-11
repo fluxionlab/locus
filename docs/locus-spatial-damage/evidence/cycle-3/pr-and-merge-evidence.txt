@@ -1,0 +1,15 @@
+=== TIMESTAMP ===
+2026-12-11T15:24:16Z
+=== PR URL ===
+https://github.com/fluxionlab/locus/pull/1
+=== GH PR VIEW ===
+{"baseRefName":"main","headRefName":"locus-spatial-damage","headRefOid":"4f9760cef04c04c419809b9a61a02f37149da414","mergeCommit":{"oid":"6af5c9231a77125ca2be969553afc6fe65faf0b2"},"mergedAt":"2026-12-11T15:23:40Z","number":1,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-11T15:23:05Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48812817271/job/150080455612","name":"check (ubuntu-latest)","startedAt":"2026-12-11T15:22:43Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-11T15:23:20Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48812817271/job/150080455146","name":"check (macos-latest)","startedAt":"2026-12-11T15:22:44Z","status":"COMPLETED","workflowName":"CI"}],"title":"locus spatial damage","url":"https://github.com/fluxionlab/locus/pull/1"}
+=== GH PR CHECKS ===
+check (macos-latest)	pass	36s	https://github.com/fluxionlab/locus/actions/runs/48812817271/job/150080455146	
+check (ubuntu-latest)	pass	22s	https://github.com/fluxionlab/locus/actions/runs/48812817271/job/150080455612	
+=== GIT FETCH & IS-ANCESTOR ===
+PR_HEAD=4f9760cef04c04c419809b9a61a02f37149da414
+ORIGIN_MAIN=6af5c9231a77125ca2be969553afc6fe65faf0b2
+IS_ANCESTOR_EXIT_CODE=0
+=== WORKTREE BRANCH ===
+locus-spatial-damage

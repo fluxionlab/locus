@@ -1,0 +1,53 @@
+=== Code Checkpoint Commit ===
+54e67b3c03daf1c862be9c14ce091f7ecb97b678
+=== src/spatial/moon.pkg ===
+import {
+  "fluxionlab/locus/math",
+}
+=== src/spatial/pkg.generated.mbti ===
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/spatial"
+
+import {
+  "fluxionlab/locus/math",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct SpatialIndex {
+  // private fields
+}
+pub fn SpatialIndex::active_count(Self) -> Int32
+pub fn SpatialIndex::clear(Self) -> Unit
+pub fn SpatialIndex::contains(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::get_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SpatialIndex::is_empty(Self) -> Bool
+pub fn SpatialIndex::last_query_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::last_update_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::new() -> Self
+pub fn SpatialIndex::query_point(Self, @math.Vec2) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_point_each(Self, @math.Vec2, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::query_rect(Self, @math.Rect) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_rect_each(Self, @math.Rect, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::remove(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::root_bounds(Self) -> @math.Rect
+pub fn SpatialIndex::tree_height(Self) -> Int32
+pub fn SpatialIndex::upsert(Self, @math.SceneNodeId, @math.Rect) -> Bool
+pub fn SpatialIndex::validate_invariants(Self) -> Bool
+
+// Type aliases
+
+// Traits
+=== extern check in src/spatial/ ===
+(none found)
+=== git diff 9cada3f..HEAD --name-only ===
+src/spatial/moon.pkg
+src/spatial/pkg.generated.mbti
+src/spatial/spatial_index.mbt
+src/spatial/spatial_index_test.mbt
+src/spatial/spatial_index_wbtest.mbt
+=== .deps/delta clean check ===
+(exit=0)

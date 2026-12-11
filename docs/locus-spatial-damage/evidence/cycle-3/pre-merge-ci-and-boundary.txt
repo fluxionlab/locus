@@ -1,0 +1,48 @@
+=== TIMESTAMP ===
+2026-12-11T15:24:15Z
+=== BRANCH & PR_HEAD ===
+locus-spatial-damage
+4f9760cef04c04c419809b9a61a02f37149da414
+=== MERGE BASE WITH PRE-MERGE MAIN (9cada3f) ===
+9cada3fc9baf846fc004717b7ef29ae96b9f7e76
+=== THREE-DOT DIFF (9cada3f...4f9760c) ===
+docs/locus-spatial-damage/evidence/cycle-1/boundary-and-static-check.txt
+docs/locus-spatial-damage/evidence/cycle-1/ci-three-targets.txt
+docs/locus-spatial-damage/evidence/cycle-1/verifier-clean-clone.txt
+docs/locus-spatial-damage/evidence/cycle-2/boundary-and-static-check.txt
+docs/locus-spatial-damage/evidence/cycle-2/ci-three-targets.txt
+docs/locus-spatial-damage/evidence/cycle-2/verifier-clean-clone.txt
+docs/locus-spatial-damage/evidence/d0/clean-clone-ci.txt
+docs/locus-spatial-damage/evidence/d0/env-and-math-api.txt
+docs/locus-spatial-damage/locus-spatial-damage-acceptance.md
+docs/locus-spatial-damage/locus-spatial-damage-review.md
+docs/locus-spatial-damage/locus-spatial-damage-task.md
+docs/locus-spatial-damage/locus-spatial-damage.md
+docs/locus-spatial-damage/retro.md
+src/spatial/damage_tracker.mbt
+src/spatial/damage_tracker_test.mbt
+src/spatial/downstream_test.mbt
+src/spatial/moon.pkg
+src/spatial/pkg.generated.mbti
+src/spatial/spatial_index.mbt
+src/spatial/spatial_index_test.mbt
+src/spatial/spatial_index_wbtest.mbt
+=== SRC/SPATIAL/MOON.PKG ===
+import {
+  "fluxionlab/locus/math",
+}
+=== EXTERN CHECK ===
+NO_EXTERN_FOUND
+=== DELTA STATUS ===
+=== LOCAL CI.SH ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 50, passed: 50, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 50, passed: 50, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 50, passed: 50, failed: 0.
+==> All CI gates passed.
