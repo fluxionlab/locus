@@ -1,0 +1,117 @@
+=== Git & Toolchain Baseline ===
+HEAD: 056add67a450c6556d4d44cabad29af847616d4e
+Branch: main
+Moon: moon 0.1.20261207 (454d7df 2026-12-07)
+Node: v26.13.0
+Delta symlink: /Users/draco/Work/fluxionlab/delta
+Delta git status: 0 dirty files
+
+=== Upstream Package Exports Audit ===
+--- src/math ---
+pub fn Rect::empty() -> Self
+pub fn Rect::from_origin_size(Vec2, Size) -> Self
+pub fn Rect::intersection(Self, Self) -> Self
+pub fn Rect::is_empty(Self) -> Bool
+pub fn Rect::union(Self, Self) -> Self
+pub fn SceneNodeId::from_u64(UInt64) -> Self
+pub fn SceneNodeId::to_u64(Self) -> UInt64
+pub fn Size::is_empty(Self) -> Bool
+pub fn Transform2D::around_origin(Vec2, Self) -> Self
+pub fn Transform2D::inverse(Self) -> Self?
+pub fn Transform2D::transform_point(Self, Vec2) -> Vec2
+pub fn Transform2D::transform_rect_aabb(Self, Rect) -> Rect
+--- src/primitive ---
+pub fn ClipShape::contains_local_point(Self, @math.Vec2, tolerance? : Double) -> Bool
+pub fn ClipShape::local_aabb(Self) -> @math.Rect?
+pub fn ClipShape::none() -> Self
+pub fn NodeVisual::clip(Self) -> ClipShape
+pub fn NodeVisual::local_ink_bounds(Self, @math.Size) -> @math.Rect
+pub fn ShapedTextId::from_raw(Int32) -> Self
+pub fn ShapedTextId::is_valid(Self) -> Bool
+pub fn ShapedTextId::none() -> Self
+pub fn ShapedTextId::to_raw(Self) -> Int32
+--- src/spatial ---
+pub fn DamageConfig::bloat_limit(Self) -> Double
+pub fn DamageConfig::default() -> Self
+pub fn DamageConfig::max_rects(Self) -> Int32
+pub fn DamageConfig::new(Int32, Double, Double) -> Self
+pub fn DamageConfig::slack(Self) -> Double
+pub fn DamageConfig::with_bloat_limit(Self, Double) -> Self
+pub fn DamageConfig::with_max_rects(Self, Int32) -> Self
+pub fn DamageConfig::with_slack(Self, Double) -> Self
+pub fn DamageTracker::clear(Self) -> Unit
+pub fn DamageTracker::config(Self) -> DamageConfig
+pub fn DamageTracker::flush(Self, viewport? : @math.Rect) -> Array[@math.Rect]
+pub fn DamageTracker::is_empty(Self) -> Bool
+pub fn DamageTracker::is_full_viewport(Self) -> Bool
+pub fn DamageTracker::mark_full_viewport(Self) -> Unit
+pub fn DamageTracker::new(config? : DamageConfig) -> Self
+pub fn DamageTracker::pending_count(Self) -> Int32
+pub fn DamageTracker::record_dirty_rect(Self, @math.Rect) -> Unit
+pub fn DamageTracker::record_removal(Self, @math.Rect) -> Unit
+pub fn DamageTracker::record_transition(Self, @math.Rect?, @math.Rect?) -> Unit
+pub fn SpatialIndex::active_count(Self) -> Int32
+pub fn SpatialIndex::clear(Self) -> Unit
+pub fn SpatialIndex::contains(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::get_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SpatialIndex::is_empty(Self) -> Bool
+pub fn SpatialIndex::last_query_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::last_update_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::new() -> Self
+pub fn SpatialIndex::query_point(Self, @math.Vec2) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_point_each(Self, @math.Vec2, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::query_rect(Self, @math.Rect) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_rect_each(Self, @math.Rect, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::remove(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::root_bounds(Self) -> @math.Rect
+pub fn SpatialIndex::tree_height(Self) -> Int32
+pub fn SpatialIndex::upsert(Self, @math.SceneNodeId, @math.Rect) -> Bool
+pub fn SpatialIndex::validate_invariants(Self) -> Bool
+--- @delta core/patch/list ---
+.deps/delta/src/core/pkg.generated.mbti:pub fn autorun_with_options(Runtime, scheduler? : &Scheduler, (TrackContext) -> Unit) -> EffectHandle
+.deps/delta/src/core/pkg.generated.mbti:pub fn EffectHandle::dispose(Self) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn EffectHandle::is_alive(Self) -> Bool
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::dispose(Self) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::id(Self) -> ScopeId
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::is_alive(Self) -> Bool
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::on_cleanup(Self, () -> Unit) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::create_scope(Self) -> OwnerScope
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::current_scope(Self) -> ScopeId?
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::diagnostics(Self) -> RetainedDiagnostics
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::dispose_scope(Self, ScopeId) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::on_cleanup(Self, () -> Unit) -> Unit
+.deps/delta/src/patch/pkg.generated.mbti:pub fn PatchSubscription::dispose(Self) -> Unit
+.deps/delta/src/patch/pkg.generated.mbti:pub fn PatchSubscription::is_alive(Self) -> Bool
+.deps/delta/src/patch/pkg.generated.mbti:pub fn ReorderInfo::for_each_moved_dest(Self, (Int32) -> Unit) -> Unit
+
+=== @delta O(1) Scope Detachment & Closure Clearing Verification ===
+  slot.flags = 0
+  slot.gen += 1
+  self.active_scopes -= 1
+
+  // 1. Detach from parent scope in O(1).
+  if slot.parent_idx >= 0 {
+    self.detach_scope_from_parent(slot)
+  } else {
+    slot.parent_pos = -1
+  }
+
+---
+  slot.flags = 0
+  slot.gen += 1
+  slot.eval_scope_idx = -1
+  slot.eval_scope_gen = 0
+  slot.on_notify = None
+  slot.scheduler = None
+  slot.scheduled_epoch = 0
+  slot.creation_seq = 0
+  slot.last_eval_seq = 0
+  slot.owner_idx = -1
+  slot.owner_pos = -1
+  slot.owner_depth = -1
+  self.active_effects -= 1
+  if owner_idx >= 0 && owner_idx < self.scopes.length() {
+    let oslot = self.scopes[owner_idx]
+    if oslot.is_alive() {
+      if oslot.eff0_idx >= 0 {
+        if pos == 0 && oslot.eff0_idx == idx {

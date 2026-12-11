@@ -1,0 +1,25 @@
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 90, passed: 90, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 90, passed: 90, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 90, passed: 90, failed: 0.
+==> All CI gates passed.
+=== Range & Purity Audit ===
+--- extern check in src/scene ---
+0 extern occurrences in src/scene/
+--- .deps/delta status ---
+delta dirty files: 0
+--- git status --short ---
+A  src/scene/pkg.generated.mbti
+?? docs/locus-scene-graph/
+?? src/scene/kinematics.mbt
+?? src/scene/kinematics_test.mbt
+?? src/scene/moon.pkg
+?? src/scene/scene_graph.mbt
+?? src/scene/scene_graph_test.mbt
+?? src/scene/types.mbt
