@@ -735,3 +735,264 @@ test "adversarial stroke joins at explicit-close seam, sqrt(2) miter boundary, d
   assert_false(post_close.contains_fill(@math.Vec2::new(-15.0, 5.0)))
   assert_eq(post_close.bounds(), @math.Rect::new(-20.0, -20.0, 40.0, 40.0))
 }
+
+///|
+test "C1-D01 regression: bounded join hit-testing for near-degenerate bends, 1e7 px coords, and tiny widths" {
+  let black = @math.Color::black()
+
+  // 1. ADV-1b: 1e7 px + ordinary width=10 + near-180 foldback
+  let adv1b = @primitive.VectorPath::new([
+    @primitive.PathCommand::MoveTo(@math.Vec2::new(1.0e7, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(1.0e7 + 100.0, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(1.0e7, 1.0e-8)),
+  ])
+  let s1_bevel = @primitive.StrokeStyle::solid(
+    10.0,
+    black,
+    join=@primitive.StrokeJoin::Bevel,
+  )
+  let s1_miter = @primitive.StrokeStyle::solid(
+    10.0,
+    black,
+    join=@primitive.StrokeJoin::Miter,
+    miter_limit=4.0,
+  )
+  let s1_round = @primitive.StrokeStyle::solid(
+    10.0,
+    black,
+    join=@primitive.StrokeJoin::Round,
+  )
+  let far1_pos = @math.Vec2::new(1.0e7 + 100.0, 500000.0)
+  let far1_neg = @math.Vec2::new(1.0e7 + 100.0, -500000.0)
+  assert_false(adv1b.contains_stroke(far1_pos, s1_bevel))
+  assert_false(adv1b.contains_stroke(far1_neg, s1_bevel))
+  assert_false(adv1b.contains_stroke(far1_pos, s1_miter))
+  assert_false(adv1b.contains_stroke(far1_neg, s1_miter))
+  assert_false(adv1b.contains_stroke(far1_pos, s1_round))
+  // Just outside Bevel/Miter foldback tip (x = 1e7 + 101, y = 0): Round hits, Bevel/Miter miss
+  let tip1 = @math.Vec2::new(1.0e7 + 101.0, 0.0)
+  assert_true(adv1b.contains_stroke(tip1, s1_round))
+  assert_true(adv1b.stroke_bounds(s1_round).contains_point(tip1))
+  assert_false(adv1b.contains_stroke(tip1, s1_bevel))
+  assert_false(adv1b.contains_stroke(tip1, s1_miter))
+  // Just past max radius r=5 (y = 5.01): all miss
+  assert_false(
+    adv1b.contains_stroke(@math.Vec2::new(1.0e7 + 100.0, 5.01), s1_bevel),
+  )
+  assert_false(
+    adv1b.contains_stroke(@math.Vec2::new(1.0e7 + 100.0, 5.01), s1_miter),
+  )
+
+  // 2. ADV-2: normal coords + tiny width=1e-4 + near-180 foldback
+  let adv2 = @primitive.VectorPath::new([
+    @primitive.PathCommand::MoveTo(@math.Vec2::new(0.0, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(1000.0, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(0.0, 1.0e-8)),
+  ])
+  let s2_bevel = @primitive.StrokeStyle::solid(
+    1.0e-4,
+    black,
+    join=@primitive.StrokeJoin::Bevel,
+  )
+  let s2_miter = @primitive.StrokeStyle::solid(
+    1.0e-4,
+    black,
+    join=@primitive.StrokeJoin::Miter,
+    miter_limit=4.0,
+  )
+  assert_false(adv2.contains_stroke(@math.Vec2::new(1000.0, 500000.0), s2_bevel))
+  assert_false(adv2.contains_stroke(@math.Vec2::new(1000.0, -500000.0), s2_bevel))
+  assert_false(adv2.contains_stroke(@math.Vec2::new(1000.0, 500000.0), s2_miter))
+  assert_false(adv2.contains_stroke(@math.Vec2::new(1000.0, 1.0e-3), s2_bevel))
+  // Interior of segment body still hits and stays inside stroke_bounds
+  let hit2 = @math.Vec2::new(500.0, 0.0)
+  assert_true(adv2.contains_stroke(hit2, s2_bevel))
+  assert_true(adv2.stroke_bounds(s2_bevel).contains_point(hit2))
+
+  // 3. ADV-7: 1e7 px + tiny width=2e-4 + near-straight bend
+  let adv7 = @primitive.VectorPath::new([
+    @primitive.PathCommand::MoveTo(@math.Vec2::new(1.0e7 - 1000.0, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(1.0e7, 0.0)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(1.0e7 + 1000.0, 2.0e-3)),
+  ])
+  let s7_miter = @primitive.StrokeStyle::solid(
+    2.0e-4,
+    black,
+    join=@primitive.StrokeJoin::Miter,
+    miter_limit=4.0,
+  )
+  let s7_bevel = @primitive.StrokeStyle::solid(
+    2.0e-4,
+    black,
+    join=@primitive.StrokeJoin::Bevel,
+  )
+  assert_false(adv7.contains_stroke(@math.Vec2::new(1.0e7, -500000.0), s7_miter))
+  assert_false(adv7.contains_stroke(@math.Vec2::new(1.0e7, 500000.0), s7_miter))
+  assert_false(adv7.contains_stroke(@math.Vec2::new(1.0e7, -500000.0), s7_bevel))
+  assert_false(adv7.contains_stroke(@math.Vec2::new(1.0e7, -2.0e-4), s7_miter))
+  let hit7 = @math.Vec2::new(1.0e7, -0.5e-4)
+  assert_true(adv7.contains_stroke(hit7, s7_miter))
+  assert_true(adv7.stroke_bounds(s7_miter).contains_point(hit7))
+
+  // 4. 1e7 px shifted normal 90-degree corner preserves exact Miter/Round/Bevel precision
+  let off = 1.0e7
+  let big_corner = @primitive.VectorPath::new([
+    @primitive.PathCommand::MoveTo(@math.Vec2::new(off, off)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(off + 100.0, off)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(off + 100.0, off + 100.0)),
+  ])
+  let sb = @primitive.StrokeStyle::solid(20.0, black, join=@primitive.StrokeJoin::Bevel)
+  let sr = @primitive.StrokeStyle::solid(20.0, black, join=@primitive.StrokeJoin::Round)
+  let sm = @primitive.StrokeStyle::solid(20.0, black, join=@primitive.StrokeJoin::Miter)
+
+  let p_bevel = @math.Vec2::new(off + 103.0, off - 3.0)
+  let p_round = @math.Vec2::new(off + 106.0, off - 6.0)
+  let p_miter = @math.Vec2::new(off + 109.0, off - 9.0)
+  let p_out = @math.Vec2::new(off + 111.0, off - 11.0)
+
+  assert_true(big_corner.contains_stroke(p_bevel, sb))
+  assert_true(big_corner.stroke_bounds(sb).contains_point(p_bevel))
+  assert_false(big_corner.contains_stroke(p_round, sb))
+  assert_true(big_corner.contains_stroke(p_round, sr))
+  assert_true(big_corner.stroke_bounds(sr).contains_point(p_round))
+  assert_false(big_corner.contains_stroke(p_miter, sr))
+  assert_true(big_corner.contains_stroke(p_miter, sm))
+  assert_true(big_corner.stroke_bounds(sm).contains_point(p_miter))
+  assert_false(big_corner.contains_stroke(p_out, sm))
+
+  // 5. 1e7 px shifted sharp acute corner with Miter within limit vs degraded to Bevel,
+  // plus closed-path Inside/Outside/Center alignments and stroke_bounds containment
+  let big_tri = @primitive.VectorPath::new([
+    @primitive.PathCommand::MoveTo(@math.Vec2::new(off, off)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(off + 100.0, off)),
+    @primitive.PathCommand::LineTo(@math.Vec2::new(off, off + 20.0)),
+    @primitive.PathCommand::Close,
+  ])
+  let s_low = @primitive.StrokeStyle::solid(
+    20.0,
+    black,
+    join=@primitive.StrokeJoin::Miter,
+    miter_limit=4.0,
+    alignment=@primitive.StrokeAlignment::Center,
+  )
+  let s_high = @primitive.StrokeStyle::solid(
+    20.0,
+    black,
+    join=@primitive.StrokeJoin::Miter,
+    miter_limit=11.0,
+    alignment=@primitive.StrokeAlignment::Center,
+  )
+  let s_out_high = s_high.with_alignment(@primitive.StrokeAlignment::Outside)
+  let s_in_high = s_high.with_alignment(@primitive.StrokeAlignment::Inside)
+
+  let spike_pt = @math.Vec2::new(off + 150.0, off - 5.0)
+  assert_false(big_tri.contains_stroke(spike_pt, s_low))
+  assert_true(big_tri.contains_stroke(spike_pt, s_high))
+  assert_true(big_tri.stroke_bounds(s_high).contains_point(spike_pt))
+  assert_true(big_tri.contains_stroke(spike_pt, s_out_high))
+  assert_true(big_tri.stroke_bounds(s_out_high).contains_point(spike_pt))
+  assert_false(big_tri.contains_stroke(spike_pt, s_in_high))
+  // Far beyond miter_limit * r (11 * 10 = 110 -> x > off + 210): must miss
+  assert_false(
+    big_tri.contains_stroke(@math.Vec2::new(off + 250.0, off - 10.0), s_high),
+  )
+  assert_false(
+    big_tri.contains_stroke(@math.Vec2::new(off + 100.0, off + 500000.0), s_out_high),
+  )
+}
+
+///|
+test "C1-D01 adversarial sweep: CW/CCW near-180 & near-0 bends across scales, joins, alignments, and stroke_bounds invariant" {
+  let black = @math.Color::black()
+  let joins : Array[@primitive.StrokeJoin] = [
+    @primitive.StrokeJoin::Miter,
+    @primitive.StrokeJoin::Round,
+    @primitive.StrokeJoin::Bevel,
+  ]
+  let aligns : Array[@primitive.StrokeAlignment] = [
+    @primitive.StrokeAlignment::Center,
+    @primitive.StrokeAlignment::Inside,
+    @primitive.StrokeAlignment::Outside,
+  ]
+  let offsets : Array[Double] = [0.0, 1.0e3, 1.0e7]
+  let widths : Array[Double] = [1.0e-4, 10.0]
+
+  // Near-180 foldbacks (both CW +dy and CCW -dy across turn ~ 1e-13 .. 1e-8)
+  // and near-0 micro-bends (dot ~ 1 - 1e-11)
+  let eps_list : Array[Double] = [1.0e-10, 1.0e-8, 1.0e-6, -1.0e-8, -1.0e-6]
+  for oi = 0; oi < offsets.length(); oi = oi + 1 {
+    let ox = offsets[oi]
+    for ei = 0; ei < eps_list.length(); ei = ei + 1 {
+      let eps = eps_list[ei]
+      let fold_open = @primitive.VectorPath::new([
+        @primitive.PathCommand::MoveTo(@math.Vec2::new(ox, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox + 1000.0, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox, eps)),
+      ])
+      let fold_closed = @primitive.VectorPath::new([
+        @primitive.PathCommand::MoveTo(@math.Vec2::new(ox, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox + 1000.0, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox, eps)),
+        @primitive.PathCommand::Close,
+      ])
+      let micro_bend = @primitive.VectorPath::new([
+        @primitive.PathCommand::MoveTo(@math.Vec2::new(ox - 1000.0, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox, 0.0)),
+        @primitive.PathCommand::LineTo(@math.Vec2::new(ox + 1000.0, eps * 1.0e4)),
+      ])
+      let paths : Array[@primitive.VectorPath] = [
+        fold_open, fold_closed, micro_bend,
+      ]
+      for pi = 0; pi < paths.length(); pi = pi + 1 {
+        let p = paths[pi]
+        let vx = if pi == 2 { ox } else { ox + 1000.0 }
+        for wi = 0; wi < widths.length(); wi = wi + 1 {
+          let w = widths[wi]
+          for ji = 0; ji < joins.length(); ji = ji + 1 {
+            for ai = 0; ai < aligns.length(); ai = ai + 1 {
+              let st = @primitive.StrokeStyle::solid(
+                w,
+                black,
+                join=joins[ji],
+                miter_limit=4.0,
+                alignment=aligns[ai],
+              )
+              let sb = p.stroke_bounds(st)
+              // Far probes along vertex axes and diagonals must NEVER hit
+              let probes : Array[@math.Vec2] = [
+                @math.Vec2::new(vx, 500000.0),
+                @math.Vec2::new(vx, -500000.0),
+                @math.Vec2::new(vx + 500000.0, 0.0),
+                @math.Vec2::new(vx - 500000.0, 0.0),
+                @math.Vec2::new(vx + w * 5.0, w * 5.0),
+                @math.Vec2::new(vx, w * 5.0),
+                @math.Vec2::new(vx, -w * 5.0),
+                // Near-vertex probes: if contains_stroke is true, stroke_bounds MUST contain it
+                @math.Vec2::new(vx, 0.0),
+                @math.Vec2::new(vx, w * 0.25),
+                @math.Vec2::new(vx, -w * 0.25),
+                @math.Vec2::new(vx + w * 0.25, 0.0),
+              ]
+              for qi = 0; qi < probes.length(); qi = qi + 1 {
+                let q = probes[qi]
+                let hit = p.contains_stroke(q, st)
+                if qi < 7 {
+                  assert_false(hit)
+                }
+                if hit {
+                  assert_false(sb.is_empty())
+                  assert_true(
+                    q.x() >= sb.min_x() &&
+                    q.x() <= sb.max_x() &&
+                    q.y() >= sb.min_y() &&
+                    q.y() <= sb.max_y(),
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

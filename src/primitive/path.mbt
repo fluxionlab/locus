@@ -987,25 +987,6 @@ fn dist_sq_xy(ax : Double, ay : Double, bx : Double, by : Double) -> Double {
 }
 
 ///|
-fn point_in_triangle_xy(
-  px : Double,
-  py : Double,
-  ax : Double,
-  ay : Double,
-  bx : Double,
-  by : Double,
-  cx : Double,
-  cy : Double,
-) -> Bool {
-  let c1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
-  let c2 = (cx - bx) * (py - by) - (cy - by) * (px - bx)
-  let c3 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx)
-  let has_neg = c1 < 0.0 || c2 < 0.0 || c3 < 0.0
-  let has_pos = c1 > 0.0 || c2 > 0.0 || c3 > 0.0
-  !(has_neg && has_pos)
-}
-
-///|
 fn hit_cap(
   px : Double,
   py : Double,
@@ -1047,8 +1028,14 @@ fn hit_join(
   if dot >= 1.0 - 1.0e-12 {
     return false
   }
+  let dx = px - vx
+  let dy = py - vy
+  let dist_sq = dx * dx + dy * dy
+  if !dist_sq.is_finite() {
+    return false
+  }
   match join {
-    StrokeJoin::Round => dist_sq_xy(px, py, vx, vy) <= r * r
+    StrokeJoin::Round => dist_sq <= r * r
     StrokeJoin::Bevel | StrokeJoin::Miter => {
       let turn = in_x * out_y - in_y * out_x
       // 180-degree foldback: Bevel and Miter (exceeding finite miter_limit)
@@ -1056,33 +1043,41 @@ fn hit_join(
       if turn.abs() <= 1.0e-12 {
         return false
       }
+      let one_plus_dot = 1.0 + dot
+      let use_miter = join == StrokeJoin::Miter &&
+        one_plus_dot > 1.0e-12 &&
+        2.0 <= miter_limit * miter_limit * one_plus_dot
+      // Strict radial upper-bound guard in vertex-local coordinates:
+      // Bevel and degraded Miter stay within radius `r`;
+      // valid Miter stays within `r * miter_limit`.
+      let max_r = if use_miter { r * miter_limit } else { r }
+      if dist_sq > max_r * max_r {
+        return false
+      }
       let sign = if turn > 0.0 { 1.0 } else { -1.0 }
       let n_in_x = sign * in_y
       let n_in_y = -sign * in_x
       let n_out_x = sign * out_y
       let n_out_y = -sign * out_x
-      let o1x = vx + r * n_in_x
-      let o1y = vy + r * n_in_y
-      let o2x = vx + r * n_out_x
-      let o2y = vy + r * n_out_y
-      match join {
-        StrokeJoin::Bevel =>
-          point_in_triangle_xy(px, py, vx, vy, o1x, o1y, o2x, o2y)
-        StrokeJoin::Miter => {
-          let one_plus_dot = 1.0 + dot
-          if one_plus_dot > 1.0e-12 &&
-            2.0 <= miter_limit * miter_limit * one_plus_dot {
-            let scale = r / one_plus_dot
-            let mx = vx + scale * (n_in_x + n_out_x)
-            let my = vy + scale * (n_in_y + n_out_y)
-            point_in_triangle_xy(px, py, vx, vy, o1x, o1y, mx, my) ||
-            point_in_triangle_xy(px, py, vx, vy, mx, my, o2x, o2y)
-          } else {
-            // Miter ratio exceeded: degrade to Bevel
-            point_in_triangle_xy(px, py, vx, vy, o1x, o1y, o2x, o2y)
-          }
-        }
-        StrokeJoin::Round => false
+      // Express vertex-local query Q = (dx, dy) in the outer-normal basis
+      // Q = a * n_in + b * n_out (avoiding absolute-coordinate ULP cancellation).
+      let det = n_in_x * n_out_y - n_in_y * n_out_x
+      if det.abs() <= 1.0e-12 {
+        return false
+      }
+      let a = (dx * n_out_y - dy * n_out_x) / det
+      let b = (n_in_x * dy - n_in_y * dx) / det
+      if !a.is_finite() || !b.is_finite() || a < 0.0 || b < 0.0 {
+        return false
+      }
+      if use_miter {
+        // Exact convex kite (0, O1, M, O2): a >= 0, b >= 0, Q·n_in <= r, Q·n_out <= r.
+        let q_dot_in = dx * n_in_x + dy * n_in_y
+        let q_dot_out = dx * n_out_x + dy * n_out_y
+        q_dot_in <= r && q_dot_out <= r
+      } else {
+        // Exact convex bevel triangle (0, O1, O2): a >= 0, b >= 0, a + b <= r.
+        a + b <= r
       }
     }
   }
