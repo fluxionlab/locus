@@ -1,0 +1,42 @@
+# Cycle 2 Independent Acceptance Evidence
+
+- Commit verified (clean clone): 6cce5e1d36b50fb3acf32b6fc8b54bd83a9314c0
+- Code checkpoint commit: 161dda8622e53566dbf535af05c11c6a91cfa65b
+- origin/main rev-parse: 6cce5e1d36b50fb3acf32b6fc8b54bd83a9314c0 (in sync)
+- Baseline rev: 056add67a450c6556d4d44cabad29af847616d4e
+
+## 1. Clean Clone Full CI Gate
+Command: DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh
+Result:
+  ==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+  ==> [1/6] Checking formatting (moon fmt --check ./src)... OK
+  ==> [2/6] Updating & verifying package interfaces (.mbti)... OK (zero drift)
+  ==> [3/6] Typechecking all packages & README doctests across targets... OK (zero warnings)
+  ==> [4/6] Running test suite on native backend... Total tests: 92, passed: 92, failed: 0.
+  ==> [5/6] Running test suite on js backend... Total tests: 92, passed: 92, failed: 0.
+  ==> [6/6] Running test suite on wasm-gc backend... Total tests: 92, passed: 92, failed: 0.
+  ==> All CI gates passed.
+  Cold wall clock: 3620 ms
+
+## 2. Scope, Purity, and Upstream Audit
+- Changed files since baseline 056add6: strictly limited to src/scene/ and docs/locus-scene-graph/.
+- extern occurrences in src/scene/: 0.
+- git -C /Users/draco/Work/fluxionlab/delta status --short: empty (0 dirty files).
+
+## 3. Adversarial Verification Probes (Clean Clone, 3 Backends)
+Injected 3 temporary adversarial probe test suites (removed after execution) covering:
+  1. DEF-01 extensions: same-frame double detach (remove_child(root, p1) + reparent(empty_container_mid, detached_p2) + post-detach leaf mutation), 2-level pre-existing detached parent chain (d1 -> d2) re-attached at identical world coordinates, subtree_world_aabb exact shrink and live detached transform/clip queries.
+  2. DEF-02 extensions: clipped width growth keeping (x, y) constant, clipped X shift keeping size constant, completely clipped-out child resize (zero spurious damage), cross-scope parent/child teardown with mid-frame mutation before parent scope.dispose().
+  3. Sibling subtree_world_aabb sequential shrink + cross-frame visibility hide/mutate-while-hidden/unhide cycle + SpatialIndex invariant validation.
+Result on native / js / wasm-gc:
+  native:  Total tests: 16, passed: 16, failed: 0.
+  js:      Total tests: 16, passed: 16, failed: 0.
+  wasm-gc: Total tests: 16, passed: 16, failed: 0.
+
+## 4. Verdict
+- DEF-01: Closed & verified.
+- DEF-02: Closed & verified.
+- M-01: Accepted -> 已完成.
+- R-03: Retired -> 已退休.
+- Progress: requirements_verified(up) = 5 (REQ-01, REQ-02, REQ-07, REQ-08, REQ-09 fully verified; REQ-03 node part verified, reactive bindings pending M-02).
+- Next step: M-02 / Step 1.

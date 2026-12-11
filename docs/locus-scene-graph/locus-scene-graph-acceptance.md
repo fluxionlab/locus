@@ -2,91 +2,75 @@
 
 ## 未闭合缺陷
 
-本圈（Cycle 1）对检查点 `6caf57eb72c643e63275e6964cdba7e2ebba936f`（代码提交 `f575510`）执行干净克隆三后端全量复验（`90/90 passed`、零警告）与对抗性审查，在真实实现上复现 **2 项阻塞性实现缺陷**（`M-01` 已恢复为 `开放`，`R-03` 暂不退休）：
+当前里程碑 `M-02` 暂无未闭合缺陷（`0` 项）。
 
-### DEF-01：跨父挂载已提交节点至离线父节点时遗漏离树清理（幽灵像素、`SpatialIndex` 残留与过期缓存）
-- **现象**：将已在根树提交渲染（非空 `rendered_world_aabb`、已入 `SpatialIndex`、`synced = true`）的节点 `child`（或其多层子树）通过 `reparent(child, detached_parent)`、`append_child(detached_parent, child)` 或 `insert_child(detached_parent, idx, child)` 直接挂载到未连接 `root()` 的离线父节点 `detached_parent` 后，调用 `flush_frame()` 返回空脏区 `[]`（旧像素未发移除墓碑，形成屏幕残影）、`spatial_index_count()` 仍保留该节点（`query_point` 仍命中离线节点）、`rendered_world_aabb(child)` 未清空，且因 `synced` 保持 `true` 而队列已空，`is_effectively_visible(child)` 误返回 `true`，`world_self_transform` / `ancestor_clip_world_aabb` 等亦返回原根树父节点的过期缓存。
-- **阻塞判断**：**阻塞（范围内）**。直接违反核心目标 3（零幽灵像素）、`REQ-08`（离树旧渲染区 100% 进入脏区）、`REQ-09`（`SpatialIndex` 空/离树节点及时移除）与 `R-03`，且位于本任务为 `M-01` 新建的 `src/scene/` 代码中。
-- **当前失败证据**：`docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`（对抗复现单测在提交 `6caf57e` 干净克隆上失败：`reparent(child, detached_p2)` 后 `flush_frame()` 返回 `[]`，断言 `dmg.length() > 0` 失败）；源码定位 `src/scene/scene_graph.mbt#L325-L344` 与 `src/scene/kinematics.mbt#L645-L648`。
-
-### DEF-02：祖先裁剪下 `set_rect` 仅改变 `rect.size()` 且裁剪后 `rendered_world_aabb` 不变时漏报脏区
-- **现象**：当节点已提交渲染且受祖先裁剪约束（如祖先裁剪 `(0, 0, 50, 50)`，节点原 `rect = (0, 0, 100, 50)` 带内描边/圆角/渐变/图片），调用 `set_rect` 仅改变 `rect.size()`（如缩至 `(0, 0, 50, 50)`，保持 `(rect.x, rect.y)` 不变）使得裁剪后 `new_rendered == old_rendered == (0, 0, 50, 50)` 时，`flush_frame()` 返回空脏区 `[]`，漏绘尺寸变化引起的内部像素变更（例如右边框、圆角、渐变或 `ImageFit` 缩放进入可见裁剪视口）。
-- **阻塞判断**：**阻塞（范围内）**。直接违反核心目标 3（零幽灵像素）与 `REQ-08`（同框原地视觉变化可靠上报脏矩形），且位于本任务为 `M-01` 新建的 `src/scene/` 代码中。
-- **当前失败证据**：`docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`（对抗复现单测在提交 `6caf57e` 干净克隆上失败：`set_rect(child, (0, 0, 50, 50))` 后 `flush_frame()` 返回 `[]`，断言 `[] != [{ x: 0, y: 0, width: 50, height: 50 }]` 失败）；源码定位 `src/scene/scene_graph.mbt#L585-L600` 与 `src/scene/kinematics.mbt#L486-L487,L561-L563`。
+- **上一里程碑 `M-01` 收口结论（Cycle 2）**：已在提交 `6cce5e1d36b50fb3acf32b6fc8b54bd83a9314c0`（代码提交 `161dda8622e53566dbf535af05c11c6a91cfa65b`）的干净克隆上独立复验并闭合 `DEF-01` 与 `DEF-02`，三后端 `92/92 passed, 0 failed`（冷运行 `3620 ms`），扩展对抗探针 3 组测试三后端 `16/16` 全绿；`M-01` 已标为 `已完成`，`R-03` 已标为 `已退休`（证据：`docs/locus-scene-graph/evidence/cycle-2/acceptance-c2.txt`）。
 
 ## 根因与范围
 
-### DEF-01 卡片明细
-- **根因机制与模块**：`状态模型缺维度` · `src/scene`（状态迁移仅将 `remove_child` 视为进入离树态入口，未覆盖经跨父 `insert_child` / `append_child` / `reparent` 直接迁入离线子树的状态迁移维度）。
-- **能否在任务基线上复现**：否（`src/scene/` 为本任务新建子包，基线 `056add6` 不存在该子包）。
-- **逃逸证明**：在修复前提交 `6caf57e` 上运行工作者声称通过的验收命令 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`，三后端 `90/90` 全部通过；逃逸原因为「没有相关测试」（`kinematics_test.mbt` 仅覆盖了 `remove_child` 离树与同在根树内的 `reparent`，未覆盖跨父迁入离线父节点路径）。
-- **逃逸类别**：`B 用例不足`。
-- **同类普查**：逐一核查 `src/scene/scene_graph.mbt` 全部 5 个拓扑写入口：`remove_node`（已直接发墓碑并清 `SpatialIndex`，正常）、`remove_child`（已覆盖离树清理，正常）、`insert_child` 跨父分支（**存在本缺陷**）、`append_child` 与 `reparent`（均经由 `insert_child`，属同一根因）。同时须覆盖迁入节点带多层已提交子孙子树及后续该离线父节点挂回根树的完整闭环。
-- **补救与复现判断**：首次出现（本里程碑尚无既有缺陷卡片），属局部边界缺失，无需结构性重设计；修复所有将根树节点/子树迁入离线父节点的拓扑路径并补齐对应黑盒测试（含单节点、多层子树、以及后续挂回根树恢复渲染）。
-- **阻塞判断依据**：按概念 8，直接导致核心目标 3、`REQ-08`、`REQ-09` 与 `R-03` 不成立，且位于 `M-01` 新建产品代码中，判定阻塞。
-
-### DEF-02 卡片明细
-- **根因机制与模块**：`状态模型缺维度` · `src/scene`（`set_rect` 仅将 `rect` 变更归类为变换位移维度，遗漏了 `rect.size()` 变更对节点自身视觉绘制内容的原地重绘维度）。
-- **能否在任务基线上复现**：否（`src/scene/` 为本任务新建子包）。
-- **逃逸证明**：在修复前提交 `6caf57e` 上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 `90/90` 全部通过；逃逸原因为「没有相关测试」（`kinematics_test.mbt` 未覆盖祖先裁剪下原地仅改 `rect.size()` 保持 `rendered_world_aabb` 不变的用例）。
-- **逃逸类别**：`B 用例不足`。
-- **同类普查**：逐一核查 `src/scene/scene_graph.mbt` 全部 7 个属性写入口：`set_visual`、`set_local_transform`、`set_transform_origin`、`set_scroll_offset`、`set_visible`、`set_z_index` 均已完整覆盖同框原地脏区或无伪脏区语义；仅 `set_rect` 存在 `size` 变更漏报原地脏区缺口（同时供后续 `M-02` 的 `apply_layout` / `apply_layout_by_user_tag` 复用同一语义）。
-- **补救与复现判断**：首次出现，与 `DEF-01` 虽同属 `状态模型缺维度 · src/scene`，但二者为两个独立的局部边界缺口，本步一次闭合即可，无需复评；补齐 `rect.size()` 变化时的原地脏区语义及对应黑盒测试。
-- **阻塞判断依据**：按概念 8，直接导致核心目标 3 与 `REQ-08` 不成立，且位于 `M-01` 新建产品代码中，判定阻塞。
-
-### 已确立范围与做法偏离核对
-- **已独立验证成立**：`REQ-01`（独立子包边界、单向依赖、零 `extern`、`.deps/delta` 零改动）、`REQ-02`（无环 Arena 树、环路拦截、稳定 `z_index`、`ancestors`/`path_from_root`）、`REQ-03` 节点部分（显式/环境 `OwnerScope`、已销毁作用域拒绝、双路径 `RetainedDiagnostics` 归零）、`REQ-07`（双矩阵分裂律、滚动分离、奇异安全求逆、IME `local_to_world_rect`），以及 1,000 节点单叶重算 `== 1`、4K 双角微更新不退化、`Container` 群组 `opacity`/`blend_mode` 脏区与同坐标根树 `reparent` 收缩。当前实测进度 `requirements_verified(up) = 3`（待闭合 `DEF-01`/`DEF-02` 后 `REQ-08`/`REQ-09` 完整确立，推进至 `5`）。
-- **做法偏离核对**：工作者在 `M-01` 的 `src/scene/moon.pkg` 暂不导入尚未消费的 `fluxionlab/delta/patch` 与 `fluxionlab/delta/list`（避开 `--deny-warn` 未使用包警告，待 `M-02` 加入），满足 `REQ-01` 与 `D-01` 的单向无环边界目的，予以认可。
+- **`M-01` 闭合核验与做法偏离核对**：
+  - `DEF-01`（离线跨父迁移漏离树清理）与 `DEF-02`（祖先裁剪下仅改 `rect.size()` 漏报原地脏区）均已通过先红后绿回归用例与扩展对抗探针（同帧双重拆卸+离线空容器迁出+离树后修改、两层预建离线父链同坐标挂回根树、裁剪下仅增宽/仅平移/完全裁空零伪脏区、跨 `OwnerScope` 销毁与兄弟 `subtree_world_aabb` 收缩及跨帧显隐切换）验证彻底闭合。
+  - 已独立验证成立的编号要求：`REQ-01`、`REQ-02`、`REQ-07`、`REQ-08`、`REQ-09`（以及 `REQ-03` 节点 `OwnerScope` 生命周期与 `RetainedDiagnostics` 骨架），实测进度 `requirements_verified(up) = 5`。
+  - 做法偏离核对：工作者在 `M-01` 沿用最小 `src/scene/moon.pkg` 导入（暂不引入尚未消费的 `fluxionlab/delta/patch` 与 `fluxionlab/delta/list`），符合 `REQ-01`/`D-01` 单向边界与 `--deny-warn` 目的，予以认可；进入 `M-02` 后按 `D-01` 补齐 `patch`/`list` 依赖即可。
+- **当前里程碑 `M-02` 范围与待退休风险**：
+  - 覆盖要求：`REQ-03`（完整含全部单值/列表绑定双路径零泄漏）、`REQ-04`（7 类单值响应式闭包绑定）、`REQ-05`（`bind_children_list` 全部 5 类 `ListPatch` 增量同步）、`REQ-06`（跨仓布局接缝、防 ABA `user_tag` 与 `ShapedTextId` 确定性退役队列）、`REQ-10`（下游 Q-05/Q-06 零修改消费验证、`.mbti` 零漂移、三后端门禁与 `origin main` 同步）。
+  - 待退休风险：`R-04`（跨作用域/重复覆盖/手动卸载/`OwnerScope::dispose()`/`QueueScheduler` 交错下零泄漏）、`R-05`（下游 Q-05 `src/input/` 与 Q-06 `src/display_list/` 零修改消费完备性）。
 
 ## 下一步要达成的结果
 
-- **目标步**：`M-01 / Step 1`（续用同一工作者闭合 `DEF-01` 与 `DEF-02`，不重做已验证成立的部分，完成后重新标 `M-01` 为 `待审`）。
+- **目标步**：`M-02 / Step 1`（新起工作者执行，交付 `@delta` 单值/列表响应式绑定、防 ABA 跨仓布局与 `ShapedTextId` 退役队列、以及下游 Q-05/Q-06 消费验证，完成后标 `M-02` 为 `待审`）。
 - **要成立的不变量**：
-  1. **离线跨父迁移零幽灵像素与状态清零不变量（闭合 `DEF-01`）**：任一已在根树提交渲染的单节点或带多层后代的子树，经 `reparent`、`append_child` 或 `insert_child` 直接迁移到未连接 `root()` 的离线父节点后，调用 `flush_frame()` 必须满足：
-     - 原根树内所有被迁出已渲染节点的旧 `rendered_world_aabb` 100% 被返回的脏矩形覆盖；
-     - `SpatialIndex` 中不再残留任何被迁出节点或其后代（`spatial_index_count()` 与 `query_point`/`query_rect` 均严格排除）；
-     - 被迁出节点及其后代的 `rendered_world_aabb` 与 `subtree_world_aabb` 清空为 `Rect::empty()`，`is_effectively_visible` 返回 `false`，且后续 `world_self_transform` / `world_children_transform` / `ancestor_clip_world_aabb` 等只读查询反映其新离线父链而非旧根树缓存；
-     - 原根树父节点至 `root()` 的 `subtree_world_aabb` 精确收缩；
-     - 若同帧内再将该离线父节点挂载到 `root()`，或跨帧后再将该离线父节点挂载到 `root()`，整棵子树须正确恢复渲染、空间索引与 `subtree_world_aabb`（零丢失）。
-  2. **裁剪约束下 `rect.size()` 原地尺寸变更必报脏区不变量（闭合 `DEF-02`）**：任一已提交且非空渲染的节点在祖先裁剪下通过 `set_rect` 改变 `rect.size()`（即使 `(rect.x, rect.y)` 不变、世界矩阵 `W_self` 不变且裁剪后 `new_rendered == old_rendered`），调用 `flush_frame()` 必须返回覆盖 `new_rendered` 的脏矩形；同时对纯不可见/空渲染节点（如 `Container` 或 `visible == false` 或被完全裁空）改变 `rect.size()` 不产生伪脏区，且不破坏同帧静默短路（`slot.rect == rect`）与静态帧 `[]` 零脏区不变量。
-  3. **既有 `M-01` 不变量零退化**：保持 Cycle 1 已验证成立的全部不变量（`REQ-01`、`REQ-02`、`REQ-03` 节点部分、`REQ-07`、1,000 节点单叶 `last_flush_recomputed_nodes() == 1`、滚动双矩阵分离、4K 双角微更新、双路径 `RetainedDiagnostics` 归零等）100% 成立。
-- **输入范围**：`src/scene/scene_graph.mbt`、`src/scene/kinematics.mbt` 及 `src/scene/kinematics_test.mbt`（新增覆盖 `DEF-01` 单节点/多层子树离线跨父迁移+再挂回根树，以及 `DEF-02` 祖先裁剪下仅改 `rect.size()` 的确定性黑盒测试）。
+  1. **7 类单值响应式闭包绑定不变量（`REQ-04`、`REQ-03`、`D-03`、`D-05`）**：
+     - 覆盖 `NodeVisual`、`Transform2D`、`transform_origin`、`rect`、`scroll_offset`、`visible`、`z_index` 全部 7 类属性绑定及对应解绑接口；统一接收可追踪读取闭包 `() -> T` 与可选 `scheduler? : &@delta_core.Scheduler`、`scope? : @delta_core.OwnerScope`，无缝兼容 `Atom`、`Computed` 与内联派生表达式，首次绑定立即同步初值，支持自定义 `QueueScheduler` 延迟刷清与同值短路；
+     - 对无效/已销毁节点或已销毁显式作用域 `!scope.is_alive()` 立即返回 `false`，零资源分配且不破坏已有绑定与存活计数；
+     - 同一节点的同一属性重复调用 `bind_*` 时幂等释放旧订阅且 `active_value_bindings` 不重复增长；手动 `unbind_*`、手动 `remove_node`、节点所属 `OwnerScope::dispose()`、绑定所属 `OwnerScope::dispose()` 或 `SceneGraph::dispose()` 任意顺序交错下均幂等清零，严格满足 `scene.diagnostics().is_clean() && rt.diagnostics().is_clean()`（含在 `root()` 上挂靠作用域绑定的自动清理）。
+  2. **动态子图层列表增量 `ListPatch` 同步不变量（`REQ-05`、`REQ-03`、`D-03`、`D-05`）**：
+     - `bind_children_list(parent, children, scheduler?, scope?)`（及 `unbind_children_list`）对无效节点、已销毁 `scope` 或已销毁 `RxList` 返回 `false` 且零污染；
+     - 初始同步及消费全部 5 类 `ListPatch`（`Splice`、`SetAt`、`Reorder`、`ReplaceAll`、`Clear`）均按 `O(|Δ|)` 增量维护父子挂载与顺序：移出项一律仅执行父子拆卸（绝不调用 `remove_node` 销毁槽位、释放子节点自身 `OwnerScope`/绑定或误退役 `ShapedTextId`），未受影响的存活兄弟零拆卸且在 `Splice`/`Reorder` 帧上不触发多余矩阵重算（`last_flush_recomputed_nodes() == 0`）；
+     - 正确拦截环路、`root()`、死句柄与重复句柄，且存在非法/重复项时后续 `ListPatch` 索引不漂移；重复覆盖、解绑、卸载或 `OwnerScope::dispose()` 下严格满足 `scene.diagnostics().is_clean() && rt.diagnostics().is_clean()`。
+  3. **跨仓布局接缝、防 ABA `user_tag` 与 `ShapedTextId` 确定性退役不变量（`REQ-06`、`D-06`）**：
+     - 支持按 `SceneNodeId` 与 64 位 `user_tag : UInt64`（经 `SceneNodeId::from_u64` 校验代数）单点与批量写入 `rect`、`content_size`、`first_baseline`（非有限值规范化为 `None`）与 `shaped_text`；
+     - 同帧节点销毁并复用槽位后，携带旧代数的过期 `user_tag` 写入 100% 被拦截（返回 `false` / 批量计数不递增），绝不污染新节点布局、文本句柄或退役队列；
+     - 存活节点有效 `ShapedTextId` 被不同句柄替换（含替换为 `none()`）或节点/整棵子树卸载（手动 `remove_node`、`OwnerScope::dispose()`、`SceneGraph::dispose()`）时，旧有效句柄确定性按 FIFO 进入退役队列并可由 `drain_retired_shaped_texts` 排空；同值重复写入或 `none()` 绝不误退役；且文本句柄替换触发原地视觉脏区。
+  4. **下游 Q-05/Q-06 零修改消费与终验边界不变量（`REQ-10`、`REQ-01`、`R-05`）**：
+     - 对照 `prompt/locus.md` Q-05（`src/input/` 指针命中测试与 Hover/Capture/冒泡事件路由）与 Q-06（`src/display_list/` 脏区子树剪枝、层叠序遍历、群组透明/混合层与文本/图像图元渲染）编写独立黑盒消费测试 `src/scene/downstream_test.mbt`，证实无需修改 `src/scene/` 即可完整消费所需只读几何/视觉/裁剪/层叠/包围盒/空间查询/祖先路径接口；
+     - 改动严格限定在 `src/scene/` 与 `docs/locus-scene-graph/`，源码 `0` 处 `extern`，`.deps/delta` 零改动，不修改根包 `src/` 及 `src/{math,primitive,spatial}/`；
+     - `bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端零警告全绿，`.mbti` 零漂移，检查点提交至 `main` 并 `git push origin main` 同步远端。
+- **输入范围**：`src/scene/moon.pkg`、`src/scene/types.mbt`、`src/scene/scene_graph.mbt`、`src/scene/reactive.mbt`、`src/scene/layout_seam.mbt`、`src/scene/pkg.generated.mbti` 及配套黑盒测试 `src/scene/reactive_test.mbt`、`src/scene/layout_seam_test.mbt`、`src/scene/downstream_test.mbt`。
 - **判定标准与完成条件**：
-  - `DEF-01` 与 `DEF-02` 的复现用例均先红后绿，并纳入 `src/scene/*_test.mbt` 常驻回归集；
-  - `bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端编译零警告且全量测试 100% 通过，`.deps/delta` 零改动，源码零 `extern`，改动仍严格限定在 `src/scene/` 与 `docs/locus-scene-graph/`；
-  - 检查点提交至 `main` 并 `git push origin main` 同步远端，证据写入 `docs/locus-scene-graph/evidence/cycle-2/`；
-  - 全部完成条件达成后将 `M-01` 标为 `待审` 并覆盖更新末尾「工作者提案」。
-- **下一圈（Cycle 2）可二元判定的预期与预计投入**：
-  1. `M-01 / Step 1` 续修闭合 `DEF-01` 与 `DEF-02` 并补充常驻回归测试，干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `>= 92`）且 `.deps/delta` 零改动、`origin/main` 同步。
-  2. 独立验收复核 `DEF-01`/`DEF-02` 全部边界条件与 `M-01` 全部完成条件成立后，`M-01` 标为 `已完成`、`R-03` 标为 `已退休`、`requirements_verified(up)` 推进至 `5`、`next-step` 推进至 `M-02 / Step 1`。
-  3. 预计投入：续用工作者 `~2–3 min`，Cycle 2 验收者 `~2.5 min`。
+  - 上述 4 组不变量全部具备正向与负向确定性黑盒测试覆盖，双路径 teardown 断言 `scene.diagnostics().is_clean() && rt.diagnostics().is_clean()`；
+  - `bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端零警告 100% 通过，`.deps/delta` 零改动，源码零 `extern`，改动范围合规；
+  - 检查点提交至 `main` 并 `git push origin main` 同步远端，证据落盘至 `docs/locus-scene-graph/evidence/cycle-3/`；
+  - 完成自查后将 `M-02` 标为 `待审`（不标 `已完成`）并填写末尾「工作者提案」。
+- **下一圈（Cycle 3）可二元判定的预期与预计投入**：
+  1. `M-02 / Step 1` 交付 `reactive.mbt`、`layout_seam.mbt` 及 3 组黑盒测试，更新 `src/scene/pkg.generated.mbti` 并同步 `origin/main`，干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `>= 100`）且 `.deps/delta` 零改动、范围与零 `extern` 边界合规。
+  2. Cycle 3 独立验收与对抗性审查确认 `REQ-03`–`REQ-06`、`REQ-10` 与全项目终验条件全部成立、`R-04` 与 `R-05` 退休、`M-02` 标为 `已完成`、`requirements_verified(up)` 推进至 `10` 且任务状态置为 `已完成`。
+  3. 预计投入：工作者 `~6–9 min`，Cycle 3 验收者 `~3–4 min`。
 
 ## 门禁
 
-- **当前应红（修复后应绿）**：
-  - `DEF-01` 复现用例：已提交根树节点及多层子树经 `reparent` / `append_child` / `insert_child` 迁入离线父节点后，`flush_frame()` 必覆盖旧渲染区、`spatial_index_count() == 0`、`rendered_world_aabb == Some(Rect::empty())`、`is_effectively_visible == false`、只读变换/裁剪不返回旧缓存，且后续挂回 `root()` 后正确恢复；
-  - `DEF-02` 复现用例：祖先裁剪下节点仅改变 `rect.size()` 且裁剪后 `rendered_world_aabb` 不变时，`flush_frame()` 必返回覆盖该可见渲染区的脏矩形。
+- **当前应红（完成 `M-02 / Step 1` 后应绿）**：
+  - `REQ-04` / `REQ-05` / `REQ-06` / `REQ-10` 全部新增黑盒测试（`reactive_test.mbt`、`layout_seam_test.mbt`、`downstream_test.mbt`）在 `native` / `js` / `wasm-gc` 三后端全部通过且无任何 `RetainedDiagnostics` / `@delta.Runtime::diagnostics()` 泄漏。
 - **完成应绿**：
   - `export PATH="$HOME/.moon/bin:/Users/draco/.nvm/versions/node/v26.13.0/bin:$PATH" && bash scripts/update-mbti.sh && bash scripts/ci.sh`（干净克隆下传入 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）
-  - 改动范围核查：仅 `src/scene/` 与 `docs/locus-scene-graph/`；源码零 `extern`；`.deps/delta` 零改动；`origin/main` 与本地 `main` 同步。
-- **不得退化**：基线 `79` 项测试 + Cycle 1 已通过的 `11` 组 `src/scene/` 测试（合计 `90` 项）在 `native` / `js` / `wasm-gc` 三后端全部保持通过且零警告。
+  - 范围与同步核查：仅改动 `src/scene/` 与 `docs/locus-scene-graph/`；源码 `0` 处 `extern`；`.deps/delta` 零改动；`origin/main` 与本地 `main` 同步一致。
+- **不得退化**：基线 `79` 项测试 + `M-01` 已验收通过的 `13` 组 `src/scene/` 测试（合计 `92` 项）在 `native` / `js` / `wasm-gc` 三后端全部保持 100% 通过且零警告。
 
 ## 工作者提案
 
-- **检查点提交**：`161dda8622e53566dbf535af05c11c6a91cfa65b`（`fix(scene): handle detached cross-parent moves (DEF-01) and clipped rect size redraws (DEF-02)`，分支 `main`，同步推送 `origin/main`）。
-- **本步做了什么**：
-  1. **先红后绿复现**：在 `src/scene/kinematics_test.mbt` 新增 2 组确定性常驻回归测试（`DEF-01` 覆盖单节点与多层子树经 `reparent`/`append_child`/`insert_child` 迁入离线父节点后的零幽灵像素墓碑、`SpatialIndex` 清空、锁存框清空、离线可见性/只读变换与裁剪查询、原父至根收缩、静态帧归零，以及跨帧与同帧挂回 `root()` 完整恢复；`DEF-02` 覆盖祖先裁剪下 `set_rect` 仅改 `rect.size()` 保持 `(x, y)` 与裁剪后 `rendered_world_aabb` 不变时必报原地脏区，以及同值短路、空 `Container` 与隐藏节点零伪脏区、静态帧 `[]`）。修复前运行 `moon test --target native ./src/scene` 实测 `11 passed, 2 failed` 精准复现 `DEF-01` 与 `DEF-02`（红测证据：`docs/locus-scene-graph/evidence/cycle-2/red-before-fix.txt`）。
-  2. **修复 `DEF-01`**：
-     - `src/scene/scene_graph.mbt` `insert_child` 跨父分支（同时覆盖 `reparent`、`append_child`、`insert_child` 三入口）：当 `old_parent.is_valid() && !self.is_in_root_tree(parent)` 时，将 `child` 压入 `self.pending_detached`（置 `in_pending_detached = true`），使帧中即时查询走离线实时求值且在 `flush_frame` Step 1 仍离树时递归调用 `clear_detached_subtree` 发墓碑、清 `SpatialIndex`、清锁存框并置 `synced = false`，同帧挂回根树时自然合并为 `old -> new` 过渡；
-     - `src/scene/kinematics.mbt` `flush_frame` Step 2 增加兜底防御：任何离线脏节点（`d < 0`）若仍存在 `slot.synced` 或非空锁存框均调用 `clear_detached_subtree(id)`。
-  3. **修复 `DEF-02`**：
-     - `src/scene/scene_graph.mbt` `set_rect`：检测 `slot.rect.size() != rect.size()`，尺寸变更时标记 `DIRTY_TRANSFORM | DIRTY_VISUAL`（仅位移时仍为 `DIRTY_TRANSFORM`），在 `flush_subtree` 中使非空渲染节点即使裁剪后 `new_rendered == old_rendered` 也必报 `new_rendered` 脏区，同时空渲染节点（`Container` / 隐藏 / 裁空）因 `!new_rendered.is_empty()` 守卫零伪脏区、同值短路与静态帧 `[]` 保持不变。
-- **实际投入**：~2.5 min（第 1 次续用；`bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `92/92 passed, 0 failed`、零警告、`.mbti` 零漂移）。
+- **本步完成了什么（`M-02 / Step 1`，代码检查点 `4014d50806e3128f962d3794b8effaa30400d5ee`）**：
+  1. **完善依赖与槽位/生命周期底座**（`src/scene/moon.pkg`、`src/scene/types.mbt`、`src/scene/scene_graph.mbt`）：按 `D-01` 补齐 `fluxionlab/delta/patch` 与 `fluxionlab/delta/list` 导入；在 `NodeSlot` 中新增 7 路单值绑定槽位、`bind_children` 列表绑定槽位、`children_epoch` 外部拓扑变更守卫以及可写 `content_size`/`first_baseline`/`shaped_text` 字段；在 `SceneGraph` 维护单调 `next_binding_token` 与 FIFO `retired_shaped_texts` 队列；在 `remove_node`（改为确定性前序遍历）与 `SceneGraph::dispose()` 中先清槽位并递减活跃计数、推入全部有效 `ShapedTextId`（`dispose()` 保留退役队列供宿主排空），再统一释放 `EffectHandle` / `PatchSubscription` / `ScopeId`，根除重入、重复递减与 Perceus 强引用环。
+  2. **实现 7 类单值响应式闭包绑定与增量 `bind_children_list`**（`src/scene/reactive.mbt`）：
+     - 提供 `bind_visual` / `bind_local_transform` / `bind_transform_origin` / `bind_rect` / `bind_scroll_offset` / `bind_visible` / `bind_z_index` 及对应 `unbind_*`，统一接收可追踪闭包 `() -> T` 与可选 `scheduler?`、`scope?`，兼容 `Atom` / `Computed` / 内联派生表达式与 `QueueScheduler`，首次绑定立即同步初值、同值短路、重复覆盖幂等释放旧订阅且 O(1) 摘除子作用域，拒绝无效句柄与已销毁显式作用域而不污染既有状态或计数；
+     - 提供 `bind_children_list` / `unbind_children_list`，维护原始列表镜像 `raw_items` 与 `children_epoch` 对齐守卫，在初始同步与全部 5 类 `ListPatch`（`Splice`、`SetAt`、`Reorder`、`ReplaceAll`、`Clear`）下均严格遵循「移出仅执行 `remove_child` 拆卸、绝不销毁槽位/绑定或误退役 `ShapedTextId`」与「未受影响存活兄弟零拆卸、`Splice`/`Reorder` 零多余矩阵重算」不变量，同时过滤 `root()`、环路、死句柄与重复句柄且保持原始列表索引不漂移。
+  3. **实现防 ABA 跨仓布局接缝与 `ShapedTextId` 确定性退役队列**（`src/scene/layout_seam.mbt`）：提供 `LayoutUpdate`（`for_node` / `for_user_tag` 及只读访问器，构造期将非有限 `first_baseline` 规范化为 `None` 保证 `Eq` 零 `NaN`）、`set_content_size`、`set_first_baseline`、`set_shaped_text`、`apply_layout`、`apply_layout_by_user_tag`（经 `SceneNodeId::from_u64` 校验代数彻底拦截同帧槽位复用 ABA 与越界/零标签）、`apply_layout_batch`、`drain_retired_shaped_texts` 与 `retired_shaped_text_count`；同值不退役、异值替换与节点/子树/作用域/`SceneGraph::dispose()` 卸载按 FIFO 确定性入队且文本替换触发原地视觉脏区。
+  4. **新增 3 组黑盒测试并更新接口清单**（`src/scene/reactive_test.mbt`、`src/scene/layout_seam_test.mbt`、`src/scene/downstream_test.mbt`、`src/scene/pkg.generated.mbti`）：
+     - 共新增 10 组确定性黑盒测试（`src/scene/` 合计 23 组、全仓合计 102 项），覆盖 7 类单值绑定、跨作用域与 `root()` 绑定双路径零泄漏、重复覆盖 30 次 O(1) 作用域恒定、`QueueScheduler` 延迟与解绑前取消、全部 5 类 `ListPatch`（含 `sort_self` 置换与显式 3-cycle `reorder`、重叠 `Splice`、`SetAt` 重复恢复、外部 `remove_node` 漂移恢复及 `@delta.filter` 派生管道）、同帧槽位复用 ABA 拦截、伪造越界/负下标 `user_tag`、`ShapedTextId` 全路径 FIFO 退役，以及 Q-05（`src/input/` 圆角裁剪滚动命中、`z_index`、`PointerEvents::BoxNone`、奇异矩阵、LCA Hover、IME `local_to_world_rect`）与 Q-06（`src/display_list/` 静态零遍历、50 子节点远端剪枝、正序层叠、状态栈平衡、`ShapedTextId`/`first_baseline`/`ImageId` 读取与群组透明脏区）纯黑盒消费验证。
+- **实际投入**：约 `~7 min`（符合预计投入 `6–9 min`）。
 - **对照预期的完成情况**：
-  - `DEF-01` 与 `DEF-02` 严格先红后绿并纳入常驻回归集，验收记录「下一步要达成的结果」全部 3 项不变量成立；
-  - `bash scripts/update-mbti.sh && bash scripts/ci.sh` 三后端 `92/92` 全绿（基线 79 测 + Cycle 1 的 11 测零退化 + 新增 2 组回归测试），源码 `0` 处 `extern`，`.deps/delta` 零改动，改动仅限 `src/scene/` 与 `docs/locus-scene-graph/`；
-  - 已重新将 `M-01` 标为 `待审`（不标 `已完成`），证据落盘至 `docs/locus-scene-graph/evidence/cycle-2/red-before-fix.txt` 与 `docs/locus-scene-graph/evidence/cycle-2/ci-and-audit.txt`。
-- **进度量的本步值及来源**：`requirements_verified(up)` 拟由 `3` 推进至 `5`（`REQ-01`、`REQ-02`、`REQ-07`、`REQ-08`、`REQ-09` 全部确立，`REQ-03` 节点部分确立待 `M-02` 收口；待 Cycle 2 验收者独立复验并执行 `progress append`）。
-- **下一步提案及理由**：若 Cycle 2 验收者独立复验确认 `DEF-01`/`DEF-02` 闭合、`M-01` 标为 `已完成` 并退休 `R-03`，推进至 `M-02 / Step 1`（实现 `src/scene/reactive.mbt`、`src/scene/layout_seam.mbt` 及 `reactive_test.mbt`、`layout_seam_test.mbt`、`downstream_test.mbt`，闭合 `REQ-03`–`REQ-06`、`REQ-10` 并退休 `R-04`、`R-05`）。
-- **复评或换量提案**：无。
-- **向主 agent 提过的问题及得到的回答**：无。
+  - 4 组不变量（单值闭包绑定、列表 `ListPatch` 增量同步、跨仓布局/防 ABA/`ShapedTextId` 退役、下游 Q-05/Q-06 零修改消费与范围边界）已全部实现并经正向/负向与对抗性自查验证通过；
+  - `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `102/102 passed, 0 failed`、零警告、`.mbti` 零漂移；改动严格限定在 `src/scene/` 与 `docs/locus-scene-graph/`，源码 `0` 处 `extern` 关键字，`.deps/delta` 零改动；`M-02` 已标为 `待审` 并推送 `origin main`（证据：`docs/locus-scene-graph/evidence/cycle-3/ci-and-audit.txt`）。
+- **进度量的本步值及来源**：建议由验收者复验后将 `requirements_verified(up)` 由 `5` 推进至 `10`（本次补齐 `REQ-03` 完整版、`REQ-04`、`REQ-05`、`REQ-06`、`REQ-10` 共 5 项，全任务 10/10 达成，退休 `R-04` 与 `R-05`；来源：`docs/locus-scene-graph/evidence/cycle-3/ci-and-audit.txt` 与 `src/scene/{reactive,layout_seam,downstream}_test.mbt`）。
+- **下一步提案及理由**：交由 Cycle 3 独立验收者在最新提交的干净克隆上执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 及全项目终验与对抗审查；若全部通过则退休 `R-04`/`R-05`、将 `M-02` 标为 `已完成` 并将任务状态置为 `已完成`。
+- **复评或换量提案**：无（进度量 `requirements_verified(up)` 准确反映 10 项编号要求推进情况，无设计决定被证伪）。
+- **向主 agent 提过的问题及得到的回答**：无（设计 `D-01`–`D-07` 与验收记录定义清晰完备，未遇到未决歧义）。

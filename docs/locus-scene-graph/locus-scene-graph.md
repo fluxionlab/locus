@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/2
-current-milestone: M-01
-milestones: 0/2
-risks: 2/5
-progress: requirements_verified(up): 0, 3
+cycle: 2/2
+current-milestone: M-02
+milestones: 1/2
+risks: 3/5
+progress: requirements_verified(up): 0, 3, 5
 reentries: 0
-next-step: M-01 / Step 1
+next-step: M-02 / Step 1
 ```
 
 # locus-scene-graph 设计文档
@@ -165,7 +165,7 @@ next-step: M-01 / Step 1
 |---|---|---|---|---|
 | `R-01` | 上游 `src/math`、`src/primitive`、`src/spatial` 及 `.deps/delta` 现有公开接口是否完整覆盖 `src/scene/` 需求，是否存在缺失访问器 | `D-01`、`D-03`、`D-05`、`D-06`、`D-07` | 立项期义务：逐项比对四包 `pkg.generated.mbti` 与 `.deps/delta` 源码。已确认所需符号 100% 就绪，无需修改任何上游包（证据 `evidence/d0/baseline-env-and-delta-audit.txt`）。 | 已退休 |
 | `R-02` | 临时干净克隆目录在当前 79 测基线上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 是否无手工干预三后端全绿 | 验收契约 1–3 | 立项期义务：在 `/tmp/locus-scene-graph-d0-clone-*` 实测冷运行。已三后端 `79/79` 全绿，冷运行 `3343 ms`（证据 `evidence/d0/clean-clone-ci-slice.txt`）。 | 已退休 |
-| `R-03` | `O(|Δ_scene|)` 脏根过滤与自底向上 `subtree_world_aabb` 更新、同帧拆卸再挂回、以及滚动分离（`DIRTY_CHILDREN_TRANSFORM`）在复杂嵌套裁剪/隐藏/奇异矩阵场景下是否存在漏算或双倍脏区 | `D-07` | 排入 `M-01`：编写 1,000 节点单叶重算计数断言、同帧多次移动+改阴影+拆卸再挂回+卸载零幽灵像素测试、滚动分离与奇异矩阵测试，在三后端全量验证；若发现边界缺口则在 `M-01` 当步收口。 | 开放 |
+| `R-03` | `O(|Δ_scene|)` 脏根过滤与自底向上 `subtree_world_aabb` 更新、同帧拆卸再挂回、以及滚动分离（`DIRTY_CHILDREN_TRANSFORM`）在复杂嵌套裁剪/隐藏/奇异矩阵场景下是否存在漏算或双倍脏区 | `D-07` | 排入 `M-01`：已完成 1,000 节点单叶重算计数 `== 1`、滚动分离、奇异矩阵、同帧多改+卸载/跨父离树再挂回、裁剪尺寸原地重绘与嵌套裁剪/兄弟收缩对抗验证并在三后端全绿（证据 `evidence/cycle-2/acceptance-c2.txt`）。 | 已退休 |
 | `R-04` | `bind_*` / `bind_children_list` 在跨不同 `OwnerScope` 挂载、重复覆盖、手动提前 `remove_node`、外层 `OwnerScope::dispose()` 及 `QueueScheduler` 延迟刷清交错下是否存在 `@delta` `active_scopes`/`active_effects` 泄漏或计数偏移 | `D-03`、`D-05` | 排入 `M-02`：编写全组合生命周期压力与交叉测试，每条路径均同时断言 `scene.diagnostics().is_clean() && rt.diagnostics().is_clean()` 与 `ShapedTextId` 退役计数零偏差；若有残留则修正令牌清理状态机并重跑三后端门禁。 | 开放 |
 | `R-05` | `src/scene/` 公开接口是否完整支撑下游并行开发的 `src/input/`（Q-05）与 `src/display_list/`（Q-06）零修改消费 | `D-04`、`D-06`、`D-07` | 排入 `M-02`：对照 `prompt/locus.md` Q-05 与 Q-06 正文编写独立黑盒消费测试 `src/scene/downstream_test.mbt` 并逐项审计 `src/scene/pkg.generated.mbti`；若缺只读访问器则在 `M-02` 补齐。 | 开放 |
 
@@ -200,7 +200,7 @@ next-step: M-01 / Step 1
 ## 6. 圈计划
 
 ### M-01：竖切片——无环保留场景树、双矩阵运动学、`O(|Δ_scene|)` 帧锁存 `flush_frame` 与节点 `OwnerScope` 生命周期
-- **状态**：`待审`
+- **状态**：`已完成`
 - **可观察结果**：`src/scene/` 可独立编译并在三后端通过全部树拓扑、环路拦截、稳定 `z_index`、祖先链、显式/环境 `OwnerScope` 节点生命周期、双矩阵分裂律（滚动容器背景/裁剪不动而子节点与 IME `local_to_world_rect` 精确平移）、零幽灵像素帧锁存、`O(|Δ_scene|)` 1,000 节点单叶重算计数断言及 `SpatialIndex`/`DamageTracker` 帧级增量同步测试。
 - **覆盖的 Task 要求**：`REQ-01`、`REQ-02`、`REQ-03`（节点作用域生命周期与 `RetainedDiagnostics` 骨架）、`REQ-07`、`REQ-08`、`REQ-09`。
 - **前置里程碑**：无。
@@ -213,7 +213,7 @@ next-step: M-01 / Step 1
   - `M-01 / Step 1`：新建 `src/scene/`（`moon.pkg`、`types.mbt`、`scene_graph.mbt`、`kinematics.mbt`）与对应黑盒测试（`scene_graph_test.mbt`、`kinematics_test.mbt`），跑通 `bash scripts/update-mbti.sh && bash scripts/ci.sh` 并自查提交检查点（标 `待审`）。
 
 ### M-02：`@delta` 单值/列表响应式绑定、防 ABA 跨仓布局/`ShapedTextId` 退役接缝与下游 Q-05/Q-06 消费终验
-- **状态**：`开放`
+- **状态**：`待审`
 - **可观察结果**：`src/scene/` 完整具备 7 类单值响应式闭包绑定（`Atom`/`Computed`/内联闭包/`QueueScheduler`）、`bind_children_list` 全部 5 类 `ListPatch` 增量消费（存活兄弟零拆卸）、按 `SceneNodeId` 与 64 位 `user_tag`（ABA 拦截）的单点/批量布局写入、`ShapedTextId` 替换/卸载确定性退役队列、跨作用域双路径双重 `RetainedDiagnostics` 归零断言，以及覆盖 Q-05（`src/input/`）与 Q-06（`src/display_list/`）全部消费契约的 `downstream_test.mbt`，全部通过三后端门禁并同步 `origin main`。
 - **覆盖的 Task 要求**：`REQ-03`（完整）、`REQ-04`、`REQ-05`、`REQ-06`、`REQ-10`。
 - **前置里程碑**：`M-01`。

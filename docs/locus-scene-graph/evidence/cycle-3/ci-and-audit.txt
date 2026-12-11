@@ -1,0 +1,50 @@
+=== Commit ===
+4014d50806e3128f962d3794b8effaa30400d5ee
+=== bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 8 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 10 tasks, now up to date
+Finished. moon: ran 10 tasks, now up to date
+Finished. moon: ran 10 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 102, passed: 102, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 102, passed: 102, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 102, passed: 102, failed: 0.
+==> All CI gates passed.
+=== Scope diff vs baseline 056add6 ===
+ .../evidence/cycle-1/acceptance-c1.txt             |  98 +++
+ .../evidence/cycle-1/ci-and-audit.txt              |  25 +
+ .../evidence/cycle-2/ci-and-audit.txt              |  22 +
+ .../evidence/cycle-2/red-before-fix.txt            |   5 +
+ .../evidence/d0/baseline-env-and-delta-audit.txt   | 117 +++
+ .../evidence/d0/clean-clone-ci-slice.txt           |  39 +
+ .../design-d1/locus-scene-graph-review.md          |  32 +
+ .../snapshots/design-d1/locus-scene-graph.md       | 225 +++++
+ .../locus-scene-graph-acceptance.md                |  92 +++
+ docs/locus-scene-graph/locus-scene-graph-review.md |  48 ++
+ docs/locus-scene-graph/locus-scene-graph-task.md   | 450 ++++++++++
+ docs/locus-scene-graph/locus-scene-graph.md        | 234 ++++++
+ docs/locus-scene-graph/retro.md                    | 152 ++++
+ src/scene/downstream_test.mbt                      | 426 ++++++++++
+ src/scene/kinematics.mbt                           | 898 ++++++++++++++++++++
+ src/scene/kinematics_test.mbt                      | 873 ++++++++++++++++++++
+ src/scene/layout_seam.mbt                          | 253 ++++++
+ src/scene/layout_seam_test.mbt                     | 268 ++++++
+ src/scene/moon.pkg                                 |  13 +
+ src/scene/pkg.generated.mbti                       | 125 +++
+ src/scene/reactive.mbt                             | 913 +++++++++++++++++++++
+ src/scene/reactive_test.mbt                        | 655 +++++++++++++++
+ src/scene/scene_graph.mbt                          | 847 +++++++++++++++++++
+ src/scene/scene_graph_test.mbt                     | 312 +++++++
+ src/scene/types.mbt                                | 208 +++++
+ 25 files changed, 7330 insertions(+)
+=== extern keyword audit in src/scene/ ===
+ZERO extern keywords in src/scene/
+=== .deps/delta status ===
+DELTA_CLEAN_OK
