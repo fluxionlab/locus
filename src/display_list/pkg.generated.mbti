@@ -10,26 +10,43 @@ import {
 }
 
 // Values
+pub const DISPLAY_LIST_HEADER_BYTES : Int32 = 24
+
 pub const DISPLAY_LIST_MAGIC : UInt32 = 0x434F4C46
 
 pub const DISPLAY_LIST_VERSION : Int32 = 1
 
-pub fn encode_single_node_preview(@scene.SceneGraph, @math.SceneNodeId, @spatial.DamageTracker) -> DisplayListFrame
+pub fn build_display_list(@scene.SceneGraph, @math.SceneNodeId, @spatial.DamageTracker, viewport? : @math.Rect) -> DisplayListFrame
 
 // Errors
 
 // Types and methods
 pub struct DisplayListFrame {
-  damage : @math.Rect?
+  damage_rects : Array[@math.Rect]
   ops : Array[RenderOp]
 }
 
 #derive(Eq, @debug.Debug)
+pub struct DisplayListWireHeader {
+  magic : UInt32
+  version : Int32
+  damage_count : Int32
+  command_count : Int32
+  byte_length : Int32
+  flags : Int32
+}
+pub fn DisplayListWireHeader::for_frame(DisplayListFrame, Int32, flags? : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum RenderOp {
-  PushClip(@math.Rect)
+  PushTransform(@math.Transform2D)
+  PopTransform
+  PushClip(@primitive.ClipShape)
   PopClip
-  DrawRect(rect~ : @math.Rect, color~ : @math.Color, corner_radius~ : Double)
-  DrawTextRun(origin~ : @math.Vec2, run~ : @primitive.TextRunPrimitive)
+  PushOpacityLayer(opacity~ : Double, bounds~ : @math.Rect)
+  PopLayer
+  DrawRoundedRect(rrect~ : @math.RoundedRect, fill~ : @primitive.Paint, stroke~ : @primitive.StrokeStyle?)
+  DrawTextRun(rect~ : @math.Rect, baseline~ : Double, shaped_text_id~ : Int32, color~ : @math.Color)
 }
 
 // Type aliases

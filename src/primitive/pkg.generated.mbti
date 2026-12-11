@@ -12,13 +12,34 @@ import {
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-pub struct NodeVisual {
+pub(all) struct BoxShadow {
+  offset_x : Double
+  offset_y : Double
+  blur_radius : Double
+  spread_radius : Double
+  color : @math.Color
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ClipShape {
+  Rect(@math.Rect)
+  Rounded(@math.RoundedRect)
+}
+pub fn ClipShape::contains(Self, @math.Vec2) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NodeVisual {
   kind : VisualKind
   fill : Paint
+  stroke : StrokeStyle?
+  shadows : Array[BoxShadow]
   opacity : Double
+  visible : Bool
+  z_index : Int32
   pointer_events : PointerEvents
 }
-pub fn NodeVisual::default_box(Paint) -> Self
+pub fn NodeVisual::default_box(Paint, radii? : @math.CornerRadii) -> Self
+pub fn NodeVisual::visual_outset(Self) -> @math.Edges
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Paint {
@@ -27,25 +48,36 @@ pub(all) enum Paint {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum PathCommand {
+  MoveTo(@math.Vec2)
+  LineTo(@math.Vec2)
+  QuadTo(ctrl~ : @math.Vec2, to~ : @math.Vec2)
+  CubicTo(ctrl1~ : @math.Vec2, ctrl2~ : @math.Vec2, to~ : @math.Vec2)
+  Close
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum PointerEvents {
   Auto
   None
   BoxNone
+  BoxOnly
 }
 
 #derive(Eq, @debug.Debug)
-pub struct TextRunPrimitive {
-  shaped_text_id : Int32
+pub(all) struct StrokeStyle {
+  width : Double
   color : @math.Color
 }
-pub fn TextRunPrimitive::new(Int32, @math.Color) -> Self
+pub fn StrokeStyle::new(Double, @math.Color) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VisualKind {
   Group
-  ClipRect
-  Box(corner_radius~ : Double)
-  TextRun(TextRunPrimitive)
+  ClipGroup(radii~ : @math.CornerRadii)
+  Box(radii~ : @math.CornerRadii)
+  Path(Array[PathCommand])
+  Text(color~ : @math.Color)
 }
 
 // Type aliases

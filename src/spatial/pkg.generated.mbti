@@ -12,12 +12,12 @@ import {
 
 // Types and methods
 pub struct DamageTracker {
+  merge_slop_area : Double
   // private fields
 }
-pub fn DamageTracker::flush_merged(Self) -> @math.Rect?
-pub fn DamageTracker::new() -> Self
+pub fn DamageTracker::new(merge_slop_area? : Double) -> Self
 pub fn DamageTracker::record_damage(Self, @math.Rect) -> Unit
-pub fn DamageTracker::record_node_damage(Self, @scene.SceneGraph, @math.SceneNodeId) -> Unit
+pub fn DamageTracker::sync_and_flush(Self, @scene.SceneGraph, viewport? : @math.Rect) -> Array[@math.Rect]
 
 // Type aliases
 

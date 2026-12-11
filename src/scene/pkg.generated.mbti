@@ -24,17 +24,29 @@ pub fn RetainedDiagnostics::is_clean(Self) -> Bool
 pub struct SceneGraph {
   // private fields
 }
-pub fn SceneGraph::apply_layout_frame(Self, @math.SceneNodeId, @math.Rect, content_width? : Double, content_height? : Double, shaped_text_id? : Int32) -> Unit
-pub fn SceneGraph::bind_visual_atom(Self, @core.OwnerScope, @math.SceneNodeId, @core.Atom[@primitive.NodeVisual]) -> Unit
+pub fn SceneGraph::ancestors(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
+pub fn SceneGraph::append_child(Self, @math.SceneNodeId, @math.SceneNodeId) -> Unit
+pub fn SceneGraph::apply_layout_frame(Self, @math.SceneNodeId, @math.Rect, content_width? : Double, content_height? : Double, first_baseline? : Double, shaped_text_id? : Int32) -> Unit
+pub fn SceneGraph::apply_layout_scalars(Self, @math.SceneNodeId, Double, Double, Double, Double, content_width? : Double, content_height? : Double, first_baseline? : Double, shaped_text_id? : Int32) -> Unit
+pub fn SceneGraph::bind_visual(Self, @math.SceneNodeId, () -> @primitive.NodeVisual, scope? : @core.OwnerScope, scheduler? : &@core.Scheduler) -> Unit
+pub fn SceneGraph::children(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
+pub fn SceneGraph::children_world_transform(Self, @math.SceneNodeId) -> @math.Transform2D
+pub fn SceneGraph::compute_world_visual_aabb(Self, @math.SceneNodeId) -> @math.Rect
 pub fn SceneGraph::content_size(Self, @math.SceneNodeId) -> @math.Vec2?
 pub fn SceneGraph::create_node(Self, rect? : @math.Rect, visual? : @primitive.NodeVisual, scope? : @core.OwnerScope) -> @math.SceneNodeId
 pub fn SceneGraph::diagnostics(Self) -> RetainedDiagnostics
+pub fn SceneGraph::first_baseline(Self, @math.SceneNodeId) -> Double?
+pub fn SceneGraph::flush_frame_damage(Self, (@math.Rect) -> Unit) -> Unit
 pub fn SceneGraph::is_alive(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::local_rect(Self, @math.SceneNodeId) -> @math.Rect?
-pub fn SceneGraph::local_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
+pub fn SceneGraph::local_to_world_rect(Self, @math.SceneNodeId, @math.Rect) -> @math.Rect
 pub fn SceneGraph::new(@core.Runtime) -> Self
 pub fn SceneGraph::remove_node(Self, @math.SceneNodeId) -> Unit
 pub fn SceneGraph::runtime(Self) -> @core.Runtime
+pub fn SceneGraph::scroll_offset(Self, @math.SceneNodeId) -> @math.Vec2?
+pub fn SceneGraph::self_world_transform(Self, @math.SceneNodeId) -> @math.Transform2D
+pub fn SceneGraph::set_local_transform(Self, @math.SceneNodeId, @math.Transform2D, origin? : @math.Vec2) -> Unit
+pub fn SceneGraph::set_scroll_offset(Self, @math.SceneNodeId, @math.Vec2) -> Unit
 pub fn SceneGraph::shaped_text_id(Self, @math.SceneNodeId) -> Int32?
 pub fn SceneGraph::visual(Self, @math.SceneNodeId) -> @primitive.NodeVisual?
 

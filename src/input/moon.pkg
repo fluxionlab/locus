@@ -2,5 +2,4 @@ import {
   "fluxionlab/locus/math",
   "fluxionlab/locus/primitive",
   "fluxionlab/locus/scene",
-  "fluxionlab/locus/spatial",
 }

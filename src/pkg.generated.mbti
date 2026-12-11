@@ -12,7 +12,11 @@ import {
 }
 
 // Values
-pub fn new_damage_tracker() -> @spatial.DamageTracker
+pub fn build_display_list(@scene.SceneGraph, @math.SceneNodeId, @spatial.DamageTracker, viewport? : @math.Rect) -> @display_list.DisplayListFrame
+
+pub fn hit_test(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2) -> Array[@input.HitTestEntry]
+
+pub fn new_damage_tracker(merge_slop_area? : Double) -> @spatial.DamageTracker
 
 pub fn new_scene(@core.Runtime) -> @scene.SceneGraph
 
@@ -23,19 +27,39 @@ pub fn version() -> String
 // Types and methods
 
 // Type aliases
+pub using @primitive {type BoxShadow}
+
+pub using @primitive {type ClipShape}
+
 pub using @math {type Color}
+
+pub using @math {type CornerRadii}
 
 pub using @spatial {type DamageTracker}
 
 pub using @display_list {type DisplayListFrame}
 
-pub using @input {type HitTestResult}
+pub using @display_list {type DisplayListWireHeader}
+
+pub using @math {type Edges}
+
+pub using @input {type HitTestEntry}
+
+pub using @input {type KeyModifiers}
+
+pub using @input {type MouseButton}
 
 pub using @primitive {type NodeVisual}
 
 pub using @primitive {type Paint}
 
+pub using @primitive {type PathCommand}
+
+pub using @input {type PointerEvent}
+
 pub using @input {type PointerEventKind}
+
+pub using @primitive {type PointerEvents}
 
 pub using @math {type Rect}
 
@@ -43,14 +67,18 @@ pub using @display_list {type RenderOp}
 
 pub using @scene {type RetainedDiagnostics}
 
+pub using @math {type RoundedRect}
+
 pub using @scene {type SceneGraph}
 
 pub using @math {type SceneNodeId}
 
-pub using @primitive {type TextRunPrimitive}
+pub using @primitive {type StrokeStyle}
 
 pub using @math {type Transform2D}
 
 pub using @math {type Vec2}
+
+pub using @primitive {type VisualKind}
 
 // Traits
