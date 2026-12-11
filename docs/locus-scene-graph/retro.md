@@ -91,3 +91,62 @@
 - **本轮用量**：无
 - **活动墙钟**：~6 min
 - **下一步**：交由主 agent 派发 `Cycle 1` 验收者进行干净克隆独立复验。
+
+## Cycle 1 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 1` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-01 / Step 1` 工作者已留下检查点提交（`f575510` + `6caf57e`，已推 `origin/main`）与「工作者提案」并将 `M-01` 标为 `待审`，立即新起独立验收者执行 `Cycle 1` 干净克隆独立复验。
+- **上一轮预期核对**：无（待独立验收者复验核对 Cycle 1 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 1 预期（验收者 `~3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-scene-graph/locus-scene-graph-acceptance.md`、`docs/locus-scene-graph/evidence/cycle-1/ci-and-audit.txt`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 1` 独立验收者返回结论。
+
+## Cycle 1 — 验收者
+
+- **轮次与角色**：`Cycle 1` / 验收者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`不接受`**（`cycle` 推进至 `1/2`，`progress: requirements_verified(up): 0, 3`，`M-01` 由 `待审` 恢复为 `开放`，`R-03` 保持 `开放`，`next-step` 保持 `M-01 / Step 1`）。干净克隆（提交 `6caf57e`）运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 `90/90` 零警告通过（冷运行 `3725 ms`），`.deps/delta` 零改动，范围与零 `extern` 边界合规；但对抗性审查在真实实现上复现 2 项阻塞性实现缺陷（`DEF-01`：跨父挂载已提交节点至离线父节点漏离树清理，导致幽灵像素、`SpatialIndex` 残留与过期缓存；`DEF-02`：祖先裁剪下 `set_rect` 仅改 `rect.size()` 且裁剪后 `rendered_world_aabb` 不变时返回 `[]` 漏报原地脏区），均为局部边界缺口，建议续用同一工作者快速闭合。
+- **上一轮预期核对**（对照 `d1` 独立评审写入的 Cycle 1 预期）：
+  1. `M-01 / Step 1` 交付核心实现与黑盒测试，干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过且 `.deps/delta` 零改动 → **命中**（`native`/`js`/`wasm-gc` 均 `90/90 passed, 0 failed`、零警告、冷运行 `3725 ms`；证据 `docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`）。
+  2. 1,000 节点单叶 `last_flush_recomputed_nodes() == 1`、滚动双矩阵分离、同帧多改+卸载/离树零幽灵像素、`Container` 群组脏区、`old_parent` 收缩、奇异矩阵与双路径 `OwnerScope` 归零均成立，`R-03` 退休、`requirements_verified` 推进至 `5` → **未命中**（既有 11 组测试全部通过，但对抗复现暴露 `DEF-01` 与 `DEF-02` 破坏 `REQ-08`/`REQ-09` 零幽灵像素与空间索引一致性，`R-03` 暂不退休，当前实测 `requirements_verified = 3`；证据 `docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`）。
+  3. 预计投入：工作者 `~6–9 min`、验收者 `~3 min`（1 圈收口 `M-01`） → **未命中**（工作者 `~6 min`、验收者 `~4 min`，但因 `DEF-01`/`DEF-02` 未在 1 圈内收口 `M-01`，按规则主要预期未命中不算投入预计准确；`C = 2` 核对点说明：续修收口 `M-01` 将使总圈数预计升至 `3` 圈，暂不触发复评）。
+- **本轮预期与预计投入**：
+  1. 续用工作者闭合 `DEF-01` 与 `DEF-02` 并补充常驻回归测试，干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `>= 92`）且 `.deps/delta` 零改动、`origin/main` 同步。
+  2. Cycle 2 独立复验确认 `DEF-01`/`DEF-02` 全部边界条件与 `M-01` 全部完成条件成立后，`M-01` 标为 `已完成`、`R-03` 退休、`requirements_verified` 推进至 `5`、`next-step` 推进至 `M-02 / Step 1`。
+  3. 预计投入：续用工作者 `~2–3 min`，Cycle 2 验收者 `~2.5 min`。
+- **做法偏离**：无（已核对工作者在 `M-01` `src/scene/moon.pkg` 暂不导入未消费的 `patch`/`list` 包，满足 `REQ-01`/`D-01` 单向边界与 `--deny-warn` 目的，予以认可）。
+- **证据位置**：`docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`、`docs/locus-scene-graph/locus-scene-graph-acceptance.md`、`docs/locus-scene-graph/locus-scene-graph.md`。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：交由主 agent 按 `不接受` 结论续用同一 `M-01 / Step 1` 工作者，转述验收记录「下一步要达成的结果」与「未闭合缺陷」（`DEF-01`、`DEF-02`）。
+
+## Cycle 2 续用派发（M-01 / Step 1 工作者，第 1 次续用）— 主 agent
+
+- **轮次与角色**：`Cycle 2` 续用派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（续用工作者：Gemini 4 Neon / High，会话 `6205af16-5005-4d01-a5b9-b95d648916c2`）
+- **结论**：按 Cycle 1 独立验收结论（`不接受`，复现阻塞缺陷 `DEF-01`、`DEF-02`，`M-01` 恢复为 `开放`），依「派发一步」第 5 条续用同一 `M-01 / Step 1` 工作者（第 1 次续用），转述验收记录「未闭合缺陷」与「下一步要达成的结果」。
+- **上一轮预期核对**：Cycle 1 独立验收已于上一条记录中完成核对（门禁命中、推进未命中因 `DEF-01`/`DEF-02`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 2 预期（续用工作者 `~2–3 min`，验收者 `~2.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-scene-graph/locus-scene-graph-acceptance.md`、`docs/locus-scene-graph/evidence/cycle-1/acceptance-c1.txt`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待续用后的 `M-01 / Step 1` 工作者闭合 `DEF-01`/`DEF-02` 并交付新检查点提交与「工作者提案」。
+
+## Cycle 2 — M-01 / Step 1 工作者（第 1 次续用）
+
+- **轮次与角色**：`Cycle 2` (`M-01 / Step 1`，第 1 次续用) / 工作者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：按先红后绿流程闭合阻塞缺陷 `DEF-01`（跨父迁移至离线父节点入队 `pending_detached` + `flush_frame` 离线节点兜底清理）与 `DEF-02`（`set_rect` 尺寸变更补充 `DIRTY_VISUAL` 标记以覆盖祖先裁剪下原地尺寸变化），新增 2 组常驻回归测试，代码检查点 `161dda8622e53566dbf535af05c11c6a91cfa65b`；`bash scripts/update-mbti.sh && bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `92/92 passed, 0 failed`、零警告、`.mbti` 零漂移，源码 `0` 处 `extern`，`.deps/delta` 零改动；已重新将 `M-01` 标为 `待审` 并覆盖更新「工作者提案」，交付 Cycle 2 独立验收。
+- **上一轮预期核对**：不适用（由 Cycle 2 验收者逐条核对 Cycle 1 验收写下的预期）。
+- **本轮预期与预计投入**：
+  1. Cycle 2 验收者在干净克隆复验 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 `92/92` 全绿并确认 `DEF-01`/`DEF-02` 全边界闭合后，将 `M-01` 标为 `已完成`、`R-03` 标为 `已退休`、`requirements_verified(up)` 推进至 `5`、`next-step` 推进至 `M-02 / Step 1`（预计验收墙钟 `~2.5 min`）。
+- **做法偏离**：沿用 Cycle 1 已获认可的 `src/scene/moon.pkg` 最小依赖集合（仅导入本里程碑实际消费的子包）。
+- **证据位置**：`docs/locus-scene-graph/evidence/cycle-2/red-before-fix.txt`、`docs/locus-scene-graph/evidence/cycle-2/ci-and-audit.txt`、`docs/locus-scene-graph/locus-scene-graph-acceptance.md`（末尾「工作者提案」）、提交 `161dda8622e53566dbf535af05c11c6a91cfa65b`。
+- **本轮用量**：无
+- **活动墙钟**：~2.5 min
+- **下一步**：交由主 agent 派发 `Cycle 2` 独立验收者复验 `M-01`。

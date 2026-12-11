@@ -1,0 +1,98 @@
+=== Cycle 1 Independent Acceptance Verification ===
+Verified commit: 6caf57eb72c643e63275e6964cdba7e2ebba936f
+Origin/main: 6caf57eb72c643e63275e6964cdba7e2ebba936f
+Delta git status: 0 dirty files
+src/scene extern matches: 0
+
+=== 1. Clean Clone CI (before adversarial tests) ===
+Result: EXIT 0, WALL 3725 ms, native 90/90, js 90/90, wasm-gc 90/90, 0 warnings, .mbti zero drift
+
+=== 2. Adversarial Repro Output (native) ===
+[fluxionlab/locus] test scene/adversarial_repro_test.mbt:2 ("repro defect 1: reparenting a committed node under a detached parent leaks ghost pixels, spatial entry, and stale effective visibility") failed: src/scene/adversarial_repro_test.mbt:31:3-31:32@fluxionlab/locus FAILED: `false` is not true
+[fluxionlab/locus] test scene/adversarial_repro_test.mbt:40 ("repro defect 2: resizing rect.size() while clipped to identical rendered_world_aabb emits zero damage") failed: src/scene/adversarial_repro_test.mbt:80:3-80:58@fluxionlab/locus FAILED: `[] != [{ x: 0, y: 0, width: 50, height: 50 }]`
+diff:
+-[] +[{ x: 0, y: 0, width: 50, height: 50 }]
+Total tests: 13, passed: 11, failed: 2.
+
+=== 3. Adversarial Repro Test Source ===
+///|
+test "repro defect 1: reparenting a committed node under a detached parent leaks ghost pixels, spatial entry, and stale effective visibility" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+
+  let p1 = scene.create_node(rect=@math.Rect::new(0.0, 0.0, 200.0, 200.0))
+  let child = scene.create_node(
+    visual=@primitive.NodeVisual::from_box(
+      @primitive.BoxVisual::solid(@math.Color::from_rgb8(255, 0, 0)),
+    ),
+    rect=@math.Rect::new(10.0, 10.0, 50.0, 50.0),
+  )
+  let detached_p2 = scene.create_node(rect=@math.Rect::new(0.0, 0.0, 200.0, 200.0))
+
+  assert_true(scene.append_child(root, p1))
+  assert_true(scene.append_child(p1, child))
+  ignore(scene.flush_frame())
+
+  assert_eq(
+    scene.rendered_world_aabb(child),
+    Some(@math.Rect::new(10.0, 10.0, 50.0, 50.0)),
+  )
+  assert_eq(scene.spatial_index_count(), 1)
+
+  // Reparent committed child directly into a detached parent (not connected to root).
+  assert_true(scene.reparent(child, detached_p2))
+  let dmg = scene.flush_frame()
+
+  // Must emit removal tombstone for old rendered pixels (10, 10, 50, 50)!
+  assert_true(dmg.length() > 0)
+  // Must remove child from SpatialIndex!
+  assert_eq(scene.spatial_index_count(), 0)
+  // Must clear latched rendered_world_aabb and report not effectively visible!
+  assert_eq(scene.rendered_world_aabb(child), Some(@math.Rect::empty()))
+  assert_false(scene.is_effectively_visible(child))
+}
+
+///|
+test "repro defect 2: resizing rect.size() while clipped to identical rendered_world_aabb emits zero damage" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+
+  let clipper = scene.create_node(
+    visual=@primitive.NodeVisual::container(
+      clip=@primitive.ClipShape::rect(@math.Rect::new(0.0, 0.0, 50.0, 50.0)),
+    ),
+    rect=@math.Rect::new(0.0, 0.0, 50.0, 50.0),
+  )
+  // Box with a 4px inside border whose right edge moves into the clip region when resized from 100 -> 50.
+  let bordered_box = @primitive.NodeVisual::from_box(
+    @primitive.BoxVisual::solid(
+      @math.Color::from_rgb8(240, 240, 240),
+      stroke=Some(
+        @primitive.StrokeStyle::solid(
+          4.0,
+          @math.Color::from_rgb8(0, 0, 0),
+          alignment=@primitive.StrokeAlignment::Inside,
+        ),
+      ),
+    ),
+  )
+  let child = scene.create_node(
+    visual=bordered_box,
+    rect=@math.Rect::new(0.0, 0.0, 100.0, 50.0),
+  )
+  assert_true(scene.append_child(root, clipper))
+  assert_true(scene.append_child(clipper, child))
+  ignore(scene.flush_frame())
+
+  assert_eq(
+    scene.rendered_world_aabb(child),
+    Some(@math.Rect::new(0.0, 0.0, 50.0, 50.0)),
+  )
+
+  // Shrink width from 100 -> 50 keeping (x, y) = (0, 0): right 4px border now appears inside (0,0,50,50)!
+  assert_true(scene.set_rect(child, @math.Rect::new(0.0, 0.0, 50.0, 50.0)))
+  let dmg = scene.flush_frame()
+  assert_eq(dmg, [@math.Rect::new(0.0, 0.0, 50.0, 50.0)])
+}

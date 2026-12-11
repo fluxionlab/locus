@@ -1,11 +1,11 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 0/2
+cycle: 1/2
 current-milestone: M-01
 milestones: 0/2
 risks: 2/5
-progress: requirements_verified(up): 0
+progress: requirements_verified(up): 0, 3
 reentries: 0
 next-step: M-01 / Step 1
 ```

@@ -1,0 +1,5 @@
+[fluxionlab/locus] test scene/kinematics_test.mbt:669 ("DEF-01 regression: cross-parent move into detached parent via reparent/append/insert clears ghost pixels, spatial index, and stale cache, and recovers on re-attach") failed: src/scene/kinematics_test.mbt:715:3-715:44@fluxionlab/locus FAILED: `false` is not true
+[fluxionlab/locus] test scene/kinematics_test.mbt:800 ("DEF-02 regression: set_rect size change under ancestor clip emits in-place damage without spurious empty-node damage") failed: src/scene/kinematics_test.mbt:852:3-852:65@fluxionlab/locus FAILED: `[] != [{ x: 0, y: 0, width: 50, height: 50 }]`
+diff:
+-[] +[{ x: 0, y: 0, width: 50, height: 50 }]
+Total tests: 13, passed: 11, failed: 2.
