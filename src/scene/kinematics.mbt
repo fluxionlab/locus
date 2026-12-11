@@ -643,8 +643,14 @@ pub fn SceneGraph::flush_frame(
         slot.in_dirty_queue = false
         let d = self.depth_if_in_root_tree(id)
         if d < 0 {
-          slot.dirty_flags = DIRTY_NONE
-          slot.pending_expand_aabb = @math.Rect::empty()
+          if slot.synced ||
+            !slot.rendered_world_aabb.is_empty() ||
+            !slot.subtree_world_aabb.is_empty() {
+            self.clear_detached_subtree(id)
+          } else {
+            slot.dirty_flags = DIRTY_NONE
+            slot.pending_expand_aabb = @math.Rect::empty()
+          }
         } else {
           let flags = slot.dirty_flags
           if (flags & (DIRTY_COMPOSITE | DIRTY_ORDER)) != 0 ||

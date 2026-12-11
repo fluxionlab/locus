@@ -664,3 +664,210 @@ test "adversarial: 3-level nested clips, PathVisual negative coords, full-viewpo
   assert_true(scene.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "DEF-01 regression: cross-parent move into detached parent via reparent/append/insert clears ghost pixels, spatial index, and stale cache, and recovers on re-attach" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+
+  // Rooted subtree: root -> p1 (clip 0..200) -> mid (box 10,10,40,40) -> leaf (box 50,0,30,30).
+  let p1 = scene.create_node(
+    visual=@primitive.NodeVisual::container(
+      clip=@primitive.ClipShape::rect(@math.Rect::new(0.0, 0.0, 200.0, 200.0)),
+    ),
+    rect=@math.Rect::new(0.0, 0.0, 200.0, 200.0),
+  )
+  let mid = scene.create_node(
+    visual=red_box(),
+    rect=@math.Rect::new(10.0, 10.0, 40.0, 40.0),
+  )
+  let leaf = scene.create_node(
+    visual=blue_box(),
+    rect=@math.Rect::new(50.0, 0.0, 30.0, 30.0),
+  )
+  let detached_p2 = scene.create_node(
+    visual=@primitive.NodeVisual::container(
+      clip=@primitive.ClipShape::rect(@math.Rect::new(0.0, 0.0, 300.0, 300.0)),
+    ),
+    rect=@math.Rect::new(400.0, 100.0, 300.0, 300.0),
+  )
+
+  assert_true(scene.append_child(root, p1))
+  assert_true(scene.append_child(p1, mid))
+  assert_true(scene.append_child(mid, leaf))
+  ignore(scene.flush_frame())
+
+  let mid_old = @math.Rect::new(10.0, 10.0, 40.0, 40.0)
+  let leaf_old = @math.Rect::new(60.0, 10.0, 30.0, 30.0)
+  assert_eq(scene.rendered_world_aabb(mid), Some(mid_old))
+  assert_eq(scene.rendered_world_aabb(leaf), Some(leaf_old))
+  assert_eq(scene.spatial_index_count(), 2)
+
+  // 1. Reparent multi-level committed subtree directly into detached_p2.
+  assert_true(scene.reparent(mid, detached_p2))
+  // Mid-frame live queries already reflect detached_p2 while latched bounds stay intact.
+  assert_false(scene.is_effectively_visible(mid))
+  assert_false(scene.is_effectively_visible(leaf))
+  assert_eq(scene.rendered_world_aabb(mid), Some(mid_old))
+
+  let dmg1 = scene.flush_frame()
+  assert_true(damage_covers(dmg1, mid_old))
+  assert_true(damage_covers(dmg1, leaf_old))
+  assert_eq(scene.spatial_index_count(), 0)
+  assert_eq(scene.query_point(mid_old.center()), [])
+  assert_eq(scene.query_point(leaf_old.center()), [])
+  assert_eq(scene.rendered_world_aabb(mid), Some(@math.Rect::empty()))
+  assert_eq(scene.rendered_world_aabb(leaf), Some(@math.Rect::empty()))
+  assert_eq(scene.subtree_world_aabb(mid), Some(@math.Rect::empty()))
+  assert_eq(scene.subtree_world_aabb(leaf), Some(@math.Rect::empty()))
+  assert_eq(scene.subtree_world_aabb(p1), Some(@math.Rect::empty()))
+  assert_eq(scene.subtree_world_aabb(root), Some(@math.Rect::empty()))
+  assert_false(scene.is_effectively_visible(mid))
+  assert_false(scene.is_effectively_visible(leaf))
+  // Post-flush read-only transforms and clips reflect detached_p2, NOT stale p1 cache!
+  assert_eq(
+    scene.world_self_transform(mid),
+    Some(@math.Transform2D::translate(410.0, 110.0)),
+  )
+  assert_eq(
+    scene.world_self_transform(leaf),
+    Some(@math.Transform2D::translate(460.0, 110.0)),
+  )
+  assert_eq(
+    scene.ancestor_clip_world_aabb(mid),
+    Some(@math.Rect::new(400.0, 100.0, 300.0, 300.0)),
+  )
+  // Static frame after detach stays clean.
+  assert_false(scene.is_dirty())
+  assert_eq(scene.flush_frame(), [])
+  assert_eq(scene.last_flush_recomputed_nodes(), 0)
+
+  // 2. Cross-frame re-attach of detached_p2 to root fully recovers subtree.
+  assert_true(scene.append_child(root, detached_p2))
+  let dmg2 = scene.flush_frame()
+  let mid_new = @math.Rect::new(410.0, 110.0, 40.0, 40.0)
+  let leaf_new = @math.Rect::new(460.0, 110.0, 30.0, 30.0)
+  assert_true(damage_covers(dmg2, mid_new))
+  assert_true(damage_covers(dmg2, leaf_new))
+  assert_eq(scene.rendered_world_aabb(mid), Some(mid_new))
+  assert_eq(scene.rendered_world_aabb(leaf), Some(leaf_new))
+  assert_eq(scene.spatial_index_count(), 2)
+  assert_true(scene.is_effectively_visible(mid))
+  assert_true(scene.is_effectively_visible(leaf))
+  assert_eq(
+    scene.subtree_world_aabb(root),
+    Some(@math.Rect::new(410.0, 110.0, 80.0, 40.0)),
+  )
+
+  // 3. Same-frame move into detached_p3 via append_child + attach detached_p3 to root
+  // transitions directly old -> new with zero ghost pixels and shrinks detached_p2.
+  let detached_p3 = scene.create_node(
+    rect=@math.Rect::new(800.0, 200.0, 200.0, 200.0),
+  )
+  assert_true(scene.append_child(detached_p3, mid))
+  assert_true(scene.append_child(root, detached_p3))
+  let dmg3 = scene.flush_frame()
+  let mid_p3 = @math.Rect::new(810.0, 210.0, 40.0, 40.0)
+  let leaf_p3 = @math.Rect::new(860.0, 210.0, 30.0, 30.0)
+  assert_true(damage_covers(dmg3, mid_new))
+  assert_true(damage_covers(dmg3, leaf_new))
+  assert_true(damage_covers(dmg3, mid_p3))
+  assert_true(damage_covers(dmg3, leaf_p3))
+  assert_eq(scene.subtree_world_aabb(detached_p2), Some(@math.Rect::empty()))
+  assert_eq(
+    scene.subtree_world_aabb(detached_p3),
+    Some(@math.Rect::new(810.0, 210.0, 80.0, 40.0)),
+  )
+  assert_eq(scene.spatial_index_count(), 2)
+
+  // 4. Single-node insert_child into a detached parent also cleans up completely.
+  let detached_p4 = scene.create_node(rect=@math.Rect::new(0.0, 0.0, 100.0, 100.0))
+  assert_true(scene.insert_child(detached_p4, 0, leaf))
+  let dmg4 = scene.flush_frame()
+  assert_true(damage_covers(dmg4, leaf_p3))
+  assert_eq(scene.spatial_index_count(), 1)
+  assert_eq(scene.rendered_world_aabb(leaf), Some(@math.Rect::empty()))
+  assert_false(scene.is_effectively_visible(leaf))
+  assert_eq(scene.subtree_world_aabb(mid), Some(mid_p3))
+
+  scene.dispose()
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-02 regression: set_rect size change under ancestor clip emits in-place damage without spurious empty-node damage" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+
+  let clipper = scene.create_node(
+    visual=@primitive.NodeVisual::container(
+      clip=@primitive.ClipShape::rect(@math.Rect::new(0.0, 0.0, 50.0, 50.0)),
+    ),
+    rect=@math.Rect::new(0.0, 0.0, 50.0, 50.0),
+  )
+  let bordered_box = @primitive.NodeVisual::from_box(
+    @primitive.BoxVisual::solid(
+      @math.Color::from_rgb8(240, 240, 240),
+      stroke=Some(
+        @primitive.StrokeStyle::solid(
+          4.0,
+          @math.Color::from_rgb8(0, 0, 0),
+          alignment=@primitive.StrokeAlignment::Inside,
+        ),
+      ),
+    ),
+  )
+  let child = scene.create_node(
+    visual=bordered_box,
+    rect=@math.Rect::new(0.0, 0.0, 100.0, 50.0),
+  )
+  // Empty container & hidden box to confirm resizing them produces ZERO spurious damage.
+  let empty_container = scene.create_node(
+    rect=@math.Rect::new(0.0, 0.0, 100.0, 50.0),
+  )
+  let hidden_box = scene.create_node(
+    visual=bordered_box,
+    rect=@math.Rect::new(0.0, 0.0, 100.0, 50.0),
+    visible=false,
+  )
+
+  assert_true(scene.append_child(root, clipper))
+  assert_true(scene.append_child(clipper, child))
+  assert_true(scene.append_child(clipper, empty_container))
+  assert_true(scene.append_child(clipper, hidden_box))
+  ignore(scene.flush_frame())
+
+  assert_eq(
+    scene.rendered_world_aabb(child),
+    Some(@math.Rect::new(0.0, 0.0, 50.0, 50.0)),
+  )
+
+  // Shrink width 100 -> 50 keeping (x, y) = (0, 0): clipped rendered_world_aabb stays (0,0,50,50)
+  // but right inside border moves into view -> MUST emit (0, 0, 50, 50)!
+  assert_true(scene.set_rect(child, @math.Rect::new(0.0, 0.0, 50.0, 50.0)))
+  let dmg_resize = scene.flush_frame()
+  assert_eq(dmg_resize, [@math.Rect::new(0.0, 0.0, 50.0, 50.0)])
+
+  // Same rect short-circuits with zero dirty state and empty damage.
+  assert_true(scene.set_rect(child, @math.Rect::new(0.0, 0.0, 50.0, 50.0)))
+  assert_false(scene.is_dirty())
+  assert_eq(scene.flush_frame(), [])
+
+  // Resizing empty Container or hidden node emits ZERO spurious damage.
+  assert_true(
+    scene.set_rect(empty_container, @math.Rect::new(0.0, 0.0, 60.0, 40.0)),
+  )
+  assert_true(scene.set_rect(hidden_box, @math.Rect::new(0.0, 0.0, 60.0, 40.0)))
+  assert_eq(scene.flush_frame(), [])
+
+  // Static frame returns empty damage.
+  assert_eq(scene.flush_frame(), [])
+  assert_eq(scene.last_flush_recomputed_nodes(), 0)
+
+  scene.dispose()
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

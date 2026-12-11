@@ -336,6 +336,12 @@ pub fn SceneGraph::insert_child(
   let target = if index < 0 { 0 } else if index > len { len } else { index }
   pslot.children.insert(target, child)
   cslot.parent = parent
+  if old_parent.is_valid() && !self.is_in_root_tree(parent) {
+    if !cslot.in_pending_detached {
+      cslot.in_pending_detached = true
+      self.pending_detached.push(child)
+    }
+  }
   self.mark_dirty(
     child,
     DIRTY_TRANSFORM | DIRTY_CLIP | DIRTY_VISIBLE | DIRTY_ORDER,
@@ -594,8 +600,14 @@ pub fn SceneGraph::set_rect(
   if slot.rect == rect {
     return true
   }
+  let size_changed = slot.rect.size() != rect.size()
   slot.rect = rect
-  self.mark_dirty(id, DIRTY_TRANSFORM)
+  let flags = if size_changed {
+    DIRTY_TRANSFORM | DIRTY_VISUAL
+  } else {
+    DIRTY_TRANSFORM
+  }
+  self.mark_dirty(id, flags)
   true
 }
 
