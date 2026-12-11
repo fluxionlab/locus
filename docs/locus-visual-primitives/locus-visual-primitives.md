@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/2
-current-milestone: M-01
-milestones: 0/2
-risks: 2/4
-progress: requirements_verified(up): 0, 5
+cycle: 2/2
+current-milestone: M-02
+milestones: 1/2
+risks: 3/4
+progress: requirements_verified(up): 0, 5, 6
 reentries: 0
-next-step: M-01 / Step 1（续）：修复 src/primitive/path.mbt 中 C1-D01（contains_stroke 近退化/大坐标转角共线误报）并补全三后端对抗回归测试，通过 ci.sh 并推送新检查点至 origin locus-visual-primitives，重新标 M-01 为待审
+next-step: M-02 / Step 1：实现 src/primitive/visual.mbt 与黑盒测试 visual_test.mbt、downstream_test.mbt，更新 pkg.generated.mbti，合并 origin/main 并通过 bash scripts/ci.sh，推送并经 PR + CI 合入 main，标 M-02 为待审
 ```
 
 # locus-visual-primitives 设计文档
@@ -183,7 +183,7 @@ next-step: M-01 / Step 1（续）：修复 src/primitive/path.mbt 中 C1-D01（c
 |---|---|---|---|---|
 | **R-01** | 工具链、基线门禁及临时目录干净克隆 `.deps/delta` 透传可用性 | 全部里程碑与验收 | 立项期实测 worktree 与临时干净克隆运行 `bash scripts/ci.sh`（证据：`evidence/d0/baseline-ci.txt`、`evidence/d0/clean-clone-ci.txt`）。已确认 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 透传通过（`1858 ms`）。 | **已退休（d0）** |
 | **R-02** | MoonBit 1.0 对单字段 `Int32` `#valtype` 及含 `Array[...]` 的 `#derive(Eq, Hash, Debug)` 三后端支持 | `D-02`、`D-03`、`D-05`、`D-08` | 立项期在独立临时模块实测 `native` / `js` / `wasm-gc` 三后端编译与单测（证据：`evidence/d0/moonbit-probes.txt`）。三后端均通过。 | **已退休（d0）** |
-| **R-03** | 极端大坐标（`1e7 px`）De Casteljau 细分终止性与精度、退化控制点三次贝塞尔极值、水平边/顶点精确射线绕数，以及 `Miter` 超限退化与 1D 描边线段包围盒在三后端的浮点一致性 | `D-05`、`D-06`、`D-07` | 在 `M-01` 编写专门边界与对抗单测覆盖上述全部极端场景并在三后端实测通过；若某场景发现浮点边界抖动，于 `M-01` 收紧尺度自适应容差/解析分支并登记复测证据。 | **开放（M-01 退休）** |
+| **R-03** | 极端大坐标（`1e7 px`）De Casteljau 细分终止性与精度、退化控制点三次贝塞尔极值、水平边/顶点精确射线绕数，以及 `Miter` 超限退化与 1D 描边线段包围盒在三后端的浮点一致性 | `D-05`、`D-06`、`D-07` | 在 `M-01` 编写专门边界与对抗单测覆盖上述全部极端场景并在三后端实测通过；Cycle 1 暴露的近退化/大坐标转角误报（`C1-D01`）已于 Cycle 2 根除并通过干净克隆三后端全量及独立对抗核验（证据：`evidence/cycle-2/verifier-c2.txt`）。 | **已退休（Cycle 2）** |
 | **R-04** | 下游 Q-04/Q-05/Q-06 零修改消费完备性、`TextRun` 无 `ShapedTextId`/`first_baseline` 静态保证，以及并行 Q-03 推进期间合入 `origin/main` 与 GitHub Actions CI 通过 | `D-01`、`D-08`、`D-09` | 在 `M-02` 编写覆盖 Q-04/Q-05/Q-06 消费模式的黑盒集成测试 `downstream_test.mbt`、核查 `pkg.generated.mbti`、执行 `git merge origin/main` + PR + `gh pr checks --watch` + `gh pr merge --merge`，并由验收者在 `origin/main` 干净克隆复验；若 `origin/main` 合并出现共享文档冲突，按规则取并集解决后重跑 `bash scripts/ci.sh`。 | **开放（M-02 退休）** |
 
 ## 5. 验收契约
@@ -216,7 +216,7 @@ next-step: M-01 / Step 1（续）：修复 src/primitive/path.mbt 中 C1-D01（c
 
 ## 6. 圈计划
 
-### M-01（竖切）：外部句柄、材质画刷代数与矢量路径几何引擎（状态：`待审`）
+### M-01（竖切）：外部句柄、材质画刷代数与矢量路径几何引擎（状态：`已完成`）
 - **可观察结果**：在 `src/primitive/` 建成独立子包（`moon.pkg`、`handle.mbt`、`paint.mbt`、`path.mbt`、`handle_test.mbt`、`paint_test.mbt`、`path_test.mbt`、`pkg.generated.mbti`），完整实现 `REQ-01`–`REQ-06`，三后端 `bash scripts/ci.sh` 零警告全绿并推送检查点至 `origin locus-visual-primitives`。
 - **覆盖 Task 要求**：`REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`、`REQ-05`、`REQ-06`（核心目标 1 & 2）。
 - **前置里程碑**：无（首个竖切里程碑，消除最高几何算法风险）。

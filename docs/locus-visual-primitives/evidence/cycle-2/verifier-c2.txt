@@ -1,0 +1,33 @@
+=== Cycle 2 Independent Verifier Report ===
+Target commit (clean clone): 7c93b40e5238ab390777dad010e2fac1caf8ed6d (origin/locus-visual-primitives synced)
+Code fix commit: 2634a8f5f26a7a7bf1bb3ee12487f1f5c9ca2655
+
+1. Clean-clone CI gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh):
+   - Exit code: 0 (elapsed: 1982 ms)
+   - moon fmt --check ./src: passed
+   - .mbti zero drift: passed
+   - moon check --deny-warn (native / js / wasm-gc): 3/3 passed, 0 warnings
+   - moon test (native): Total tests: 48, passed: 48, failed: 0
+   - moon test (js): Total tests: 48, passed: 48, failed: 0
+   - moon test (wasm-gc): Total tests: 48, passed: 48, failed: 0
+   - .deps/delta git status: clean (0 changes)
+
+2. Boundary & static checks:
+   - git diff 64fb8016dd29805a6f498f6b0311e0b2dc5ebb68..HEAD --name-only: strictly limited to src/primitive/ and docs/locus-visual-primitives/
+   - src/primitive/moon.pkg: imports only fluxionlab/locus/math (+ test-only core stdlib)
+   - grep -rn 'extern ' src/primitive/: NONE (0 matches)
+   - origin/locus-visual-primitives HEAD == local HEAD (7c93b40e5238ab390777dad010e2fac1caf8ed6d)
+
+3. C1-D01 closure & independent adversarial verification (run in isolated clean clone, removed after run):
+   - Reviewed rewritten VectorPath::hit_join in src/primitive/path.mbt:
+     * Removed absolute-coordinate point_in_triangle_xy (0 remaining call sites).
+     * Computes vertex-local Q = (px - vx, py - vy), enforces radial upper bound max_r = if use_miter { r * miter_limit } else { r }, rejects |det| <= 1e-12, and solves Q = a*n_in + b*n_out for exact convex kite (a >= 0, b >= 0, Q·n_in <= r, Q·n_out <= r) or bevel triangle (a >= 0, b >= 0, a + b <= r).
+   - Verified additional adversarial test suite across native / js / wasm-gc (20/20 passed on all 3 targets):
+     * Arbitrarily rotated (37 deg, 127 deg, -53 deg) CW & CCW 90-degree corners at origin and 1e7 px (Bevel/Round/Miter/miter_limit=1.0 + kite side edges + stroke_bounds containment)
+     * Rotated CW & CCW sharp 30-degree interior angles at exact miter threshold (1/sin(15 deg) = 3.8637 -> pass at 3.87, degrade at 3.86)
+     * Extreme miter_limit=1e8 with tiny foldback (turn ~ 1e-5, 1 + dot ~ 5e-11 > 1e-12) checking valid spike interior vs exterior & far-side rejection & stroke_bounds containment
+     * Mixed closed + distant open subpath under Inside & Outside alignments
+
+4. Conclusion:
+   - C1-D01 closed; REQ-01..REQ-06 verified (progress = 6); R-03 retired; M-01 marked 已完成.
+   - Verdict: 接受 -> advance to M-02 / Step 1.

@@ -132,3 +132,44 @@
 - **本轮用量**：无
 - **活动墙钟**：~3 min
 - **下一步**：交由主 agent 派发 Cycle 2「验收者」复验 `M-01 / Step 1（续）`。
+
+## Cycle 2 中 · 主 agent（核对 M-01 / Step 1（续）工作者产出并派发 Cycle 2 验收者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 / Step 1（续）` 工作者留有新检查点提交（`2634a8f`、`7c93b40`，已推送 `origin/locus-visual-primitives`，工作树干净）与验收记录「工作者提案」段；现新起「验收者」（`Cycle 2`）在最后一次提交的干净克隆上独立复验 `C1-D01` 修复与 `M-01` 全部完成条件。
+- **对上一轮预期的核对**：待验收者独立判定。
+- **本轮预期与预计投入**：预期验收者在最后一次提交的干净克隆上独立复验 `C1-D01` 闭合、`M-01` 全部验收命令与契约 1–2 并给出明确结论（预计 `2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`、`docs/locus-visual-primitives/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:24）
+- **下一步**：新起「验收者」（圈编号：`Cycle 2`，模型：`Gemini 4 Neon / High`）。
+
+
+## Cycle 2 · 验收者（M-01 / Step 1 续 · 独立验收）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`接受`**。在最后提交 `7c93b40`（`origin/locus-visual-primitives` 已同步）的独立干净克隆上复验，`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（耗时 `1982 ms`）在 `native` / `js` / `wasm-gc` 三后端全部 `48/48 passed, 0 failed`、零警告、`.mbti` 零漂移、改动严格限于 `src/primitive/` 与 `docs/locus-visual-primitives/`、源码零 `extern`、`.deps/delta` 零改动；对抗审查新 `hit_join`（移除 `point_in_triangle_xy`，改为顶点局部相对坐标径向守卫 + 外法向基底解析判定）并在隔离干净克隆运行额外独立对抗单测（旋转 37°/127°/-53° CW/CCW 转角、原点与 `1e7 px` 平移、30° 尖角精确 `miter_limit` 临界值、`miter_limit=1.0`/`1e8` 极值、混合闭开子路径 `Inside`/`Outside` 对齐，三后端 `20/20` 全绿）均通过。`C1-D01` 已彻底闭合，进度量实测推进至 `6`（`REQ-01`–`REQ-06` 全通过），风险 `R-03` 退休（`risks: 3/4`），`M-01` 标为 `已完成`（`milestones: 1/2`），`current-milestone` 切换至 `M-02`，`cycle` 推进至 `2/2`，`next-step` 设为 `M-02 / Step 1`。
+- **对上一轮预期的核对**：
+  1. 推进预期（修复 `C1-D01`，在 `src/primitive/path_test.mbt` 纳入 `ADV-1b`/`ADV-2`/`ADV-7` 及 `1e7 px` 正常转角全部正负向回归单测，推送新检查点至 `origin locus-visual-primitives`，落盘 `evidence/cycle-2/` 并将 `M-01` 重标 `待审`）→ **命中**（证据 `docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt`、`src/primitive/path_test.mbt`）。
+  2. 门禁预期（最后提交干净克隆 `ci.sh` 三后端全绿零警告、`.mbti` 零漂移、改动严格限于归属目录、源码零 `extern`、已推送远端且 `.deps/delta` 零改动）→ **命中**（干净克隆 `7c93b40` 上 `ci.sh` `1982 ms` 三后端 `48/48` 全绿，证据 `docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt`）。
+  3. 预计投入（工作者 `2–3 min`，验收者 `2–3 min`）→ **命中**（工作者实测 `~3 min`，验收者实测 `~2–3 min`，且全部主要预期命中）。
+  4. 偏离核对：本轮无偏离。
+- **本轮预期与预计投入**：
+  1. 推进预期：`M-02 / Step 1` 完成 `src/primitive/visual.mbt`、`visual_test.mbt`、`downstream_test.mbt` 与 `pkg.generated.mbti`，覆盖 `REQ-07`–`REQ-09` 与 `R-04`，合并最新 `origin/main` 后经 PR + CI 全绿合入 `origin/main`，落盘 `evidence/cycle-3/` 并将 `M-02` 标为 `待审`。
+  2. 门禁预期：`origin/main` 干净克隆执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 100% 全绿零警告、`.mbti` 零漂移、`TextRunVisual` 零 `ShapedTextId`/`first_baseline`、PR 改动严格限于 `src/primitive/` 与 `docs/locus-visual-primitives/`、源码零 `extern` 且 `.deps/delta` 零改动。
+  3. 预计投入：工作者 `5–8 min`，验收者 `2.5–3.5 min`。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt`、`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`、`docs/locus-visual-primitives/locus-visual-primitives.md`。
+- **本轮用量**：无
+- **活动墙钟**：~2.5 min
+- **下一步**：由主 agent 新起「工作者」执行 `M-02 / Step 1`。
+
+## Cycle 3 前 · 主 agent（处理 Cycle 2 验收结论并派发 M-02 / Step 1 工作者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 2 独立验收结论 `接受`（`C1-D01` 闭合，`M-01` 标为 `已完成`，`R-03` 退休，`progress` 推进至 `6`，`current-milestone` 切换至 `M-02`）；已核对状态头与验收记录「下一步要达成的结果」完全一致，提交并推送 `M-01` 收口文档至 `origin locus-visual-primitives`；现新起「工作者」执行 `M-02 / Step 1`。
+- **对上一轮预期的核对**：命中（验收者于 `7c93b40` 干净克隆独立复验 `bash scripts/ci.sh` 三后端 `48/48` 全绿并追加独立对抗测试 `20/20` 全绿，耗时 ~`3 min`，证据 `docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt`）。
+- **本轮预期与预计投入**：按验收记录 `M-02 / Step 1` 预期（工作者预计 `5–8 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/evidence/cycle-2/verifier-c2.txt`、`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:28）
+- **下一步**：新起「工作者」（步编号：`M-02 / Step 1`，模型：`Gemini 4 Neon / High`）。
