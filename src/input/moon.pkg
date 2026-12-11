@@ -1,0 +1,10 @@
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "moonbitlang/core/math" @core_math,
+} for "test"

@@ -1,0 +1,58 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/input"
+
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/scene",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_all(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_with_stats(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+pub fn hit_test_xy(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_xy_all(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_xy_with_stats(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct HitTestEntry {
+  // private fields
+}
+pub fn HitTestEntry::local_pos(Self) -> @math.Vec2
+pub fn HitTestEntry::node(Self) -> @math.SceneNodeId
+
+#derive(Eq, @debug.Debug)
+pub struct HitTestOptions {
+  // private fields
+}
+pub fn HitTestOptions::default() -> Self
+pub fn HitTestOptions::new(tolerance? : Double?, use_spatial_index? : Bool) -> Self
+pub fn HitTestOptions::spatial_pruned() -> Self
+pub fn HitTestOptions::tolerance(Self) -> Double?
+pub fn HitTestOptions::use_spatial_index(Self) -> Bool
+pub fn HitTestOptions::with_spatial_index(Self, Bool) -> Self
+pub fn HitTestOptions::with_tolerance(Self, Double?) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct HitTestResult {
+  // private fields
+}
+pub fn HitTestResult::depth(Self) -> Int32
+pub fn HitTestResult::local_pos(Self) -> @math.Vec2
+pub fn HitTestResult::node_path(Self) -> Array[@math.SceneNodeId]
+pub fn HitTestResult::path(Self) -> Array[HitTestEntry]
+pub fn HitTestResult::target(Self) -> @math.SceneNodeId
+pub fn HitTestResult::world_pos(Self) -> @math.Vec2
+
+// Type aliases
+
+// Traits
