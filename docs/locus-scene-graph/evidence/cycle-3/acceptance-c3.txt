@@ -1,0 +1,41 @@
+=== Cycle 3 Independent Acceptance & Final Verification Evidence ===
+Evaluated commit: b0bbdf5d92c45c7cb617a91750a79ba6247ba504 (code checkpoint: 4014d50806e3128f962d3794b8effaa30400d5ee)
+origin/main:      b0bbdf5d92c45c7cb617a91750a79ba6247ba504 (synced == HEAD)
+Baseline:         056add67a450c6556d4d44cabad29af847616d4e
+
+1. Scope & Boundary Audit (git diff --stat 056add6..HEAD):
+   - Modified/added directories ONLY: src/scene/ (12 files) and docs/locus-scene-graph/ (15 files)
+   - Root package src/moon.pkg, src/locus.mbt: untouched
+   - Upstream packages src/math/, src/primitive/, src/spatial/: untouched
+   - Read-only upstream .deps/delta (/Users/draco/Work/fluxionlab/delta): 0 dirty/untracked files
+   - extern keyword scan in src/scene/: 0 occurrences (only doc comment word "external")
+   - src/scene/moon.pkg imports: fluxionlab/delta/{core,patch,list}, fluxionlab/locus/{math,primitive,spatial} (plus fluxionlab/delta, moonbitlang/core/math for test)
+
+2. Clean Clone Full CI Gate (git clone --no-hardlinks -> /tmp/locus-scene-graph-c3-accept):
+   Command: DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh
+   Elapsed: 8053 ms (cold run)
+   [0/6] .deps/delta ensured
+   [1/6] moon fmt --check ./src -> PASS
+   [2/6] update-mbti.sh & zero drift check -> PASS
+   [3/6] moon check --deny-warn (native / js / wasm-gc) -> PASS (0 warnings)
+   [4/6] moon test --target native  -> Total tests: 102, passed: 102, failed: 0
+   [5/6] moon test --target js      -> Total tests: 102, passed: 102, failed: 0
+   [6/6] moon test --target wasm-gc -> Total tests: 102, passed: 102, failed: 0
+   .deps/delta post-CI status: clean (0 changes)
+
+3. Adversarial Probe Verification (5 new probe suites injected into clean clone only, then removed):
+   - c3 adversarial 1: re-entrant node removal in getter, scope disposal in getter, re-entrant re-bind in getter, rt.pause_collect_child() (L-07) teardown
+   - c3 adversarial 2: bind_children_list grandchild promotion during parent Splice detach, same-frame cross-list migration preserving bounds/ShapedTextId, ancestor cycle recovery after reparent, 1,000-child RxList O(|Delta|) insert (1)/delete (0)/swap (0) recompute assertions, 30x overwrite O(1) constant active_scopes
+   - c3 adversarial 3: same-scope parent+child+bindings+ShapedTextId disposal in both creation orders (parent-first & child-first)
+   - c3 adversarial 4: 10x rapid slot-reuse ABA user_tag torture (all 9 stale tags + forged gen=0/-1/MAX_GEN), 3 consecutive same-node batch updates with frame latch & FIFO retirement, detached ShapedTextId survival across flush, -0.0 baseline normalization
+   - c3 adversarial 5: unaligned Reorder with root/duplicate items (0 recomputes), batched Splice+SetAt+Reorder wave, QueueScheduler flush after remove_node(parent), 8-binding/8-OwnerScope scrambled teardown
+   Results across all 3 targets (src/scene 23 permanent + 5 adversarial = 28):
+   - native:  Total tests: 28, passed: 28, failed: 0
+   - js:      Total tests: 28, passed: 28, failed: 0
+   - wasm-gc: Total tests: 28, passed: 28, failed: 0
+
+4. Final Requirement & Risk Audit (REQ-01..REQ-10, R-01..R-05, Q-05/Q-06 mbti seam):
+   - REQ-01..REQ-10: 10/10 verified (requirements_verified(up) = 10)
+   - R-01..R-05: 5/5 retired (R-04 & R-05 retired in Cycle 3)
+   - M-01, M-02: 2/2 已完成
+   - Conclusion: 已完成

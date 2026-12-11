@@ -209,3 +209,74 @@
 - **本轮用量**：无
 - **活动墙钟**：~7 min
 - **下一步**：交由主 agent 派发 `Cycle 3` 独立验收者执行干净克隆终验与对抗审查。
+
+## Cycle 3 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 3` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-02 / Step 1` 工作者已留下检查点提交（`4014d50` + `b0bbdf5`，已同步 `origin/main`）与「工作者提案」并将 `M-02` 标为 `待审`，立即新起独立验收者执行 `Cycle 3` 干净克隆独立复验与全项目终验。
+- **上一轮预期核对**：无（待 `Cycle 3` 独立验收者核对 Cycle 3 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 3 预期（验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-scene-graph/locus-scene-graph-acceptance.md`、`docs/locus-scene-graph/evidence/cycle-3/ci-and-audit.txt`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 3` 独立验收者返回结论。
+
+## Cycle 3 — 验收者
+
+- **轮次与角色**：`Cycle 3` / 验收者
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`已完成`**（`cycle` 推进至 `3/2`，`milestones: 2/2`，`risks: 5/5`，`progress: requirements_verified(up): 0, 3, 5, 10`，`M-02` 标为 `已完成`，`R-04` 与 `R-05` 标为 `已退休`，`status` 置为 `已完成`，`next-step` 置为 `无（任务已完成）`）。在提交 `b0bbdf5`（代码检查点 `4014d50`，`origin/main` 同步一致）的干净克隆上独立执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`，`native` / `js` / `wasm-gc` 三后端全部 `102/102 passed, 0 failed`、零警告、`.mbti` 零漂移（冷运行 `8053 ms`），`.deps/delta` 零改动，改动严格限定在 `src/scene/` 与 `docs/locus-scene-graph/`，源码 `0` 处 `extern`；在干净克隆追加 5 组对抗性边界探针测试（重入回调与 `pause_collect_child`、孙节点同 `Splice` 晋升与跨列表同帧迁移及 1,000 子节点 `O(|Δ|)` / 30 次覆盖恒定作用域、同作用域父子双创建顺序销毁、10 次 ABA 槽位复用与伪造 `user_tag` 批量攻击及离树 `ShapedTextId` / `-0.0` 基线、非对齐 `Reorder` / 批量混合 Patch / `QueueScheduler` 卸载后刷清 / 8 作用域乱序拆解）在三后端 `28/28` 全绿；逐符号审计 `src/scene/pkg.generated.mbti` 确认完整覆盖 Q-05 与 Q-06 下游零修改消费契约，零未闭合缺陷。
+- **上一轮预期核对**（对照 Cycle 2 验收写下的 Cycle 3 预期）：
+  1. `M-02 / Step 1` 交付 `reactive.mbt`、`layout_seam.mbt` 及 3 组黑盒测试，更新 `src/scene/pkg.generated.mbti` 并同步 `origin/main`，干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `>= 100`）且 `.deps/delta` 零改动、范围与零 `extern` 边界合规 → **命中**（三后端 `102/102 passed, 0 failed`、零警告、冷运行 `8053 ms`、`.deps/delta` 零改动、`origin/main == b0bbdf5`、范围与零 `extern` 合规；证据 `docs/locus-scene-graph/evidence/cycle-3/acceptance-c3.txt`）。
+  2. Cycle 3 独立验收与对抗性审查确认 `REQ-03`–`REQ-06`、`REQ-10` 与全项目终验条件成立、`R-04`/`R-05` 退休、`M-02` 标为 `已完成`、`requirements_verified(up)` 推进至 `10` 且任务状态置为 `已完成` → **命中**（5 组扩展对抗探针三后端 `28/28` 全绿，全量 3 条核心目标、10 项编号要求、5 条风险与 2 个里程碑全部终验通过，状态头已通过 `cycle.mjs` 落盘；证据 `docs/locus-scene-graph/evidence/cycle-3/acceptance-c3.txt`）。
+  3. 预计投入：工作者 `~6–9 min`，Cycle 3 验收者 `~3–4 min` → **命中**（工作者 `~7 min`，Cycle 3 验收者 `~3.5 min`，且全部主要预期命中）。
+- **本轮预期与预计投入**：无（任务已达终态 `已完成`）。
+- **做法偏离**：无（已核对工作者无偏离，已按 `D-01` 补齐 `fluxionlab/delta/{patch,list}` 依赖）。
+- **证据位置**：`docs/locus-scene-graph/evidence/cycle-3/acceptance-c3.txt`、`docs/locus-scene-graph/locus-scene-graph-acceptance.md`、`docs/locus-scene-graph/locus-scene-graph.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3.5 min
+- **下一步**：交由主 agent 按 `已完成` 结论补充运行记录终止总结、提交并推送终态文档至 `origin main`、向用户报告并执行队列接力。
+
+## 任务终止总结（主 agent）
+
+- **终止状态与原因**：`已完成`。全部 3 条核心目标验收契约、10 项编号要求（`REQ-01`–`REQ-10`）、5 项风险（`R-01`–`R-05`）与 2 个里程碑（`M-01`、`M-02`）均经独立验收者在干净克隆上全量终验通过；`src/scene/` 全部代码与生成接口已提交至 `main` 并同步 `origin/main`（代码检查点 `f575510`、`161dda8`、`4014d50`），干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 **`102/102 passed, 0 failed`**、零警告、`.mbti` 零漂移（另附 Cycle 2 三组与 Cycle 3 五组扩展对抗探针分别在三后端 `16/16` 与 `28/28` 全绿），改动严格限定于 `src/scene/` 与 `docs/locus-scene-graph/`，源码 `0` 处 `extern`，`.deps/delta` 零改动。
+- **立项轮数、圈数与里程碑最终状态**：
+  - 立项轮数：`1` 次修订（`design-round: 1/3`；`d0` 独立评审拦截 4 项跨包/群组合成/收缩包围盒/术语一致性阻塞项 `L-01`–`L-04`，`d1` 修订复核一次通过）。
+  - 执行圈数：`3/2`（较初始估算 `C = 2` 多 1 圈，用于经同一步续用闭合 Cycle 1 对抗审查发现的 `DEF-01` 与 `DEF-02`）。
+  - 里程碑最终状态：`M-01` `已完成`（Cycle 2）、`M-02` `已完成`（Cycle 3）；总计 `2/2`。
+  - 风险最终状态：`R-01`–`R-05` 全部 `已退休`（`5/5`）。
+- **预期核对的命中情况**：
+  - `d0` 独立评审：`1/1` 命中。
+  - `d1` 独立评审：`1/1` 命中。
+  - `Cycle 1` 独立验收：门禁预期 `1/1` 命中、推进预期 `0/1` 未命中（暴露 `DEF-01`/`DEF-02`）、投入预期因主预期未命中记未命中。
+  - `Cycle 2` 独立验收：门禁预期 `1/1` 命中、推进预期 `1/1` 命中、投入预期 `1/1` 命中（`3/3`）。
+  - `Cycle 3` 独立验收：门禁预期 `1/1` 命中、推进预期 `1/1` 命中、投入预期 `1/1` 命中（`3/3`）。
+  - 合计：评审与推进主预期 `4/5` 命中（1 未命中），门禁类预期 `3/3` 全部命中。
+- **评审账本统计**（`docs/locus-scene-graph/locus-scene-graph-review.md`）：
+  - 阻塞问题（`blocking`）：`4`（`L-01`–`L-04`，均在 `d1` 修订闭合为 `closed`）
+  - 注意事项（`note`）：`5`（`L-05`–`L-09`）
+  - 范围外（`out-of-scope`）：`0`
+  - 驳回（`rebutted`）：`0`
+  - 转换为风险：`0`
+- **再入次数与原因**：`0` 次（`reentries: 0`，无运行期复评或再设计）。
+- **实现缺陷、验证缺口与结构性修改**：
+  - 实现缺陷数：`2`（`DEF-01`、`DEF-02`，均于 Cycle 1 独立对抗审查发现、Cycle 2 先红后绿闭合）；验证缺口数：`0`。
+  - 逃逸类别分布：A `0` / B `2`（`DEF-01`、`DEF-02` 均属 `B 用例不足`） / C `0`。
+  - 「机制·模块」分布与结构性修改：`状态模型缺维度 · src/scene`（`2` 张独立局部边界卡片：离线跨父迁移与祖先裁剪下 `set_rect` 尺寸原地重绘；均在 Cycle 2 同步补齐并纳入常驻回归测试，未触发跨圈复发或结构性重设计）。
+- **进度量完整序列**：`requirements_verified(up): 0, 3, 5, 10`（无换量）。
+- **主干既有缺陷及登记**：无（基线 `056add6` 与终态主干 `bash scripts/ci.sh` 均零既有失败）。
+- **对编号要求的取舍**：无（`REQ-01`–`REQ-10` 全部按原口径 100% 确立，未启用任何降级分支；仅记录 `M-01` 期间 `src/scene/moon.pkg` 暂不提前导入尚未消费的 `patch`/`list` 依赖这一已获认可的临时最小导入偏离，已于 `M-02` 按 `D-01` 补齐）。
+- **各角色用量合计与实测单位成本**（供下游 `Q-05`–`Q-07` 估算引用）：
+  - 付费验证用量：`0 美元`（硬预算上限 `0 美元`）。
+  - Token/费用报告：执行环境不自动报告，均记「无」。
+  - 主 agent：立项 `d0`（~`5 min`）+ 再设计 `d1`（~`2 min`）+ 6 次派发与终态收口（累计 ~`3 min`），合计 ~`10 min`。
+  - 独立评审：`2` 次（`d0` ~`3 min`、`d1` ~`2 min`，合计 ~`5 min`）；运行期复评 `0` 次，复评次数与圈数之比 `0/3 = 0.0`。
+  - 工作者：`3` 步次（`M-01 / Step 1` 首轮 ~`6 min` + 续用 ~`2.5 min`、`M-02 / Step 1` ~`7 min`，合计 ~`15.5 min`），实测单位成本 **`~5.2 min / 步次`**（完整功能步 `~6.5 min / 步`，定向续修步 `~2.5 min / 步`）。
+  - 验收者：`3` 圈（`Cycle 1` ~`4 min`、`Cycle 2` ~`2.5 min`、`Cycle 3` ~`3.5 min`，合计 ~`10 min`），实测单位成本 **`~3.3 min / 圈`**（含干净克隆 `DELTA_DIR=... bash scripts/ci.sh` 冷运行 `3.6–8.1 s` 与多组对抗探针验证）。
+- **人工介入次数**：`0` 次（全程无人值守完成）。
+- **对协议的改进建议**（附本运行证据）：
+  1. **同一步续用（`send_message`）大幅压低缺陷修复固定成本**：Cycle 1 对抗验收捕获 `DEF-01`/`DEF-02` 后，直接续用原 `M-01 / Step 1` 工作者仅耗 `~2.5 min` 即完成先红后绿修复与三后端全绿提交，较重起新工作者节省约 50% 上下文重建时间（证据：`docs/locus-scene-graph/retro.md` Cycle 2 记录）。
+  2. **跨里程碑共用同一进度量时明确免换量规则**：`M-01`→`M-02` 连续使用 `requirements_verified(up): 0, 3, 5, 10`（与前序 `Q-01`/`Q-03` 一致），无需在里程碑切换时强行 `progress redefine` 制造冗余分段（证据：`docs/locus-scene-graph/locus-scene-graph.md` 状态头）。
+  3. **立项 `d0` 独立评审聚焦跨包接口与群组合成盲区极具 ROI**：`d0` 独立评审仅用 ~`3 min` 提前拦截 `L-01`–`L-04`（特别是 `DIRTY_COMPOSITE` 与三裁剪访问器拆分），直接避免了 `M-01`/`M-02` 及下游 `Q-05`/`Q-06` 的跨包接口返工（证据：`docs/locus-scene-graph/locus-scene-graph-review.md`）。
