@@ -57,14 +57,54 @@ pub fn RetainedDiagnostics::is_clean(self : RetainedDiagnostics) -> Bool {
 }
 
 ///|
+/// Cross-repo layout and shaped-text batch update record addressed by a 64-bit
+/// generational `user_tag` (`SceneNodeId::to_u64()`).
+///
+/// Non-finite `first_baseline` values are normalized to `None` at construction
+/// time so `Eq` remains strictly `NaN`-free.
+#derive(Eq, Debug)
+pub struct LayoutUpdate {
+  priv user_tag : UInt64
+  priv rect : @math.Rect
+  priv content_size : @math.Size?
+  priv first_baseline : Double??
+  priv shaped_text : @primitive.ShapedTextId?
+}
+
+///|
+priv enum ValueBindingKind {
+  Visual
+  LocalTransform
+  TransformOrigin
+  Rect
+  ScrollOffset
+  Visible
+  ZIndex
+}
+
+///|
+priv struct ValueBindingSlot {
+  token : Int32
+  effect : @delta_core.EffectHandle
+  bind_scope_id : @delta_core.ScopeId?
+}
+
+///|
+priv struct ListBindingSlot {
+  token : Int32
+  subscription : @delta_patch.PatchSubscription
+  bind_scope_id : @delta_core.ScopeId?
+}
+
+///|
 priv struct NodeSlot {
   mut parent : @math.SceneNodeId
   children : Array[@math.SceneNodeId]
   mut visual : @primitive.NodeVisual
   mut rect : @math.Rect
-  content_size : @math.Size
-  first_baseline : Double?
-  shaped_text : @primitive.ShapedTextId
+  mut content_size : @math.Size
+  mut first_baseline : Double?
+  mut shaped_text : @primitive.ShapedTextId
   mut local_transform : @math.Transform2D
   mut transform_origin : @math.Vec2
   mut scroll_offset : @math.Vec2
@@ -83,7 +123,16 @@ priv struct NodeSlot {
   mut in_pending_detached : Bool
   mut synced : Bool
   mut pending_expand_aabb : @math.Rect
+  mut children_epoch : Int32
   mut node_scope_id : @delta_core.ScopeId?
+  mut bind_visual : ValueBindingSlot?
+  mut bind_local_transform : ValueBindingSlot?
+  mut bind_transform_origin : ValueBindingSlot?
+  mut bind_rect : ValueBindingSlot?
+  mut bind_scroll_offset : ValueBindingSlot?
+  mut bind_visible : ValueBindingSlot?
+  mut bind_z_index : ValueBindingSlot?
+  mut bind_children : ListBindingSlot?
 }
 
 ///|
@@ -124,7 +173,16 @@ fn NodeSlot::new(
     in_pending_detached: false,
     synced,
     pending_expand_aabb: @math.Rect::empty(),
+    children_epoch: 0,
     node_scope_id: None,
+    bind_visual: None,
+    bind_local_transform: None,
+    bind_transform_origin: None,
+    bind_rect: None,
+    bind_scroll_offset: None,
+    bind_visible: None,
+    bind_z_index: None,
+    bind_children: None,
   }
 }
 
@@ -143,6 +201,8 @@ pub struct SceneGraph {
   priv mut dirty_subtree_bounds_ancestors : Array[@math.SceneNodeId]
   priv mut pending_detached : Array[@math.SceneNodeId]
   priv mut last_recomputed_nodes : Int32
-  priv active_value_bindings : Int32
-  priv active_list_bindings : Int32
+  priv mut active_value_bindings : Int32
+  priv mut active_list_bindings : Int32
+  priv mut next_binding_token : Int32
+  priv mut retired_shaped_texts : Array[@primitive.ShapedTextId]
 }

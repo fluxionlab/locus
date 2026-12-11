@@ -3,6 +3,7 @@ package "fluxionlab/locus/scene"
 
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/delta/list",
   "fluxionlab/locus/math",
   "fluxionlab/locus/primitive",
   "fluxionlab/locus/spatial",
@@ -14,6 +15,18 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub struct LayoutUpdate {
+  // private fields
+}
+pub fn LayoutUpdate::content_size(Self) -> @math.Size?
+pub fn LayoutUpdate::first_baseline(Self) -> Double??
+pub fn LayoutUpdate::for_node(@math.SceneNodeId, @math.Rect, content_size? : @math.Size, first_baseline? : Double?, shaped_text? : @primitive.ShapedTextId) -> Self
+pub fn LayoutUpdate::for_user_tag(UInt64, @math.Rect, content_size? : @math.Size, first_baseline? : Double?, shaped_text? : @primitive.ShapedTextId) -> Self
+pub fn LayoutUpdate::rect(Self) -> @math.Rect
+pub fn LayoutUpdate::shaped_text(Self) -> @primitive.ShapedTextId?
+pub fn LayoutUpdate::user_tag(Self) -> UInt64
+
 #derive(Eq, @debug.Debug)
 pub struct RetainedDiagnostics {
   active_nodes : Int32
@@ -28,6 +41,17 @@ pub struct SceneGraph {
 pub fn SceneGraph::ancestor_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
 pub fn SceneGraph::ancestors(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
 pub fn SceneGraph::append_child(Self, @math.SceneNodeId, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::apply_layout(Self, @math.SceneNodeId, @math.Rect, content_size? : @math.Size, first_baseline? : Double?, shaped_text? : @primitive.ShapedTextId) -> Bool
+pub fn SceneGraph::apply_layout_batch(Self, Array[LayoutUpdate]) -> Int32
+pub fn SceneGraph::apply_layout_by_user_tag(Self, UInt64, @math.Rect, content_size? : @math.Size, first_baseline? : Double?, shaped_text? : @primitive.ShapedTextId) -> Bool
+pub fn SceneGraph::bind_children_list(Self, @math.SceneNodeId, @list.RxList[@math.SceneNodeId], scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_local_transform(Self, @math.SceneNodeId, () -> @math.Transform2D, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_rect(Self, @math.SceneNodeId, () -> @math.Rect, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_scroll_offset(Self, @math.SceneNodeId, () -> @math.Vec2, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_transform_origin(Self, @math.SceneNodeId, () -> @math.Vec2, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_visible(Self, @math.SceneNodeId, () -> Bool, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_visual(Self, @math.SceneNodeId, () -> @primitive.NodeVisual, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_z_index(Self, @math.SceneNodeId, () -> Int32, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
 pub fn SceneGraph::child_count(Self, @math.SceneNodeId) -> Int32
 pub fn SceneGraph::children(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
 pub fn SceneGraph::children_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
@@ -37,6 +61,7 @@ pub fn SceneGraph::content_size(Self, @math.SceneNodeId) -> @math.Size?
 pub fn SceneGraph::create_node(Self, visual? : @primitive.NodeVisual, rect? : @math.Rect, local_transform? : @math.Transform2D, transform_origin? : @math.Vec2, scroll_offset? : @math.Vec2, visible? : Bool, z_index? : Int32, scope? : @core.OwnerScope) -> @math.SceneNodeId
 pub fn SceneGraph::diagnostics(Self) -> RetainedDiagnostics
 pub fn SceneGraph::dispose(Self) -> Unit
+pub fn SceneGraph::drain_retired_shaped_texts(Self) -> Array[@primitive.ShapedTextId]
 pub fn SceneGraph::first_baseline(Self, @math.SceneNodeId) -> Double?
 pub fn SceneGraph::flush_frame(Self, viewport? : @math.Rect) -> Array[@math.Rect]
 pub fn SceneGraph::insert_child(Self, @math.SceneNodeId, Int32, @math.SceneNodeId) -> Bool
@@ -59,13 +84,17 @@ pub fn SceneGraph::remove_child(Self, @math.SceneNodeId, @math.SceneNodeId) -> B
 pub fn SceneGraph::remove_node(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::rendered_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
 pub fn SceneGraph::reparent(Self, @math.SceneNodeId, @math.SceneNodeId, index? : Int32) -> Bool
+pub fn SceneGraph::retired_shaped_text_count(Self) -> Int32
 pub fn SceneGraph::root(Self) -> @math.SceneNodeId
 pub fn SceneGraph::runtime(Self) -> @core.Runtime
 pub fn SceneGraph::scroll_offset(Self, @math.SceneNodeId) -> @math.Vec2?
 pub fn SceneGraph::self_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::set_content_size(Self, @math.SceneNodeId, @math.Size) -> Bool
+pub fn SceneGraph::set_first_baseline(Self, @math.SceneNodeId, Double?) -> Bool
 pub fn SceneGraph::set_local_transform(Self, @math.SceneNodeId, @math.Transform2D) -> Bool
 pub fn SceneGraph::set_rect(Self, @math.SceneNodeId, @math.Rect) -> Bool
 pub fn SceneGraph::set_scroll_offset(Self, @math.SceneNodeId, @math.Vec2) -> Bool
+pub fn SceneGraph::set_shaped_text(Self, @math.SceneNodeId, @primitive.ShapedTextId) -> Bool
 pub fn SceneGraph::set_transform_origin(Self, @math.SceneNodeId, @math.Vec2) -> Bool
 pub fn SceneGraph::set_visible(Self, @math.SceneNodeId, Bool) -> Bool
 pub fn SceneGraph::set_visual(Self, @math.SceneNodeId, @primitive.NodeVisual) -> Bool
@@ -75,6 +104,14 @@ pub fn SceneGraph::size(Self, @math.SceneNodeId) -> @math.Size?
 pub fn SceneGraph::spatial_index_count(Self) -> Int32
 pub fn SceneGraph::subtree_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
 pub fn SceneGraph::transform_origin(Self, @math.SceneNodeId) -> @math.Vec2?
+pub fn SceneGraph::unbind_children_list(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_local_transform(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_rect(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_scroll_offset(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_transform_origin(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_visible(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_visual(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_z_index(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::validate_spatial_invariants(Self) -> Bool
 pub fn SceneGraph::visible(Self, @math.SceneNodeId) -> Bool?
 pub fn SceneGraph::visual(Self, @math.SceneNodeId) -> @primitive.NodeVisual?

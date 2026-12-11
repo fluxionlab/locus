@@ -1,8 +1,10 @@
 import {
   "fluxionlab/delta/core" @delta_core,
-  "fluxionlab/locus/math" @math,
-  "fluxionlab/locus/primitive" @primitive,
-  "fluxionlab/locus/spatial" @spatial,
+  "fluxionlab/delta/patch" @delta_patch,
+  "fluxionlab/delta/list" @delta_list,
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/spatial",
 }
 
 import {

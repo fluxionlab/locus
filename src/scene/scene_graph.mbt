@@ -34,6 +34,8 @@ pub fn SceneGraph::new(
     last_recomputed_nodes: 0,
     active_value_bindings: 0,
     active_list_bindings: 0,
+    next_binding_token: 1,
+    retired_shaped_texts: [],
   }
 }
 
@@ -51,10 +53,7 @@ pub fn SceneGraph::root(self : SceneGraph) -> @math.SceneNodeId {
 
 ///|
 /// Returns `true` when `id` refers to a currently live node in this graph.
-pub fn SceneGraph::contains(
-  self : SceneGraph,
-  id : @math.SceneNodeId,
-) -> Bool {
+pub fn SceneGraph::contains(self : SceneGraph, id : @math.SceneNodeId) -> Bool {
   self.arena.contains(id)
 }
 
@@ -71,8 +70,10 @@ pub fn SceneGraph::diagnostics(self : SceneGraph) -> RetainedDiagnostics {
 }
 
 ///|
-/// Removes all user nodes, disposes all owned scopes, and resets spatial and
-/// damage state while keeping the root sentinel intact.
+/// Removes all user nodes, disposes all owned scopes and reactive bindings
+/// (including bindings attached to `root()`), retires any valid `ShapedTextId`
+/// handles into the retirement queue, and resets spatial and damage state while
+/// keeping the root sentinel intact.
 pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
   let all_ids = self.arena.ids()
   for i = 0; i < all_ids.length(); i = i + 1 {
@@ -81,9 +82,22 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
       ignore(self.remove_node(id))
     }
   }
+  let effects_to_dispose : Array[@delta_core.EffectHandle] = []
+  let subs_to_dispose : Array[@delta_patch.PatchSubscription] = []
+  let scopes_to_dispose : Array[@delta_core.ScopeId] = []
   match self.arena.get(self.root_id) {
     Some(root_slot) => {
+      if root_slot.shaped_text.is_valid() {
+        self.retired_shaped_texts.push(root_slot.shaped_text)
+        root_slot.shaped_text = @primitive.ShapedTextId::none()
+      }
+      self.collect_slot_bindings_for_teardown(
+        root_slot, effects_to_dispose, subs_to_dispose, scopes_to_dispose,
+      )
       root_slot.children.clear()
+      root_slot.children_epoch = root_slot.children_epoch + 1
+      root_slot.content_size = @math.Size::zero()
+      root_slot.first_baseline = None
       root_slot.rendered_world_aabb = @math.Rect::empty()
       root_slot.subtree_world_aabb = @math.Rect::empty()
       root_slot.dirty_flags = DIRTY_NONE
@@ -92,6 +106,15 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
       root_slot.pending_expand_aabb = @math.Rect::empty()
     }
     None => ()
+  }
+  for i = 0; i < effects_to_dispose.length(); i = i + 1 {
+    effects_to_dispose[i].dispose()
+  }
+  for i = 0; i < subs_to_dispose.length(); i = i + 1 {
+    subs_to_dispose[i].dispose()
+  }
+  for i = 0; i < scopes_to_dispose.length(); i = i + 1 {
+    self.rt.dispose_scope(scopes_to_dispose[i])
   }
   self.dirty_nodes = []
   self.dirty_subtree_bounds_ancestors = []
@@ -115,13 +138,13 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
 ///   stale closures.
 pub fn SceneGraph::create_node(
   self : SceneGraph,
-  visual? : @primitive.NodeVisual = @primitive.NodeVisual::container(),
-  rect? : @math.Rect = @math.Rect::empty(),
-  local_transform? : @math.Transform2D = @math.Transform2D::identity(),
-  transform_origin? : @math.Vec2 = @math.Vec2::zero(),
-  scroll_offset? : @math.Vec2 = @math.Vec2::zero(),
-  visible? : Bool = true,
-  z_index? : Int32 = 0,
+  visual~ : @primitive.NodeVisual = @primitive.NodeVisual::container(),
+  rect~ : @math.Rect = @math.Rect::empty(),
+  local_transform~ : @math.Transform2D = @math.Transform2D::identity(),
+  transform_origin~ : @math.Vec2 = @math.Vec2::zero(),
+  scroll_offset~ : @math.Vec2 = @math.Vec2::zero(),
+  visible~ : Bool = true,
+  z_index~ : Int32 = 0,
   scope? : @delta_core.OwnerScope,
 ) -> @math.SceneNodeId {
   let node_scope : @delta_core.OwnerScope? = match scope {
@@ -174,12 +197,15 @@ pub fn SceneGraph::remove_node(
     match self.arena.get(parent_id) {
       Some(pslot) => {
         ignore(remove_child_id_from_array(pslot.children, id))
+        pslot.children_epoch = pslot.children_epoch + 1
         self.enqueue_subtree_shrink(parent_id)
       }
       None => ()
     }
   }
   let stack : Array[@math.SceneNodeId] = [id]
+  let effects_to_dispose : Array[@delta_core.EffectHandle] = []
+  let subs_to_dispose : Array[@delta_patch.PatchSubscription] = []
   let scopes_to_dispose : Array[@delta_core.ScopeId] = []
   while !stack.is_empty() {
     match stack.pop() {
@@ -192,6 +218,13 @@ pub fn SceneGraph::remove_node(
               self.damage.record_removal(slot.rendered_world_aabb)
             }
             ignore(self.spatial.remove(cur))
+            if slot.shaped_text.is_valid() {
+              self.retired_shaped_texts.push(slot.shaped_text)
+              slot.shaped_text = @primitive.ShapedTextId::none()
+            }
+            self.collect_slot_bindings_for_teardown(
+              slot, effects_to_dispose, subs_to_dispose, scopes_to_dispose,
+            )
             match slot.node_scope_id {
               Some(sid) => {
                 slot.node_scope_id = None
@@ -199,12 +232,20 @@ pub fn SceneGraph::remove_node(
               }
               None => ()
             }
-            for i = 0; i < slot.children.length(); i = i + 1 {
-              stack.push(slot.children[i])
+            let mut ci = slot.children.length() - 1
+            while ci >= 0 {
+              stack.push(slot.children[ci])
+              ci = ci - 1
             }
           }
         }
     }
+  }
+  for i = 0; i < effects_to_dispose.length(); i = i + 1 {
+    effects_to_dispose[i].dispose()
+  }
+  for i = 0; i < subs_to_dispose.length(); i = i + 1 {
+    subs_to_dispose[i].dispose()
   }
   for i = 0; i < scopes_to_dispose.length(); i = i + 1 {
     self.rt.dispose_scope(scopes_to_dispose[i])
@@ -319,6 +360,7 @@ pub fn SceneGraph::insert_child(
     }
     ignore(pslot.children.remove(old_idx))
     pslot.children.insert(target, child)
+    pslot.children_epoch = pslot.children_epoch + 1
     self.mark_dirty(child, DIRTY_ORDER)
     return true
   }
@@ -327,6 +369,7 @@ pub fn SceneGraph::insert_child(
     match self.arena.get(old_parent) {
       Some(old_pslot) => {
         ignore(remove_child_id_from_array(old_pslot.children, child))
+        old_pslot.children_epoch = old_pslot.children_epoch + 1
         self.enqueue_subtree_shrink(old_parent)
       }
       None => ()
@@ -335,6 +378,7 @@ pub fn SceneGraph::insert_child(
   let len = pslot.children.length()
   let target = if index < 0 { 0 } else if index > len { len } else { index }
   pslot.children.insert(target, child)
+  pslot.children_epoch = pslot.children_epoch + 1
   cslot.parent = parent
   if old_parent.is_valid() && !self.is_in_root_tree(parent) {
     if !cslot.in_pending_detached {
@@ -375,6 +419,7 @@ pub fn SceneGraph::remove_child(
     return false
   }
   ignore(remove_child_id_from_array(pslot.children, child))
+  pslot.children_epoch = pslot.children_epoch + 1
   cslot.parent = @math.SceneNodeId::none()
   self.enqueue_subtree_shrink(parent)
   if !cslot.in_pending_detached {
@@ -409,12 +454,7 @@ pub fn SceneGraph::parent(
 ) -> @math.SceneNodeId? {
   match self.arena.get(id) {
     None => None
-    Some(slot) =>
-      if slot.parent.is_valid() {
-        Some(slot.parent)
-      } else {
-        None
-      }
+    Some(slot) => if slot.parent.is_valid() { Some(slot.parent) } else { None }
   }
 }
 
@@ -796,18 +836,12 @@ pub fn SceneGraph::scroll_offset(
 
 ///|
 /// Returns `id`'s local visibility flag, or `None` if invalid.
-pub fn SceneGraph::visible(
-  self : SceneGraph,
-  id : @math.SceneNodeId,
-) -> Bool? {
+pub fn SceneGraph::visible(self : SceneGraph, id : @math.SceneNodeId) -> Bool? {
   self.arena.get(id).map(slot => slot.visible)
 }
 
 ///|
 /// Returns `id`'s stacking `z_index`, or `None` if invalid.
-pub fn SceneGraph::z_index(
-  self : SceneGraph,
-  id : @math.SceneNodeId,
-) -> Int32? {
+pub fn SceneGraph::z_index(self : SceneGraph, id : @math.SceneNodeId) -> Int32? {
   self.arena.get(id).map(slot => slot.z_index)
 }
