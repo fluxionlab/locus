@@ -1,0 +1,109 @@
+=== Cycle 2 Independent Clean-Clone Acceptance Verification ===
+Timestamp: 2026-12-11T14:44:20Z
+Source repo: /Users/draco/Work/fluxionlab/locus/main
+HEAD: ef0dc76e2fcf9c082fa633a2555ab5c95f580af9
+origin/main: ef0dc76e2fcf9c082fa633a2555ab5c95f580af9
+
+--- 1. Clean Clone ---
+Cloning into '/tmp/locus-accept-c2-final.AGLvda'...
+done.
+Clone HEAD: ef0dc76e2fcf9c082fa633a2555ab5c95f580af9
+
+--- 2. Scope & Boundary Audit (fcd0d6e..HEAD) ---
+docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt
+docs/locus-math-geometry/evidence/cycle-1/boundary-and-mbti-check.txt
+docs/locus-math-geometry/evidence/cycle-1/ci.txt
+docs/locus-math-geometry/evidence/cycle-1/r03-valtype-probe.txt
+docs/locus-math-geometry/evidence/cycle-2/boundary-and-mbti-check.txt
+docs/locus-math-geometry/evidence/cycle-2/ci.txt
+docs/locus-math-geometry/evidence/cycle-2/r04-downstream-audit.txt
+docs/locus-math-geometry/evidence/d0/clean-clone-ci.txt
+docs/locus-math-geometry/evidence/d0/env-and-stdlib.txt
+docs/locus-math-geometry/locus-math-geometry-acceptance.md
+docs/locus-math-geometry/locus-math-geometry-review.md
+docs/locus-math-geometry/locus-math-geometry-task.md
+docs/locus-math-geometry/locus-math-geometry.md
+docs/locus-math-geometry/retro.md
+src/math/downstream_test.mbt
+src/math/handle.mbt
+src/math/handle_test.mbt
+src/math/handle_wbtest.mbt
+src/math/moon.pkg
+src/math/pkg.generated.mbti
+src/math/primitives.mbt
+src/math/primitives_test.mbt
+src/math/rect.mbt
+src/math/rect_test.mbt
+src/math/rounded_rect_test.mbt
+src/math/transform.mbt
+src/math/transform_test.mbt
+
+Outside allowed dirs (src/math/ or docs/locus-math-geometry/):
+NONE (CLEAN)
+
+--- 3. Pure MoonBit & Zero Internal Dep Audit ---
+import {
+  "moonbitlang/core/math" @core_math,
+}
+
+import {
+  "moonbitlang/core/double",
+} for "test"
+
+Checking extern declarations in src/math/*.mbt:
+NONE (PURE MOONBIT)
+
+Checking SceneNodeId public signatures in src/math/pkg.generated.mbti:
+78:pub fn[T] GenArena::alloc(Self[T], T) -> SceneNodeId
+79:pub fn[T] GenArena::alloc_with(Self[T], (SceneNodeId) -> T) -> SceneNodeId
+82:pub fn[T] GenArena::contains(Self[T], SceneNodeId) -> Bool
+83:pub fn[T] GenArena::each(Self[T], (SceneNodeId, T) -> Unit) -> Unit
+84:pub fn[T] GenArena::get(Self[T], SceneNodeId) -> T?
+85:pub fn[T] GenArena::ids(Self[T]) -> Array[SceneNodeId]
+88:pub fn[T] GenArena::remove(Self[T], SceneNodeId) -> T?
+89:pub fn[T] GenArena::set(Self[T], SceneNodeId, T) -> Bool
+90:pub fn[T] GenArena::update(Self[T], SceneNodeId, (T) -> T) -> Bool
+147:pub struct SceneNodeId {
+150:pub fn SceneNodeId::from_u64(UInt64) -> Self
+151:pub fn SceneNodeId::gen(Self) -> Int32
+152:pub fn SceneNodeId::index(Self) -> Int32
+153:pub fn SceneNodeId::is_none(Self) -> Bool
+154:pub fn SceneNodeId::is_valid(Self) -> Bool
+155:pub fn SceneNodeId::none() -> Self
+156:pub fn SceneNodeId::to_u64(Self) -> UInt64
+
+--- 4. Clean Clone Full Three-Backend CI Gate ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 4 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 15 tasks, now up to date
+Finished. moon: ran 15 tasks, now up to date
+Finished. moon: ran 15 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 29, passed: 29, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 29, passed: 29, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 29, passed: 29, failed: 0.
+==> All CI gates passed.
+CI_EXIT=0 ELAPSED_MS=1931
+
+--- 5. Upstream .deps/delta Clean Check ---
+DELTA_STATUS_LINES=0
+
+--- 6. Independent Package-Scoped Adversarial Suite (./src ./src/math, 3 Backends) ---
+Total tests: 31, passed: 31, failed: 0.
+FOCUSED_ADV_NATIVE_EXIT=0
+Total tests: 31, passed: 31, failed: 0.
+FOCUSED_ADV_JS_EXIT=0
+Total tests: 31, passed: 31, failed: 0.
+FOCUSED_ADV_WASM_EXIT=0
+
+--- 7. Negative Compile Privacy Probes (Struct Literal Construction Forbidden) ---
+PASS (rejected by compiler): let _ : @math.SceneNodeId = { index: 0, gen: 1 }
+PASS (rejected by compiler): let _ : @math.CornerRadii = { top_left: @math.Vec2::zero(), top_right: @math.Vec2::zero(), bottom_right: @math.Vec2::zero(), bottom_left: @math.Vec2::zero() }
+PASS (rejected by compiler): let _ : @math.RoundedRect = { rect: @math.Rect::empty(), radii: @math.CornerRadii::zero() }
+PASS (rejected by compiler): let _ : @math.Transform2D = { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 }

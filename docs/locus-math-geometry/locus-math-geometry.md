@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 1/2
+cycle: 2/2
 current-milestone: M-02
-milestones: 1/2
-risks: 3/4
-progress: requirements_verified(up): 0, 5
+milestones: 2/2
+risks: 4/4
+progress: requirements_verified(up): 0, 5, 8
 reentries: 0
-next-step: M-02 / Step 1：在 src/math/ 实现 CornerRadii/RoundedRect（CSS Backgrounds-3 等比钳制、四分之一椭圆切角精确命中、同心 outset/inset）与 Transform2D（全部变换、复合、around_origin、平移快路径、奇异安全 inverse、1e7 px 精度与空安全 AABB），补齐下游 Q-02/Q-03/Q-04 消费视角黑盒单测以退休 R-04，更新 pkg.generated.mbti，三后端 bash scripts/ci.sh 全绿并推送 origin main
+next-step: 无（全部里程碑与风险已完成，最终核验通过）
 ```
 
 # locus-math-geometry 设计文档
@@ -110,7 +110,7 @@ next-step: M-02 / Step 1：在 src/math/ 实现 CornerRadii/RoundedRect（CSS Ba
 | `R-01` | MoonBit 1.0 `Double::round` 在 `native` / `js` / `wasm-gc` 三后端的半值舍入是否一致 | `D-05` | 立项期义务：核查 MoonBit core 源码 `double_round_nonjs.mbt` 与 `double_round_js.mbt`。已核实三后端一致为 round-half-towards-+∞（证据 `evidence/d0/env-and-stdlib.txt`）。 | 已退休 |
 | `R-02` | 临时干净克隆目录运行 `scripts/ci.sh` 时 `.deps/delta` 能否无手工干预正确解析 | 验收契约 1–3 | 立项期义务：执行临时 `git clone --no-hardlinks` + `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端全绿通过，冷运行 `2789 ms`（证据 `evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
 | `R-03` | MoonBit 1.0 `#valtype` 对多 `Double` 字段结构体（4–8 个 `Double`）在 `native`/`js`/`wasm-gc` 三后端与 `#derive(Eq, Hash, Debug)` 的编译支持边界 | `D-03` | 排入 `M-01` 竖切编译并在三后端运行 `bash scripts/ci.sh` 实测；已于 Cycle 1 在三后端独立实测通过 2/4/6/8/12 个 `Double` 及嵌套 `#valtype` + `#derive(Eq, Hash, Debug)`，无需退回非 `#valtype`（证据 `evidence/cycle-1/r03-valtype-probe.txt`、`evidence/cycle-1/acceptance-clean-clone.txt`）。 | 已退休 |
-| `R-04` | 下游并行子包 `src/primitive/`（Q-02）、`src/spatial/`（Q-03）及 `src/scene/`（Q-04）所需的 `math` 公开接口是否存在遗漏 | `D-01`..`D-07` | 排入 `M-02`：对照 `prompt/locus.md` Q-02/Q-03/Q-04 逐项编写黑盒下游消费视角测试并核查 `src/math/pkg.generated.mbti`；如有缺失访问器或组合方法在 `M-02` 内补齐。 | 开放（M-02 消除） |
+| `R-04` | 下游并行子包 `src/primitive/`（Q-02）、`src/spatial/`（Q-03）及 `src/scene/`（Q-04）所需的 `math` 公开接口是否存在遗漏 | `D-01`..`D-07` | 排入 `M-02`：对照 `prompt/locus.md` Q-02/Q-03/Q-04（及 Q-05/Q-06）编写黑盒下游消费测试 `src/math/downstream_test.mbt` 并逐项核查 `src/math/pkg.generated.mbti`（243 行，10 个公开类型）；已于 Cycle 2 独立复验无接口缺口（证据 `evidence/cycle-2/r04-downstream-audit.txt`、`evidence/cycle-2/acceptance-clean-clone.txt`）。 | 已退休 |
 
 ## 5. 验收契约
 
@@ -167,7 +167,7 @@ next-step: M-02 / Step 1：在 src/math/ 实现 CornerRadii/RoundedRect（CSS Ba
 - **初始步划分**：
   - **M-01 / Step 1**：创建 `src/math/moon.pkg`、`handle.mbt`、`primitives.mbt`、`rect.mbt`（不含圆角，圆角在 `M-02`）与全面黑盒测试 `handle_test.mbt`、`primitives_test.mbt`、`rect_test.mbt`，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 三后端全绿，验证并记录 `R-03` 结果，提交并推送 `origin main`。
 
-### M-02：圆角矩形、`Transform2D`、下游消费视角完备性与终态推送（状态：`待审`）
+### M-02：圆角矩形、`Transform2D`、下游消费视角完备性与终态推送（状态：`已完成`）
 - **可观察结果**：在 `src/math/` 补全 `CornerRadii`、`RoundedRect`（CSS Backgrounds-3 `effective_radii`、四分之一椭圆切角命中、同心 `outset`/`inset`）与 `Transform2D`（全部变换、复合、`around_origin`、快路径、奇异安全 `inverse`、点/向量与空安全 AABB 变换、`1e7 px` 大坐标精度），验证下游 Q-02/Q-03/Q-04 调用接口无缺口，生成并提交最终 `src/math/pkg.generated.mbti`，三后端 `bash scripts/ci.sh` 零警告全绿并推送 `origin main`。
 - **覆盖的 Task 要求**：`REQ-06`、`REQ-07`、`REQ-08`（及对 `REQ-01..REQ-05` 零回归）。
 - **前置里程碑**：`M-01`。
