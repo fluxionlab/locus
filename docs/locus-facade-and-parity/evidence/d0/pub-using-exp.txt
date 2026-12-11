@@ -1,0 +1,39 @@
+=== Experiment A: MoonBit 1.0 pub using (const + pub(all) enum + pub enum + fn) ===
+Finished. moon: ran 4 tasks, now up to date
+--- generated src/pkg.generated.mbti ---
+// Generated using `moon info`, DON'T EDIT IT
+package "exp/facade"
+
+import {
+  "exp/facade/sub",
+}
+
+// Values
+pub const MAGIC : UInt32 = 0x5344434C
+
+pub fn helper(@sub.Kind) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @sub {type Kind}
+
+pub using @sub {type ReadOnlyOp}
+
+// Traits
+--- check & test across native / js / wasm-gc ---
+Finished. moon: ran 4 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+Finished. moon: ran 4 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+Finished. moon: ran 4 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+=== Experiment B: Verify ./src/... rejection vs explicit PKGS --release ===
+Error: failed to run test for target Native
+
+Caused by:
+    0: Failed to canonicalize input filter directory `./src/...`
+    1: No such file or directory (os error 2)
+(confirmed non-zero exit for ./src/...)

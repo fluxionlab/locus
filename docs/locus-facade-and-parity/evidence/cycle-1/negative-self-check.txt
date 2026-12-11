@@ -1,0 +1,30 @@
+=== Static Purity & Boundary Checks ===
+extern in src/: 0 (PASS)
+direct subpackage refs in src/locus_test.mbt & README.mbt.md: 0 (PASS)
+.deps/delta diff: clean (PASS)
+
+=== Negative Self-Check A: Remove WIRE_MAGIC re-export from src/facade.mbt ===
+Negative Check A caught failure as expected (exit non-zero):
+Error: [4021]
+     ╭─[ /Users/draco/Work/fluxionlab/locus/main/src/README.mbt.md:164:30 ]
+     │
+ 164 │       assert_eq(hdr.magic(), @locus.WIRE_MAGIC)
+     │                              ────────┬────────  
+     │                                      ╰────────── Value WIRE_MAGIC not found in package `locus`.
+─────╯
+Error: [4021]
+     ╭─[ /Users/draco/Work/fluxionlab/locus/main/src/locus_test.mbt:311:13 ]
+     │
+ 311 │   assert_eq(@locus.WIRE_MAGIC, 0x5344434CU)
+     │             ────────┬────────  
+
+=== Negative Self-Check B: Corrupt README.mbt.md doctest assertion ===
+Negative Check B caught README doctest failure as expected (exit non-zero):
+[fluxionlab/locus] test README.mbt.md:16 ("readme: reactive scene graph and @delta bindings") failed: src/README.mbt.md:17:3-17:39@fluxionlab/locus FAILED: `"0.1.0" != "0.0.0"`
+diff:
+-"0.1.0" +"0.0.0"
+Total tests: 9, passed: 8, failed: 1.
+
+=== Post-Restore Sanity Check ===
+Total tests: 9, passed: 9, failed: 0.
+NEGATIVE_SELF_CHECKS: PASS

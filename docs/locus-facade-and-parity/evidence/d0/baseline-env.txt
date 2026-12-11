@@ -1,0 +1,29 @@
+=== Git Baseline ===
+c1691d308b774e5aab24d9ad166e8404782f855f
+## main...origin/main
+?? docs/locus-facade-and-parity/
+=== Toolchain ===
+moon 0.1.20261207 (454d7df 2026-12-07)
+v26.13.0
+=== Zero extern check ===
+ZERO extern in src/
+=== .deps/delta clean check ===
+## main...origin/main
+=== Subpackage Public Symbol Audit ===
+Exported types: 66 (collisions: 0)
+Exported top-level fns: 12, consts: 6, total vals: 18 (collisions: 0)
+  math: 10 types, 0 fns, 0 consts
+    types: Color, CornerRadii, Edges, GenArena, Rect, RoundedRect, SceneNodeId, Size, Transform2D, Vec2
+  primitive: 27 types, 0 fns, 0 consts
+    types: BlendMode, BoxShadow, BoxVisual, ClipShape, FillRule, FlattenedSubpath, GradientStop, ImageFit, ImageId, ImageVisual, LinearGradient, NodeVisual, Paint, PathCommand, PathVisual, PointerEvents, RadialGradient, ShapedTextId, StrokeAlignment, StrokeCap, StrokeJoin, StrokeStyle, TextDecoration, TextRunVisual, VectorPath, VectorPathBuilder, VisualKind
+  spatial: 3 types, 0 fns, 0 consts
+    types: DamageConfig, DamageTracker, SpatialIndex
+  scene: 3 types, 0 fns, 0 consts
+    types: LayoutUpdate, RetainedDiagnostics, SceneGraph
+  input: 13 types, 6 fns, 0 consts
+    types: DispatchResult, HitTestEntry, HitTestOptions, HitTestResult, KeyModifiers, ListenerHandle, MouseButton, PointerEvent, PointerEventContext, PointerEventKind, PointerInput, PointerRouter, RouterDiagnostics
+    fns: hit_test, hit_test_all, hit_test_with_stats, hit_test_xy, hit_test_xy_all, hit_test_xy_with_stats
+  display_list: 10 types, 6 fns, 6 consts
+    types: BuildStats, DisplayFrame, DisplayListConfig, RenderOp, StackBalanceError, StackKind, WireEncoder, WireError, WireHeader, WireRecordSpan
+    fns: build_display_list, build_display_list_with_stats, decode_frame, encode_frame, inspect_wire_layout, validate_stack_balance
+    consts: WIRE_ALIGNMENT, WIRE_FLAG_PIXEL_SNAPPED, WIRE_HEADER_BYTES, WIRE_MAGIC, WIRE_RECT_BYTES, WIRE_VERSION

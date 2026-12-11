@@ -1,0 +1,28 @@
+CLONE_HEAD=c1691d308b774e5aab24d9ad166e8404782f855f
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 17 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 150, passed: 150, failed: 0.
+==> All CI gates passed.
+CI_ELAPSED_MS=3261
+--- release --deny-warn (native) ---
+Total tests: 150, passed: 150, failed: 0.
+RELEASE_native_MS=6756
+--- release --deny-warn (js) ---
+Total tests: 150, passed: 150, failed: 0.
+RELEASE_js_MS=583
+--- release --deny-warn (wasm-gc) ---
+Total tests: 150, passed: 150, failed: 0.
+RELEASE_wasm-gc_MS=577
+TOTAL_CLEAN_CLONE_MS=11293

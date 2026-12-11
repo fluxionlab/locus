@@ -1,0 +1,12 @@
+Subpackage types: 66 (root re-exported: 66)
+Subpackage fns: 12, Root own fns: 7, Total root fns: 19
+Subpackage consts: 6, Total root consts: 6
+Total root public symbols: 91
+Root-defined structs/enums (should be 0): 0
+Missing types (0): 
+Extra types (0): 
+Missing fns (0): 
+Extra fns (0): 
+Missing consts (0): 
+Extra consts (0): 
+AUDIT_STATUS: PASS (91/91 symbols verified, 0 missing, 0 extra, 0 private slots leaked)
