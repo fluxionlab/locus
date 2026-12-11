@@ -1,4 +1,5 @@
 import {
+  "fluxionlab/delta/core" @delta_core,
   "fluxionlab/locus/math",
   "fluxionlab/locus/primitive",
   "fluxionlab/locus/scene",

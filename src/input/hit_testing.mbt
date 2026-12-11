@@ -102,14 +102,14 @@ pub struct HitTestOptions {
 /// transparent hit targets (`opacity == 0.0` or `fill = Paint::None`) are
 /// tested accurately.
 pub fn HitTestOptions::default() -> HitTestOptions {
-  { tolerance: None, use_spatial_index: false }
+  { tolerance: None, use_spatial_index: false, }
 }
 
 ///|
 /// Hit-test options enabling broad-phase spatial index pruning on clean frames
 /// (automatically falling back to exact full-tree traversal on dirty frames).
 pub fn HitTestOptions::spatial_pruned() -> HitTestOptions {
-  { tolerance: None, use_spatial_index: true }
+  { tolerance: None, use_spatial_index: true, }
 }
 
 ///|
@@ -118,7 +118,7 @@ pub fn HitTestOptions::new(
   tolerance~ : Double? = None,
   use_spatial_index~ : Bool = false,
 ) -> HitTestOptions {
-  { tolerance: sanitize_tolerance(tolerance), use_spatial_index }
+  { tolerance: sanitize_tolerance(tolerance), use_spatial_index, }
 }
 
 ///|
@@ -141,7 +141,7 @@ pub fn HitTestOptions::with_tolerance(
   self : HitTestOptions,
   tolerance : Double?,
 ) -> HitTestOptions {
-  { ..self, tolerance: sanitize_tolerance(tolerance) }
+  { ..self, tolerance: sanitize_tolerance(tolerance), }
 }
 
 ///|
@@ -150,7 +150,7 @@ pub fn HitTestOptions::with_spatial_index(
   self : HitTestOptions,
   use_spatial_index : Bool,
 ) -> HitTestOptions {
-  { ..self, use_spatial_index }
+  { ..self, use_spatial_index, }
 }
 
 ///|
@@ -169,8 +169,7 @@ fn build_pruned_adjacency(
     return None
   }
   let root = scene.root()
-  let allowed_children : Map[@math.SceneNodeId, Array[@math.SceneNodeId]] = Map(
-    [],
+  let allowed_children : Map[@math.SceneNodeId, Array[@math.SceneNodeId]] = Map([],
   )
   let seen : Map[@math.SceneNodeId, Bool] = Map([])
   let mut any_attached = false
@@ -227,15 +226,7 @@ fn order_pruned_children_reverse(
     let z = scene.z_index(cid).unwrap_or(0)
     by_z.push((z, cid))
   }
-  by_z.sort_by((a, b) => {
-    if a.0 > b.0 {
-      -1
-    } else if a.0 < b.0 {
-      1
-    } else {
-      0
-    }
-  })
+  by_z.sort_by((a, b) => if a.0 > b.0 { -1 } else if a.0 < b.0 { 1 } else { 0 })
   let mut has_tie = false
   for i = 1; i < m; i = i + 1 {
     if by_z[i].0 == by_z[i - 1].0 {
@@ -308,7 +299,7 @@ fn test_self_narrow_phase(
       let sz = scene.size(node).unwrap_or(@math.Size::zero())
       bv.contains_local_point(sz, local_pos)
     }
-    Path(pv) => pv.contains_local_point(local_pos, tolerance?=tolerance)
+    Path(pv) => pv.contains_local_point(local_pos, tolerance?)
     TextRun(tv) => {
       if !tv.is_visible() {
         return false
@@ -361,11 +352,11 @@ fn hit_test_walk(
     None => return
     Some(pt) => if pt.is_finite() { pt } else { return }
   }
-  path_stack.push({ node, local_pos })
+  path_stack.push({ node, local_pos, })
 
   // Clip gate in node's W_self local space applies to descendants only.
   if pe.tests_children() &&
-    vis.clip().contains_local_point(local_pos, tolerance?=tolerance) {
+    vis.clip().contains_local_point(local_pos, tolerance?) {
     match pruned_adj {
       None => {
         let ordered = scene.children_in_paint_order(node)
@@ -420,7 +411,12 @@ fn hit_test_walk(
 
   if pe.tests_self() &&
     test_self_narrow_phase(scene, node, vis, local_pos, tolerance) {
-    results.push({ target: node, local_pos, world_pos, path: path_stack.copy() })
+    results.push({
+      target: node,
+      local_pos,
+      world_pos,
+      path: path_stack.copy(),
+    })
   }
   ignore(path_stack.pop())
 }
@@ -498,7 +494,11 @@ pub fn hit_test_with_stats(
   options~ : HitTestOptions = HitTestOptions::default(),
 ) -> (HitTestResult?, Int32) {
   let (results, visited) = hit_test_exec(scene, world_pos, options, false)
-  let hit = if results.is_empty() { None } else { Some(results[0]) }
+  let hit : HitTestResult? = if results.is_empty() {
+    None
+  } else {
+    Some(results[0])
+  }
   (hit, visited)
 }
 
