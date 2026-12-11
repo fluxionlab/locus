@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/spatial"
+
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/scene",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct DamageTracker {
+  // private fields
+}
+pub fn DamageTracker::flush_merged(Self) -> @math.Rect?
+pub fn DamageTracker::new() -> Self
+pub fn DamageTracker::record_damage(Self, @math.Rect) -> Unit
+pub fn DamageTracker::record_node_damage(Self, @scene.SceneGraph, @math.SceneNodeId) -> Unit
+
+// Type aliases
+
+// Traits

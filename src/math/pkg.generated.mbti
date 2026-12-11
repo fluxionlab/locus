@@ -1,0 +1,64 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/math"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub struct Color {
+  rgba : UInt32
+}
+pub fn Color::from_rgba8(Byte, Byte, Byte, Byte) -> Self
+pub fn Color::transparent() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Rect {
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+}
+pub fn Rect::contains(Self, Vec2) -> Bool
+pub fn Rect::new(Double, Double, Double, Double) -> Self
+pub fn Rect::union(Self, Self) -> Self
+pub fn Rect::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct SceneNodeId {
+  // private fields
+}
+pub fn SceneNodeId::gen(Self) -> Int32
+pub fn SceneNodeId::index(Self) -> Int32
+pub fn SceneNodeId::new(Int32, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Transform2D {
+  a : Double
+  b : Double
+  c : Double
+  d : Double
+  tx : Double
+  ty : Double
+}
+pub fn Transform2D::identity() -> Self
+pub fn Transform2D::scale(Double, Double) -> Self
+pub fn Transform2D::transform_point(Self, Vec2) -> Vec2
+pub fn Transform2D::translate(Double, Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Vec2 {
+  x : Double
+  y : Double
+}
+pub fn Vec2::new(Double, Double) -> Self
+pub fn Vec2::zero() -> Self
+
+// Type aliases
+
+// Traits

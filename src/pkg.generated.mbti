@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/locus/display_list",
+  "fluxionlab/locus/input",
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+  "fluxionlab/locus/spatial",
+}
+
+// Values
+pub fn new_damage_tracker() -> @spatial.DamageTracker
+
+pub fn new_scene(@core.Runtime) -> @scene.SceneGraph
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @math {type Color}
+
+pub using @spatial {type DamageTracker}
+
+pub using @display_list {type DisplayListFrame}
+
+pub using @input {type HitTestResult}
+
+pub using @primitive {type NodeVisual}
+
+pub using @primitive {type Paint}
+
+pub using @input {type PointerEventKind}
+
+pub using @math {type Rect}
+
+pub using @display_list {type RenderOp}
+
+pub using @scene {type RetainedDiagnostics}
+
+pub using @scene {type SceneGraph}
+
+pub using @math {type SceneNodeId}
+
+pub using @primitive {type TextRunPrimitive}
+
+pub using @math {type Transform2D}
+
+pub using @math {type Vec2}
+
+// Traits

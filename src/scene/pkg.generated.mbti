@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/scene"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct RetainedDiagnostics {
+  active_nodes : Int32
+  active_bindings : Int32
+  created_nodes : Int32
+}
+pub fn RetainedDiagnostics::is_clean(Self) -> Bool
+
+pub struct SceneGraph {
+  // private fields
+}
+pub fn SceneGraph::apply_layout_frame(Self, @math.SceneNodeId, @math.Rect, content_width? : Double, content_height? : Double, shaped_text_id? : Int32) -> Unit
+pub fn SceneGraph::bind_visual_atom(Self, @core.OwnerScope, @math.SceneNodeId, @core.Atom[@primitive.NodeVisual]) -> Unit
+pub fn SceneGraph::content_size(Self, @math.SceneNodeId) -> @math.Vec2?
+pub fn SceneGraph::create_node(Self, rect? : @math.Rect, visual? : @primitive.NodeVisual, scope? : @core.OwnerScope) -> @math.SceneNodeId
+pub fn SceneGraph::diagnostics(Self) -> RetainedDiagnostics
+pub fn SceneGraph::is_alive(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::local_rect(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::local_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
+pub fn SceneGraph::new(@core.Runtime) -> Self
+pub fn SceneGraph::remove_node(Self, @math.SceneNodeId) -> Unit
+pub fn SceneGraph::runtime(Self) -> @core.Runtime
+pub fn SceneGraph::shaped_text_id(Self, @math.SceneNodeId) -> Int32?
+pub fn SceneGraph::visual(Self, @math.SceneNodeId) -> @primitive.NodeVisual?
+
+// Type aliases
+
+// Traits

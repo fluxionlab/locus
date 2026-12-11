@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/input"
+
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/scene",
+  "fluxionlab/locus/spatial",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn hit_test_single(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, @spatial.DamageTracker) -> HitTestResult?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct HitTestResult {
+  target : @math.SceneNodeId
+  local_point : @math.Vec2
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PointerEventKind {
+  Enter
+  Leave
+  Move
+  Down
+  Up
+  Wheel(delta_x~ : Double, delta_y~ : Double)
+}
+
+// Type aliases
+
+// Traits
