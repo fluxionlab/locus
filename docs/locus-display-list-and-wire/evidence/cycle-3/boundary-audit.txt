@@ -1,0 +1,50 @@
+merge_base: c74ef3ff3d756c0b06dd16f80d8f81534fd2f40f
+origin_main: c74ef3ff3d756c0b06dd16f80d8f81534fd2f40f
+head: f89347e96c93e0fb79b02fe6dd491c5ebe218794
+--- changed files (origin/main..HEAD) ---
+docs/locus-display-list-and-wire/evidence/cycle-1/acceptance-clean-clone.txt
+docs/locus-display-list-and-wire/evidence/cycle-1/boundary-audit.txt
+docs/locus-display-list-and-wire/evidence/cycle-1/ci.txt
+docs/locus-display-list-and-wire/evidence/cycle-2/acceptance-clean-clone.txt
+docs/locus-display-list-and-wire/evidence/cycle-2/boundary-audit.txt
+docs/locus-display-list-and-wire/evidence/cycle-2/ci.txt
+docs/locus-display-list-and-wire/evidence/d0/baseline-env-and-api-audit.txt
+docs/locus-display-list-and-wire/evidence/d0/clean-clone-ci.txt
+docs/locus-display-list-and-wire/evidence/d0/warm-ci.txt
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire-task.md
+docs/locus-display-list-and-wire/locus-display-list-and-wire.md
+docs/locus-display-list-and-wire/retro.md
+src/display_list/builder.mbt
+src/display_list/builder_test.mbt
+src/display_list/downstream_test.mbt
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/types.mbt
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_test.mbt
+src/display_list/wire_types.mbt
+--- out-of-scope check ---
+out_of_scope_count: 0
+--- extern keyword check in src/display_list/ ---
+extern_keyword_count: 0
+--- src/display_list/moon.pkg ---
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+  "moonbitlang/core/buffer",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/locus/spatial",
+} for "test"
+--- .deps/delta status ---
+delta_dirty_count: 0
+--- .mbti drift check ---
+mbti_untracked: 0

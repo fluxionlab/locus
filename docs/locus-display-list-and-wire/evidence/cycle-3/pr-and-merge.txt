@@ -1,0 +1,15 @@
+=== Pre-merge PR checks ===
+check (macos-latest)	pass	46s	https://github.com/fluxionlab/locus/actions/runs/48839869511/job/150176589485	
+check (ubuntu-latest)	pass	33s	https://github.com/fluxionlab/locus/actions/runs/48839869511/job/150176590055	
+=== Merging PR #3 (--merge, no --delete-branch) ===
+=== Fetching origin ===
+From github.com:fluxionlab/locus
+   c74ef3f..e925df3  main       -> origin/main
+=== Current worktree branch ===
+locus-display-list-and-wire
+=== PR head ancestor verification ===
+pr_head: f89347e96c93e0fb79b02fe6dd491c5ebe218794
+origin/main: e925df3045af649f605b3c04581d52624798a8ae
+is_ancestor: 0 (YES)
+=== gh pr view 3 (JSON) ===
+{"baseRefName":"main","headRefName":"locus-display-list-and-wire","headRefOid":"f89347e96c93e0fb79b02fe6dd491c5ebe218794","mergeCommit":{"oid":"e925df3045af649f605b3c04581d52624798a8ae"},"mergedAt":"2026-12-11T17:52:10Z","number":3,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-11T17:46:43Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48839869511/job/150176590055","name":"check (ubuntu-latest)","startedAt":"2026-12-11T17:46:10Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-11T17:51:44Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/48839869511/job/150176589485","name":"check (macos-latest)","startedAt":"2026-12-11T17:50:58Z","status":"COMPLETED","workflowName":"CI"}],"title":"locus display list and wire","url":"https://github.com/fluxionlab/locus/pull/3"}

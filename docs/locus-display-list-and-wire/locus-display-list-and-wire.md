@@ -238,7 +238,7 @@ next-step: M-03 / Step 1
 - **初始步划分**：
   - `M-02 / Step 1`：新增 `src/display_list/wire.mbt`（或拆分为 `wire_types.mbt`/`wire_encode.mbt`/`wire_decode.mbt`）、更新 `src/display_list/moon.pkg` 加入 `moonbitlang/core/buffer`、新增 `src/display_list/wire_test.mbt` 与 `src/display_list/downstream_test.mbt`，执行 `bash scripts/update-mbti.sh && bash scripts/ci.sh`，自查并推送检查点至 `origin locus-display-list-and-wire`，标 `M-02` 为 `待审`。
 
-### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与 `origin/main` 干净克隆终验（状态：`开放`）
+### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与 `origin/main` 干净克隆终验（状态：`待审`）
 - **可观察的结果**：将最新 `origin/main` 合并进 `locus-display-list-and-wire`（`git merge origin/main`，不用 rebase；冲突按仓库规则解决，共享台账与清单取并集），本地 `bash scripts/ci.sh` 三后端全绿，执行 `git push -u origin locus-display-list-and-wire`、`gh pr create --fill`、`gh pr checks --watch` 全绿、`gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由验收者在 `origin/main` 的干净克隆上独立运行 `bash scripts/ci.sh` 核验全部核心目标与约束通过。
 - **覆盖的 Task 要求**：`REQ-08`（合入 `main` 与 `origin/main` 干净克隆终验）。
 - **前置里程碑**：`M-02`。
