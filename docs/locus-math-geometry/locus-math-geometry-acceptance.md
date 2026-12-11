@@ -49,4 +49,16 @@
 
 ## 工作者提案
 
-（待 Cycle 2 工作者填写）
+- **本步做了什么**（代码检查点提交 `16ae546ae04fa58449aa36cb74357324a261c64b`）：
+  1. 在 `src/math/rect.mbt` 新增 `#valtype` + `#derive(Eq, Hash, Debug)` 私有字段类型 `CornerRadii` 与 `RoundedRect`（覆盖 `REQ-06`、`D-06`）：单角任一轴 `<= 0.0` 或非有限规范化为尖角 `(0.0, 0.0)`；空矩形规范化为 `RoundedRect::empty()` 且 `effective_radii() == CornerRadii::zero()`；实现 CSS Backgrounds-3 §5.5 等比缩放 `effective_radii()`（含超大 `1e308` 半径防和溢出）、半开外接框叠加四分之一椭圆不等式的精确 `contains_point(Vec2)`，以及以 `effective_radii()` 为基准且保持尖角不变的同心 `outset(Edges)` / `inset(Edges)` / `inflate` / `translate`。
+  2. 新建 `src/math/transform.mbt` 实现 `#valtype` + `#derive(Eq, Hash, Debug)` 私有字段 3×2 `Double` 精度仿射变换矩阵 `Transform2D`（覆盖 `REQ-07`、`D-07`）：包含 `identity`、`from_components`、`translate`、`translate_vec`、`scale`、`scale_uniform`、`rotate`（Y 向下顺时针弧度为正）、`skew`、`skew_factors`、列向量复合 `mul`/`compose`/`Mul`、防大坐标抵消的 `around_origin`、`is_identity`/`is_translation_only` 快路径、`determinant`、尺度无关条件数保护的奇异安全 `inverse() -> Transform2D?`、`transform_point`、`transform_vector` 与空安全/溢出安全 `transform_rect_aabb`。
+  3. 编写三组黑盒单测：`src/math/rounded_rect_test.mbt`、`src/math/transform_test.mbt` 与面向 `R-04` 退休的 `src/math/downstream_test.mbt`（覆盖 Q-02 `src/primitive/`、Q-03 `src/spatial/`、Q-04 `src/scene/` 双矩阵运动学与 `user_tag` ABA、Q-05 圆角滚动裁剪命中、Q-06 像素对齐与二进制字段提取）。
+  4. 执行 `bash scripts/update-mbti.sh` 更新并跟踪最终 `src/math/pkg.generated.mbti`，运行 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `29/29` 全部通过且零警告；在临时副本上完成 3 项负向变异自查（分别破坏圆角切角判定、旋转顺时针符号与求逆条件数门控，均被测试拦截，还原后全绿）；将 `M-02` 标为 `待审` 并推送 `origin main`。
+- **实际投入**：约 `5 min`（与预计 `3–6 min` 一致）。
+- **对照预期的完成情况**：
+  1. 推进预期 1（`REQ-06`–`REQ-08` 交付与 `R-04` 退休）：已完成 `CornerRadii`、`RoundedRect`、`Transform2D`、黑盒与下游消费测试及 `.mbti` 更新，证据落盘于 `docs/locus-math-geometry/evidence/cycle-2/{ci.txt,boundary-and-mbti-check.txt,r04-downstream-audit.txt}`，`M-02` 已标为 `待审`。
+  2. 门禁预期 2（三后端全绿与边界纯净）：本地 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端均 `29/29 passed, 0 failed` 零警告，`.mbti` 零漂移且无裸 `SceneNodeId` 构造器，`git diff fcd0d6e..HEAD --name-only` 仅含 `src/math/` 与 `docs/locus-math-geometry/`，`.deps/delta` 零改动，提交将推送至 `origin main`；留待 Cycle 2 验收者在干净克隆上独立判定。
+- **进度量的本步值及来源**：待验收者独立判定；工作者自测 `REQ-01`–`REQ-08` 全部 8 项均具备对应实现与通过证据（来源：`docs/locus-math-geometry/evidence/cycle-2/ci.txt`、`boundary-and-mbti-check.txt`、`r04-downstream-audit.txt`）。
+- **下一步提案及理由**：请 Cycle 2 验收者在最后提交的干净克隆上执行 `M-02` 及全任务终态独立核验（三后端 `bash scripts/ci.sh`、边界与 `.mbti` 核查、`R-04` 下游接口完备性复核、`HEAD == origin/main` 同步检查）。若全部通过且无阻塞缺陷，可将 `M-02` 标为 `已完成`、`R-04` 标为 `已退休`、`requirements_verified` 推进至 `8`，并按验收者段第 10 条给出 `已完成` 终态结论。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无（设计 `D-01`–`D-07` 与 `M-02` 验收口径完整明确，无未决歧义）。

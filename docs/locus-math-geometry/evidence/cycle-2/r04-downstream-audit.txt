@@ -1,0 +1,69 @@
+R-04 Downstream Interface Completeness Audit & Self-Check Report (Cycle 2 / M-02)
+=================================================================================
+Code checkpoint commit: 16ae546ae04fa58449aa36cb74357324a261c64b
+Authoritative interface: src/math/pkg.generated.mbti (243 lines, 10 exported types)
+Black-box consumer suite: src/math/downstream_test.mbt (3 tests, 100% pass on native / js / wasm-gc)
+
+1. Downstream Package API Matrix (vs prompt/locus.md Q-02..Q-06)
+-----------------------------------------------------------------
+- Q-02 (`src/primitive/`):
+  * Color: from_rgba, from_rgb, from_rgba8, from_rgb8, from_u32_rgba, r/g/b/a,
+    with_alpha, multiply_opacity, is_transparent, is_opaque, transparent/black/white,
+    to_rgba8, to_u32_rgba, to_premultiplied, from_premultiplied, to_premultiplied_rgba8,
+    Eq/Hash/Debug. [VERIFIED]
+  * Vec2: new, try_new, zero, splat, x/y, add/+, sub/-, neg/-, scale, dot, cross,
+    length, length_squared, distance, distance_squared, normalize, lerp, min, max,
+    abs, is_finite, is_zero, Eq/Hash/Debug. [VERIFIED]
+  * Size: new, zero, splat, width, height, is_empty, is_finite, area, perimeter,
+    scale, min, max, to_vec2, Eq/Hash/Debug. [VERIFIED]
+  * Edges: new, zero, all, symmetric, top/right/bottom/left, horizontal/vertical,
+    is_zero, clamp_non_negative, add/+, max, Eq/Hash/Debug. [VERIFIED]
+  * Rect: empty, new, from_origin_size, from_ltrb, from_points, x/y/width/height,
+    min_x/min_y/max_x/max_y, origin, size, center, is_empty, union, intersection,
+    intersects, contains_point, contains_rect, translate/translate_xy, inflate,
+    outset, inset, snap_to_pixel_grid, Eq/Hash/Debug. [VERIFIED]
+  * CornerRadii & RoundedRect: zero, uniform, from_corners, from_elliptical,
+    top_left/top_right/bottom_right/bottom_left, is_zero, scale; empty, new,
+    from_rect, uniform, rect, radii, is_empty, is_rect, effective_radii,
+    contains_point, translate, inflate, outset, inset, Eq/Hash/Debug. [VERIFIED]
+
+- Q-03 (`src/spatial/`):
+  * SceneNodeId: Eq/Hash (verified as Map[SceneNodeId, Rect] key), Debug,
+    none, is_valid, is_none, index, gen. [VERIFIED]
+  * Rect: SAH BVH & DamageTracker metrics (area, perimeter, union, intersection,
+    intersects, contains_point, contains_rect, is_empty, min_x/min_y/max_x/max_y,
+    center, inflate). [VERIFIED]
+  * Vec2: point query coordinates. [VERIFIED]
+
+- Q-04 (`src/scene/`):
+  * GenArena[T]: new, alloc, alloc_with, get, set, update, remove, contains,
+    active_count, is_empty, capacity, clear, each, ids. [VERIFIED]
+  * SceneNodeId cross-crate user_tag: to_u64 / from_u64 lossless round-trip &
+    ABA stale generation rejection on slot reuse. [VERIFIED]
+  * Transform2D dual-matrix kinematics (W_self vs W_children): identity,
+    translate/translate_vec, scale/scale_uniform, rotate, skew/skew_factors,
+    mul/compose/Mul, around_origin, is_identity, is_translation_only,
+    determinant, inverse (singularity-safe), transform_point, transform_vector,
+    transform_rect_aabb (IME local_to_world_rect & rendered_world_aabb). [VERIFIED]
+
+- Q-05 (`src/input/`) & Q-06 (`src/display_list/`):
+  * Inverse hit-test through scrolled container with RoundedRect quarter-ellipse
+    clip rejection. [VERIFIED]
+  * Display list pixel alignment (Rect::snap_to_pixel_grid), 6-Double matrix
+    component extraction (a/b/c/d/e/f), and RGBA8/premultiplied color extraction
+    for 8-byte aligned wire encoding. [VERIFIED]
+
+2. Interface Gaps Identified
+----------------------------
+None. All required symbols for Q-02, Q-03, Q-04, Q-05, and Q-06 are present and
+verified through black-box tests in `src/math/downstream_test.mbt`.
+
+3. Negative Mutation Self-Check (Temp Copy, Native Target)
+----------------------------------------------------------
+- Mutation 1 (relax RoundedRect quarter-ellipse threshold > 1.0 to > 100.0):
+  CAUGHT (3 tests failed in rounded_rect_test.mbt and downstream_test.mbt).
+- Mutation 2 (invert Transform2D::rotate sign from CW to CCW):
+  CAUGHT (1 test failed in transform_test.mbt).
+- Mutation 3 (disable Transform2D::inverse condition-number guard):
+  CAUGHT (1 test failed in transform_test.mbt).
+- Restored codebase: 29/29 passed across native / js / wasm-gc via bash scripts/ci.sh.

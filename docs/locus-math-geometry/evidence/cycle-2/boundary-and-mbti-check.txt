@@ -1,0 +1,62 @@
+=== Commit ===
+16ae546ae04fa58449aa36cb74357324a261c64b
+
+=== git diff fcd0d6e..HEAD --name-only ===
+docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt
+docs/locus-math-geometry/evidence/cycle-1/boundary-and-mbti-check.txt
+docs/locus-math-geometry/evidence/cycle-1/ci.txt
+docs/locus-math-geometry/evidence/cycle-1/r03-valtype-probe.txt
+docs/locus-math-geometry/evidence/d0/clean-clone-ci.txt
+docs/locus-math-geometry/evidence/d0/env-and-stdlib.txt
+docs/locus-math-geometry/locus-math-geometry-acceptance.md
+docs/locus-math-geometry/locus-math-geometry-review.md
+docs/locus-math-geometry/locus-math-geometry-task.md
+docs/locus-math-geometry/locus-math-geometry.md
+docs/locus-math-geometry/retro.md
+src/math/downstream_test.mbt
+src/math/handle.mbt
+src/math/handle_test.mbt
+src/math/handle_wbtest.mbt
+src/math/moon.pkg
+src/math/pkg.generated.mbti
+src/math/primitives.mbt
+src/math/primitives_test.mbt
+src/math/rect.mbt
+src/math/rect_test.mbt
+src/math/rounded_rect_test.mbt
+src/math/transform.mbt
+src/math/transform_test.mbt
+
+=== src/math/moon.pkg ===
+import {
+  "moonbitlang/core/math" @core_math,
+}
+
+import {
+  "moonbitlang/core/double",
+} for "test"
+
+=== Check no extern in src/math/ ===
+(none - 100% pure MoonBit)
+
+=== Check no raw (Int32, Int32) -> SceneNodeId constructor in pkg.generated.mbti ===
+78:pub fn[T] GenArena::alloc(Self[T], T) -> SceneNodeId
+79:pub fn[T] GenArena::alloc_with(Self[T], (SceneNodeId) -> T) -> SceneNodeId
+82:pub fn[T] GenArena::contains(Self[T], SceneNodeId) -> Bool
+83:pub fn[T] GenArena::each(Self[T], (SceneNodeId, T) -> Unit) -> Unit
+84:pub fn[T] GenArena::get(Self[T], SceneNodeId) -> T?
+85:pub fn[T] GenArena::ids(Self[T]) -> Array[SceneNodeId]
+88:pub fn[T] GenArena::remove(Self[T], SceneNodeId) -> T?
+89:pub fn[T] GenArena::set(Self[T], SceneNodeId, T) -> Bool
+90:pub fn[T] GenArena::update(Self[T], SceneNodeId, (T) -> T) -> Bool
+147:pub struct SceneNodeId {
+150:pub fn SceneNodeId::from_u64(UInt64) -> Self
+151:pub fn SceneNodeId::gen(Self) -> Int32
+152:pub fn SceneNodeId::index(Self) -> Int32
+153:pub fn SceneNodeId::is_none(Self) -> Bool
+154:pub fn SceneNodeId::is_valid(Self) -> Bool
+155:pub fn SceneNodeId::none() -> Self
+156:pub fn SceneNodeId::to_u64(Self) -> UInt64
+
+=== Check .deps/delta clean ===
+delta_clean=true

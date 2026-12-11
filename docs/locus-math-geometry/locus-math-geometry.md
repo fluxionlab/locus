@@ -167,7 +167,7 @@ next-step: M-02 / Step 1：在 src/math/ 实现 CornerRadii/RoundedRect（CSS Ba
 - **初始步划分**：
   - **M-01 / Step 1**：创建 `src/math/moon.pkg`、`handle.mbt`、`primitives.mbt`、`rect.mbt`（不含圆角，圆角在 `M-02`）与全面黑盒测试 `handle_test.mbt`、`primitives_test.mbt`、`rect_test.mbt`，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 三后端全绿，验证并记录 `R-03` 结果，提交并推送 `origin main`。
 
-### M-02：圆角矩形、`Transform2D`、下游消费视角完备性与终态推送（状态：`开放`）
+### M-02：圆角矩形、`Transform2D`、下游消费视角完备性与终态推送（状态：`待审`）
 - **可观察结果**：在 `src/math/` 补全 `CornerRadii`、`RoundedRect`（CSS Backgrounds-3 `effective_radii`、四分之一椭圆切角命中、同心 `outset`/`inset`）与 `Transform2D`（全部变换、复合、`around_origin`、快路径、奇异安全 `inverse`、点/向量与空安全 AABB 变换、`1e7 px` 大坐标精度），验证下游 Q-02/Q-03/Q-04 调用接口无缺口，生成并提交最终 `src/math/pkg.generated.mbti`，三后端 `bash scripts/ci.sh` 零警告全绿并推送 `origin main`。
 - **覆盖的 Task 要求**：`REQ-06`、`REQ-07`、`REQ-08`（及对 `REQ-01..REQ-05` 零回归）。
 - **前置里程碑**：`M-01`。
