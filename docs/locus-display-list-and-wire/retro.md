@@ -1,0 +1,91 @@
+# locus-display-list-and-wire 运行记录
+
+本任务属于队列 `/Users/draco/Work/fluxionlab/locus/main/prompt/locus.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `/Users/draco/Work/fluxionlab/locus/main/prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 chat（执行 `bash /Users/draco/Work/fluxionlab/locus/main/prompt/skill/new_antigravity_session.sh -w /Users/draco/Work/fluxionlab/locus/main --model gemini-4-neon-high "Please execute /Users/draco/Work/fluxionlab/locus/main/prompt/locus.md"`），只要启动并确认输出 conversationId 就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+
+- 生成印记：`generated-by: orchestrated-task | template-sha256: 3fd969da1032 | generated-at: 2026-12-12`
+- 执行环境说明：Antigravity（主 agent 与子角色均运行于 `Gemini 4 Neon / High`；子角色经原生 `invoke_subagent(TypeName="self", Model="inherit")` 隔离启动，续用与问答经 `send_message` 执行；执行环境不自动报告 token/费用，用量字段统一记「无」）。
+
+## 立项 d0 — 主 agent
+
+- **轮次与角色**：立项 `d0` / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成任务文件 `docs/locus-display-list-and-wire/locus-display-list-and-wire-task.md`（A 类，3 条核心目标、8 项编号要求）、设计文档 `docs/locus-display-list-and-wire/locus-display-list-and-wire.md`（七部分完整，5 条决定 `D-01`–`D-05`，5 条风险 `R-01`–`R-05` 中 2 条立项期义务已通过源码/标准库审计与干净克隆三后端基线切片实测退休，3 个里程碑 `M-01`/`M-02`/`M-03`，`C = 3`）及基线切片证据落盘，准备派发首次立项独立评审。
+- **上一轮预期核对**：无（首次立项）。
+- **本轮预期与预计投入**：
+  1. 独立评审在核验 `D-01`–`D-05`、三份验收契约、基线切片证据及 `M-01`/`M-02`/`M-03` 计划后，给出明确账本结论（预计评审墙钟 `~2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/evidence/d0/baseline-env-and-api-audit.txt`、`docs/locus-display-list-and-wire/evidence/d0/warm-ci.txt`、`docs/locus-display-list-and-wire/evidence/d0/clean-clone-ci.txt`、`docs/locus-display-list-and-wire/locus-display-list-and-wire.md`。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：派发独立评审（首次立项的评审）。
+
+## 立项评审 d0 — 独立评审
+
+- **轮次与角色**：立项评审 `d0` / 独立评审（首次立项的评审）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`需要修订`（`design-round: 1/3`）；登记 `3` 项阻塞问题（`L-01`、`L-02`、`L-03`）与 `2` 项注意事项（`L-04`、`L-05`）。其余三项评审条件（契约字段与 8 字节布局核算、基线切片与实测估算、风险清单与 `M-01` 竖切）均独立核验满足。
+- **上一轮预期核对**：
+  1. 「独立评审在核验 `D-01`–`D-05`、三份验收契约、基线切片证据及 `M-01`/`M-02`/`M-03` 计划后，给出明确账本结论（预计评审墙钟 `~2–3 min`）」→ **命中**（已在账本给出明确结论 `需要修订` 与证据，墙钟约 `~3 min`；证据：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`）。
+- **本轮预期与预计投入**：
+  1. 主 agent 在 `d1` 存快照 `design-d1` 后，通过修订 `D-02`、`D-03`、`D-05` 一次性闭合 `L-01`、`L-02`、`L-03` 全部三项阻塞问题且不破坏 `D-04` 24 字节帧头与 8 字节自然对齐布局（预计再设计 `~2–3 min`，复审 `~2 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`、`src/scene/kinematics.mbt`（L741–801）、`src/scene/scene_graph.mbt`（L597–626）、`src/scene/kinematics_test.mbt`（L435、L759）、`src/math/rect.mbt`（L323–338、L524–530）、`src/primitive/paint.mbt`（L40–75）、`src/primitive/handle.mbt`、`docs/l2-architecture-and-seam-contract.md`（§2.2）、`docs/locus-scene-graph/retro.md`，以及本轮实测 `bash scripts/ci.sh`（三后端 `102/102` 通过、零警告）。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：主 agent 进入 `d1` 再设计，闭合 `L-01`、`L-02`、`L-03` 后再次派发独立评审。
+
+## 立项再设计 d1 — 主 agent
+
+- **轮次与角色**：立项再设计 `d1` / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：按 `d0` 独立评审结论完成 `snapshot design-d1`，逐项修复全部 `3` 项阻塞问题（`L-01`：剥离遍历统计至 `BuildStats`、`DisplayFrame` 与 24 字节协议 1:1 同构；`L-02`：明确 `RenderOp` 为包外只读 `pub enum` 并经智能构造器净化全量浮点入口及 `from_parts` 过滤空脏矩形；`L-03`：移除 `scene.root()` 门控豁免实现全树统一可见性/全透明/脏区剪枝）并在评审账本中全部置为 `closed`；未将非阻塞注意事项 `L-04`/`L-05` 写入设计（遵守「再设计」第 3 条）。
+- **上一轮预期核对**：
+  1. `d0` 独立评审预期主 agent 在 `d1` 存快照并一次性闭合 `L-01`–`L-03` 且不破坏 `D-04` 布局（预计再设计 `~2–3 min`）→ 准备交由 `d1` 独立评审核验（本轮实际墙钟 `~2 min`）。
+- **本轮预期与预计投入**：
+  1. `d1` 独立评审经 `diff design-d1` 逐项复核 `L-01`–`L-03` 后，四项评审条件全部成立并给出 `通过` 结论、将 `status` 置为 `实现中`、`next-step` 置为 `M-01 / Step 1`（预计复审墙钟 `~2 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/evidence/snapshots/design-d1`、`docs/locus-display-list-and-wire/locus-display-list-and-wire.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：派发独立评审（首次立项的评审，`d1`）。
+
+## 立项评审 d1 — 独立评审
+
+- **轮次与角色**：立项评审 `d1` / 独立评审（首次立项的评审）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`通过`（`status` 已置为 `实现中`，`next-step` 已置为 `M-01 / Step 1`）；经 `diff design-d1` 与上游源码/MoonBit 1.0 标准库复核，上一轮全部 `3` 项阻塞问题（`L-01`、`L-02`、`L-03`）均已有效闭合且未引入新阻塞问题，四项评审条件全部成立。
+- **上一轮预期核对**：
+  1. 「`d1` 独立评审经 `diff design-d1` 逐项复核 `L-01`–`L-03` 后，四项评审条件全部成立并给出 `通过` 结论、将 `status` 置为 `实现中`、`next-step` 置为 `M-01 / Step 1`（预计复审墙钟 `~2 min`）」→ **命中**（四项条件均成立，已置状态并写入 `M-01 / Step 1` 验收预期，墙钟约 `~2 min`；证据：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire.md`）。
+- **本轮预期与预计投入**：
+  1. `M-01 / Step 1` 工作者交付 `src/display_list/` 构建器与 `builder_test.mbt`、`pkg.generated.mbti` 并推送检查点至 `origin locus-display-list-and-wire`，经 Cycle 1 验收者在干净克隆上运行 `bash scripts/ci.sh` 三后端全绿、零警告、隔离边界与 `REQ-01`–`REQ-04` 全部成立并退休 `R-03`（预计工作者 `~6–8 min`，验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`、`docs/locus-display-list-and-wire/evidence/snapshots/design-d1/locus-display-list-and-wire.md`、`~/.moon/lib/core/json/pkg.generated.mbti`、`src/math/rect.mbt`、`src/math/transform.mbt`、`src/primitive/handle.mbt`、`src/primitive/paint.mbt`、`src/scene/kinematics.mbt`。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：主 agent 派发 `M-01 / Step 1` 工作者进入实现期。
+
+## Cycle 1 派发（M-01 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 1` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `d1` 独立评审结论为 `通过`，状态头（`status: 实现中`、`next-step: M-01 / Step 1`）与验收记录一致，正式派发 `M-01 / Step 1` 工作者。
+- **上一轮预期核对**：`d1` 独立评审已按主 agent `d1` 预期经 `diff design-d1` 逐项复核 `L-01`–`L-03` 并给出 `通过`、将 `status` 置为 `实现中`、`next-step` 置为 `M-01 / Step 1` → **命中**（证据：`docs/locus-display-list-and-wire/locus-display-list-and-wire-review.md`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`）。
+- **本轮预期与预计投入**：遵循 `d1` 独立评审写入验收记录的 Cycle 1 预期（工作者 `~6–8 min`，验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-01 / Step 1` 工作者完成检查点提交与「工作者提案」。
+
+## Cycle 1 工作（M-01 / Step 1）— 工作者
+
+- **轮次与角色**：`Cycle 1` / 工作者（`M-01 / Step 1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-01 / Step 1` 全部实现、自查与全量三后端门禁，提交代码检查点 `2c7d81bbf2fa7a92dfd1bc50a6159bb2a7dc9cab` 并推送分支至 `origin locus-display-list-and-wire`，将 `M-01` 标为 `待审` 并写入「工作者提案」交 Cycle 1 验收者独立复验。
+- **上一轮预期核对**：本角色不判定自身完成，对照 `d1` 独立评审写入验收记录的 Cycle 1 预期已备齐全部产物与证据（`native`/`js`/`wasm-gc` 三后端 `113/113` 全绿、零警告、`.mbti` 零漂移、隔离边界与零 `extern` 核查通过、墙钟 `~5 min` 落在预计 `~6–8 min` 内），交验收者独立判定。
+- **本轮预期与预计投入**：遵循验收记录（待 Cycle 1 验收者在干净克隆上复验，预计验收墙钟 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：代码检查点 `2c7d81bbf2fa7a92dfd1bc50a6159bb2a7dc9cab`、`src/display_list/{moon.pkg,types.mbt,builder.mbt,builder_test.mbt,pkg.generated.mbti}`、`docs/locus-display-list-and-wire/evidence/cycle-1/ci.txt`、`docs/locus-display-list-and-wire/evidence/cycle-1/boundary-audit.txt`、`docs/locus-display-list-and-wire/locus-display-list-and-wire-acceptance.md`（「工作者提案」）。
+- **本轮用量**：无
+- **活动墙钟**：~5 min
+- **下一步**：交由主 agent 派发 Cycle 1 验收者对 `M-01` 进行干净克隆独立核验。

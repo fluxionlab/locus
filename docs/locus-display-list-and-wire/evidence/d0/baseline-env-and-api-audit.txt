@@ -1,0 +1,97 @@
+=== Git Baseline ===
+c74ef3ff3d756c0b06dd16f80d8f81534fd2f40f
+locus-display-list-and-wire
+?? docs/locus-display-list-and-wire/
+
+=== Toolchain ===
+moon 0.1.20261207 (454d7df 2026-12-07)
+v26.13.0
+github.com
+  ✓ Logged in to github.com account sskyy (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************
+  - Token scopes: 'gist', 'read:org', 'repo'
+
+=== .deps/delta ===
+lrwxr-xr-x@ 1 draco  staff  34 Dec 12 00:53 .deps/delta -> /Users/draco/Work/fluxionlab/delta
+
+=== GitHub Actions CI ===
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout fluxionlab/delta into .deps/delta
+        uses: actions/checkout@v4
+        with:
+          repository: fluxionlab/delta
+          ref: main
+          path: .deps/delta
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run CI gates
+        run: bash scripts/ci.sh
+
+=== MoonBit core/buffer & builtin LE/IEEE-754 APIs ===
+pub fn Buffer::Buffer(capacity? : Int32) -> Self
+pub fn Buffer::length(Self) -> Int32
+pub fn Buffer::reset(Self) -> Unit
+pub fn Buffer::to_bytes(Self) -> Bytes
+pub fn Buffer::write_byte(Self, Byte) -> Unit
+pub fn Buffer::write_bytesview(Self, BytesView) -> Unit
+pub fn Buffer::write_double_le(Self, Double) -> Unit
+pub fn Buffer::write_int_le(Self, Int32) -> Unit
+pub fn Buffer::write_uint64_le(Self, UInt64) -> Unit
+pub fn Buffer::write_uint_le(Self, UInt32) -> Unit
+pub fn Int32::reinterpret_as_uint(Int32) -> UInt32
+pub fn UInt32::reinterpret_as_int(UInt32) -> Int32
+pub fn UInt64::reinterpret_as_double(UInt64) -> Double
+pub fn UInt64::reinterpret_as_int64(UInt64) -> Int64
+pub fn Double::is_inf(Double) -> Bool
+pub fn Double::is_nan(Double) -> Bool
+pub fn Double::reinterpret_as_i64(Double) -> Int64
+pub fn Double::reinterpret_as_int64(Double) -> Int64
+pub fn Double::reinterpret_as_u64(Double) -> UInt64
+pub fn Double::reinterpret_as_uint64(Double) -> UInt64
+
+=== Upstream src/scene API check for Q-06 ===
+pub fn SceneGraph::ancestor_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::children_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::children_in_paint_order(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
+pub fn SceneGraph::contains(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::first_baseline(Self, @math.SceneNodeId) -> Double?
+pub fn SceneGraph::flush_frame(Self, viewport? : @math.Rect) -> Array[@math.Rect]
+pub fn SceneGraph::is_effectively_visible(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::local_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
+pub fn SceneGraph::rect(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::rendered_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::root(Self) -> @math.SceneNodeId
+pub fn SceneGraph::scroll_offset(Self, @math.SceneNodeId) -> @math.Vec2?
+pub fn SceneGraph::self_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::shaped_text(Self, @math.SceneNodeId) -> @primitive.ShapedTextId?
+pub fn SceneGraph::size(Self, @math.SceneNodeId) -> @math.Size?
+pub fn SceneGraph::subtree_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SceneGraph::transform_origin(Self, @math.SceneNodeId) -> @math.Vec2?
+pub fn SceneGraph::visible(Self, @math.SceneNodeId) -> Bool?
+pub fn SceneGraph::visual(Self, @math.SceneNodeId) -> @primitive.NodeVisual?
+pub fn SceneGraph::world_children_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
+pub fn SceneGraph::world_self_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
