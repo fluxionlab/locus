@@ -1,0 +1,10 @@
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/locus/spatial",
+} for "test"
