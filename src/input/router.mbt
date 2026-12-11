@@ -463,47 +463,38 @@ pub fn PointerRouter::remove_pointer(
 }
 
 ///|
-fn PointerRouter::is_node_referenced_by_later_pointers(
+/// Returns `true` when ANY active pointer in `self.pointers` still references
+/// `node` in its `captured_node` or `hover_path`.
+fn PointerRouter::is_node_referenced_by_any_pointer(
   self : PointerRouter,
   node : @math.SceneNodeId,
-  pointer_ids : Array[Int32],
-  start_idx : Int32,
 ) -> Bool {
-  for k = start_idx; k < pointer_ids.length(); k = k + 1 {
-    match self.pointers.get(pointer_ids[k]) {
-      None => ()
-      Some(st) => {
-        if st.captured_node == Some(node) {
-          return true
-        }
-        if node_in_array(st.hover_path, node) {
-          return true
-        }
-      }
+  let mut referenced = false
+  self.pointers.each((_, st) => {
+    if referenced {
+      return
     }
-  }
-  false
+    if st.captured_node == Some(node) || node_in_array(st.hover_path, node) {
+      referenced = true
+    }
+  })
+  referenced
 }
 
 ///|
-fn PointerRouter::cleanup_or_defer_dead_node(
+/// Single authoritative automatic dead-node listener cleanup gate:
+/// removes `node`'s listener bucket (and disposes its `@delta` child scopes)
+/// ONLY when `!scene.contains(node)` AND no active pointer still references
+/// `node` in `captured_node` or `hover_path`.
+fn PointerRouter::cleanup_dead_node_if_unreferenced(
   self : PointerRouter,
   scene : @scene.SceneGraph,
   node : @math.SceneNodeId,
-  later_pointer_ids : Array[Int32],
-  later_start_idx : Int32,
-  deferred_dead_nodes : Array[@math.SceneNodeId],
 ) -> Unit {
   if scene.contains(node) {
     return
   }
-  if self.is_node_referenced_by_later_pointers(
-      node, later_pointer_ids, later_start_idx,
-    ) {
-    if !node_in_array(deferred_dead_nodes, node) {
-      deferred_dead_nodes.push(node)
-    }
-  } else {
+  if !self.is_node_referenced_by_any_pointer(node) {
     ignore(self.remove_node_listeners(node))
   }
 }
@@ -655,9 +646,9 @@ fn PointerRouter::snapshot_capture_local_if_live(
 ///|
 /// Reconciles `state.hover_path` against `hit_opt` using exact LCA diffing:
 /// 1. `Leave` strictly bottom-up (non-bubbling) from `old_path[last]` to
-///    `old_path[lca]`, immediately cleaning any dead node bucket after its
-///    `Leave` completes (or deferring until later pointers in `sync_hover`
-///    finish referencing it).
+///    `old_path[lca]`, popping each left node from `state.hover_path` and
+///    immediately cleaning any dead node bucket once no active pointer
+///    references it.
 /// 2. Updates `state.hover_path = new_path`.
 /// 3. `Enter` strictly top-down (non-bubbling) from `new_path[lca]` to
 ///    `new_path[last]`.
@@ -670,9 +661,6 @@ fn PointerRouter::reconcile_hover(
   modifiers : KeyModifiers,
   hit_opt : HitTestResult?,
   out_events : Array[PointerEvent],
-  later_pointer_ids : Array[Int32],
-  later_start_idx : Int32,
-  deferred_dead_nodes : Array[@math.SceneNodeId],
 ) -> Unit {
   let old_path = state.hover_path.copy()
   let new_path : Array[@math.SceneNodeId] = []
@@ -713,9 +701,10 @@ fn PointerRouter::reconcile_hover(
       false,
       out_events,
     )
-    self.cleanup_or_defer_dead_node(
-      scene, n, later_pointer_ids, later_start_idx, deferred_dead_nodes,
-    )
+    if state.hover_path.length() == i + 1 && state.hover_path[i] == n {
+      ignore(state.hover_path.pop())
+    }
+    self.cleanup_dead_node_if_unreferenced(scene, n)
     i = i - 1
   }
 
@@ -759,8 +748,6 @@ pub fn PointerRouter::dispatch(
   let pid = input.pointer_id
   let state = self.get_or_create_pointer(pid)
   let out_events : Array[PointerEvent] = []
-  let empty_later : Array[Int32] = []
-  let empty_deferred : Array[@math.SceneNodeId] = []
 
   match state.captured_node {
     // -----------------------------------------------------------------------
@@ -781,9 +768,6 @@ pub fn PointerRouter::dispatch(
             input.modifiers,
             hit,
             out_events,
-            empty_later,
-            0,
-            empty_deferred,
           )
           match hit {
             None =>
@@ -843,9 +827,6 @@ pub fn PointerRouter::dispatch(
             input.modifiers,
             None,
             out_events,
-            empty_later,
-            0,
-            empty_deferred,
           )
           {
             events: out_events,
@@ -910,9 +891,6 @@ pub fn PointerRouter::dispatch(
                 input.modifiers,
                 hit,
                 out_events,
-                empty_later,
-                0,
-                empty_deferred,
               )
             } else {
               self.snapshot_capture_local_if_live(scene, pid, input.world_pos)
@@ -952,9 +930,6 @@ pub fn PointerRouter::dispatch(
               input.modifiers,
               None,
               out_events,
-              empty_later,
-              0,
-              empty_deferred,
             )
             {
               events: out_events,
@@ -996,11 +971,8 @@ pub fn PointerRouter::dispatch(
               input.modifiers,
               None,
               out_events,
-              empty_later,
-              0,
-              empty_deferred,
             )
-            ignore(self.remove_node_listeners(cap_id))
+            self.cleanup_dead_node_if_unreferenced(scene, cap_id)
             {
               events: out_events,
               target: Some(cap_id),
@@ -1033,11 +1005,8 @@ pub fn PointerRouter::dispatch(
               input.modifiers,
               hit,
               out_events,
-              empty_later,
-              0,
-              empty_deferred,
             )
-            ignore(self.remove_node_listeners(cap_id))
+            self.cleanup_dead_node_if_unreferenced(scene, cap_id)
             match hit {
               None =>
                 {
@@ -1089,11 +1058,8 @@ pub fn PointerRouter::dispatch(
               input.modifiers,
               hit,
               out_events,
-              empty_later,
-              0,
-              empty_deferred,
             )
-            ignore(self.remove_node_listeners(cap_id))
+            self.cleanup_dead_node_if_unreferenced(scene, cap_id)
             // Drag was cancelled due to unload: do NOT deliver Up to newly exposed node.
             { events: out_events, target: None, propagation_stopped: false, }
           }
@@ -1111,9 +1077,6 @@ fn PointerRouter::sync_single_pointer_internal(
   state : PointerState,
   options : HitTestOptions,
   out_events : Array[PointerEvent],
-  later_pointer_ids : Array[Int32],
-  later_start_idx : Int32,
-  deferred_dead_nodes : Array[@math.SceneNodeId],
 ) -> Unit {
   match state.captured_node {
     Some(cap_id) =>
@@ -1150,13 +1113,8 @@ fn PointerRouter::sync_single_pointer_internal(
           state.last_modifiers,
           hit,
           out_events,
-          later_pointer_ids,
-          later_start_idx,
-          deferred_dead_nodes,
         )
-        self.cleanup_or_defer_dead_node(
-          scene, cap_id, later_pointer_ids, later_start_idx, deferred_dead_nodes,
-        )
+        self.cleanup_dead_node_if_unreferenced(scene, cap_id)
       }
     None =>
       if state.has_position {
@@ -1169,9 +1127,6 @@ fn PointerRouter::sync_single_pointer_internal(
           state.last_modifiers,
           hit,
           out_events,
-          later_pointer_ids,
-          later_start_idx,
-          deferred_dead_nodes,
         )
       }
   }
@@ -1191,28 +1146,14 @@ pub fn PointerRouter::sync_hover(
   self.pointers.each((pid, _) => pids.push(pid))
   pids.sort_by((a, b) => if a < b { -1 } else if a > b { 1 } else { 0 })
   let out_events : Array[PointerEvent] = []
-  let deferred_dead_nodes : Array[@math.SceneNodeId] = []
   for i = 0; i < pids.length(); i = i + 1 {
     let pid = pids[i]
     match self.pointers.get(pid) {
       None => ()
       Some(state) =>
         self.sync_single_pointer_internal(
-          scene,
-          pid,
-          state,
-          options,
-          out_events,
-          pids,
-          i + 1,
-          deferred_dead_nodes,
+          scene, pid, state, options, out_events,
         )
-    }
-  }
-  for i = 0; i < deferred_dead_nodes.length(); i = i + 1 {
-    let dn = deferred_dead_nodes[i]
-    if !scene.contains(dn) {
-      ignore(self.remove_node_listeners(dn))
     }
   }
   { events: out_events, target: None, propagation_stopped: false, }
@@ -1232,10 +1173,8 @@ pub fn PointerRouter::sync_hover_for_pointer(
     Some(s) => s
   }
   let out_events : Array[PointerEvent] = []
-  let empty_later : Array[Int32] = []
-  let empty_deferred : Array[@math.SceneNodeId] = []
   self.sync_single_pointer_internal(
-    scene, pointer_id, state, options, out_events, empty_later, 0, empty_deferred,
+    scene, pointer_id, state, options, out_events,
   )
   {
     events: out_events,
@@ -1258,8 +1197,6 @@ pub fn PointerRouter::pointer_leave_viewport(
     Some(s) => s
   }
   let out_events : Array[PointerEvent] = []
-  let empty_later : Array[Int32] = []
-  let empty_deferred : Array[@math.SceneNodeId] = []
   match state.captured_node {
     Some(cap_id) =>
       if scene.contains(cap_id) {
@@ -1290,11 +1227,8 @@ pub fn PointerRouter::pointer_leave_viewport(
           state.last_modifiers,
           None,
           out_events,
-          empty_later,
-          0,
-          empty_deferred,
         )
-        ignore(self.remove_node_listeners(cap_id))
+        self.cleanup_dead_node_if_unreferenced(scene, cap_id)
       }
     None => {
       let leave_pos = state.last_world_pos
@@ -1307,9 +1241,6 @@ pub fn PointerRouter::pointer_leave_viewport(
         state.last_modifiers,
         None,
         out_events,
-        empty_later,
-        0,
-        empty_deferred,
       )
     }
   }

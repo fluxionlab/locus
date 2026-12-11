@@ -1219,3 +1219,343 @@ test "REQ-05 & REQ-06: non-captured Cancel, unhovered dead capture cleanup, rota
   assert_true(scene.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "DEF-01 regression 1: pointer A hovers and pointer B captures same dead node; A dispatch(Move) then B dispatch(Move)" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let router = @input.PointerRouter::new(rt)
+  let root = scene.root()
+
+  let bg = make_router_box_node(scene, @math.Rect::new(0.0, 0.0, 200.0, 200.0))
+  let target = make_router_box_node(
+    scene,
+    @math.Rect::new(20.0, 20.0, 100.0, 100.0),
+    z_index=10,
+  )
+  assert_true(scene.append_child(root, bg))
+  assert_true(scene.append_child(root, target))
+
+  let scope = rt.create_scope()
+  let log : Array[(Int32, @input.PointerEventKind)] = []
+  ignore(
+    router.on(
+      target,
+      Cancel,
+      ctx => log.push((ctx.event().pointer_id(), Cancel)),
+      scope~,
+    ),
+  )
+  ignore(
+    router.on(
+      target,
+      Leave,
+      ctx => log.push((ctx.event().pointer_id(), Leave)),
+      scope~,
+    ),
+  )
+
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(50.0, 50.0), pointer_id=0),
+    ),
+  )
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::down(@math.Vec2::new(60.0, 60.0), pointer_id=1),
+    ),
+  )
+  assert_true(router.set_pointer_capture(1, target))
+
+  // Unload target while pointer 0 hovers and pointer 1 captures+hovers it.
+  assert_true(scene.remove_node(target))
+
+  // Pointer 0 moves first: triggers its Leave, MUST preserve target's listeners for pointer 1!
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(55.0, 55.0), pointer_id=0),
+    ),
+  )
+  assert_eq(log, [(0, Leave)])
+  assert_eq(router.listener_count(target), 2)
+
+  // Pointer 1 moves next: MUST still receive Cancel + Leave, then immediately clean target's dead bucket & scopes!
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(65.0, 65.0), pointer_id=1),
+    ),
+  )
+  assert_eq(log, [(0, Leave), (1, Cancel), (1, Leave)])
+  assert_eq(router.listener_count(target), 0)
+  assert_eq(router.diagnostics().active_listener_scopes, 0)
+  assert_true(router.diagnostics().is_clean())
+
+  scope.dispose()
+  router.dispose()
+  scene.dispose()
+  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-01 regression 2: pointers A and B hover same dead node; sequential sync_hover_for_pointer(A) then (B)" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let router = @input.PointerRouter::new(rt)
+  let root = scene.root()
+
+  let target = make_router_box_node(
+    scene,
+    @math.Rect::new(0.0, 0.0, 120.0, 120.0),
+  )
+  assert_true(scene.append_child(root, target))
+
+  let scope = rt.create_scope()
+  let leave_pids : Array[Int32] = []
+  ignore(
+    router.on(
+      target,
+      Leave,
+      ctx => leave_pids.push(ctx.event().pointer_id()),
+      scope~,
+    ),
+  )
+
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(30.0, 30.0), pointer_id=0),
+    ),
+  )
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(40.0, 40.0), pointer_id=1),
+    ),
+  )
+  assert_true(scene.remove_node(target))
+
+  ignore(router.sync_hover_for_pointer(scene, 0))
+  assert_eq(leave_pids, [0])
+  assert_eq(router.listener_count(target), 1)
+
+  ignore(router.sync_hover_for_pointer(scene, 1))
+  assert_eq(leave_pids, [0, 1])
+  assert_eq(router.listener_count(target), 0)
+  assert_eq(router.diagnostics().active_listener_scopes, 0)
+  assert_true(router.diagnostics().is_clean())
+
+  scope.dispose()
+  router.dispose()
+  scene.dispose()
+  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-01 regression 3: pointers A and B both capture same dead node; separate dispatches preserve Cancel+Leave for both" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let router = @input.PointerRouter::new(rt)
+  let root = scene.root()
+
+  let target = make_router_box_node(
+    scene,
+    @math.Rect::new(0.0, 0.0, 120.0, 120.0),
+  )
+  assert_true(scene.append_child(root, target))
+
+  let scope = rt.create_scope()
+  let log : Array[(Int32, @input.PointerEventKind)] = []
+  ignore(
+    router.on(
+      target,
+      Cancel,
+      ctx => log.push((ctx.event().pointer_id(), Cancel)),
+      scope~,
+    ),
+  )
+  ignore(
+    router.on(
+      target,
+      Leave,
+      ctx => log.push((ctx.event().pointer_id(), Leave)),
+      scope~,
+    ),
+  )
+
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::down(@math.Vec2::new(30.0, 30.0), pointer_id=0),
+    ),
+  )
+  assert_true(router.set_pointer_capture(0, target))
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::down(@math.Vec2::new(40.0, 40.0), pointer_id=1),
+    ),
+  )
+  assert_true(router.set_pointer_capture(1, target))
+  assert_true(scene.remove_node(target))
+
+  // Pointer 0 dispatches Up first; target listeners must stay alive for pointer 1.
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::up(@math.Vec2::new(35.0, 35.0), pointer_id=0),
+    ),
+  )
+  assert_eq(log, [(0, Cancel), (0, Leave)])
+  assert_eq(router.listener_count(target), 2)
+
+  // Pointer 1 dispatches Cancel next; receives Cancel+Leave and triggers immediate cleanup.
+  ignore(router.dispatch(scene, @input.PointerInput::cancel(pointer_id=1)))
+  assert_eq(log, [(0, Cancel), (0, Leave), (1, Cancel), (1, Leave)])
+  assert_eq(router.listener_count(target), 0)
+  assert_eq(router.diagnostics().active_listener_scopes, 0)
+  assert_true(router.diagnostics().is_clean())
+
+  scope.dispose()
+  router.dispose()
+  scene.dispose()
+  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-01 regression 4: pointers A and B hover same dead node; A pointer_leave_viewport then sync_hover" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let router = @input.PointerRouter::new(rt)
+  let root = scene.root()
+
+  let target = make_router_box_node(
+    scene,
+    @math.Rect::new(0.0, 0.0, 120.0, 120.0),
+  )
+  assert_true(scene.append_child(root, target))
+
+  let scope = rt.create_scope()
+  let leave_pids : Array[Int32] = []
+  ignore(
+    router.on(
+      target,
+      Leave,
+      ctx => leave_pids.push(ctx.event().pointer_id()),
+      scope~,
+    ),
+  )
+
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(30.0, 30.0), pointer_id=0),
+    ),
+  )
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(40.0, 40.0), pointer_id=1),
+    ),
+  )
+  assert_true(scene.remove_node(target))
+
+  ignore(router.pointer_leave_viewport(scene, 0))
+  assert_eq(leave_pids, [0])
+  assert_eq(router.listener_count(target), 1)
+
+  ignore(router.sync_hover(scene))
+  assert_eq(leave_pids, [0, 1])
+  assert_eq(router.listener_count(target), 0)
+  assert_eq(router.diagnostics().active_listener_scopes, 0)
+  assert_true(router.diagnostics().is_clean())
+
+  scope.dispose()
+  router.dispose()
+  scene.dispose()
+  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-01 regression 5: sync_hover preserves dead node bucket while pointer B holds live capture on another node, then cleans on B Up" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let router = @input.PointerRouter::new(rt)
+  let root = scene.root()
+
+  let dead_item = make_router_box_node(
+    scene,
+    @math.Rect::new(0.0, 0.0, 120.0, 120.0),
+  )
+  let live_cap = make_router_box_node(
+    scene,
+    @math.Rect::new(200.0, 0.0, 120.0, 120.0),
+  )
+  assert_true(scene.append_child(root, dead_item))
+  assert_true(scene.append_child(root, live_cap))
+
+  let scope = rt.create_scope()
+  let leave_pids : Array[Int32] = []
+  ignore(
+    router.on(
+      dead_item,
+      Leave,
+      ctx => leave_pids.push(ctx.event().pointer_id()),
+      scope~,
+    ),
+  )
+
+  // Both pointer 0 and pointer 1 hover dead_item; pointer 1 also holds live capture on live_cap.
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(30.0, 30.0), pointer_id=0),
+    ),
+  )
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::move_to(@math.Vec2::new(40.0, 40.0), pointer_id=1),
+    ),
+  )
+  assert_true(router.set_pointer_capture(1, live_cap))
+
+  // Remove dead_item and run sync_hover:
+  // Pointer 0 leaves dead_item; pointer 1 stays locked on live_cap so dead_item remains in pointer 1's hover_path!
+  assert_true(scene.remove_node(dead_item))
+  ignore(router.sync_hover(scene))
+  assert_eq(leave_pids, [0])
+  assert_eq(router.listener_count(dead_item), 1)
+  assert_eq(router.diagnostics().active_listener_scopes, 1)
+
+  // Pointer 1 releases live_cap via Up -> reconciles hover, triggers dead_item Leave for pointer 1,
+  // and immediately cleans dead_item's dead listener bucket and @delta child scope!
+  ignore(
+    router.dispatch(
+      scene,
+      @input.PointerInput::up(@math.Vec2::new(250.0, 50.0), pointer_id=1),
+    ),
+  )
+  assert_eq(leave_pids, [0, 1])
+  assert_eq(router.listener_count(dead_item), 0)
+  assert_eq(router.diagnostics().active_listener_scopes, 0)
+  assert_true(router.diagnostics().is_clean())
+
+  scope.dispose()
+  router.dispose()
+  scene.dispose()
+  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
