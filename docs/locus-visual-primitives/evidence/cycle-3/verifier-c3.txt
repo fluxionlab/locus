@@ -1,0 +1,56 @@
+# Cycle 3 独立验收证据（M-02 & 全任务终态核验）
+
+- 核验时间：2026-12-11
+- 核验目标提交（origin/main）：`22aaaa1e0492566411bd7402b72afcb9e651881e`（Merge pull request #2 from fluxionlab/locus-visual-primitives）
+- 当前分支 HEAD：`746af43a3aa1cd34f522028bcfc82bb2e0d29b25`（仅领先 `origin/main` 5 个 `docs/locus-visual-primitives/` 文档/证据文件）
+
+## 1. Git 祖先与 PR #2 核验
+
+- `git rev-parse origin/main` = `22aaaa1e0492566411bd7402b72afcb9e651881e`
+- `git merge-base --is-ancestor 37729e9 origin/main` -> exit 0（功能检查点已合入 `origin/main`）
+- `git merge-base --is-ancestor 1e9dc83 origin/main` -> exit 0（PR head 已合入 `origin/main`）
+- `gh pr view 2`：
+  - `state`: `MERGED`
+  - `baseRefName`: `main`, `headRefName`: `locus-visual-primitives`
+  - `mergeCommit`: `22aaaa1e0492566411bd7402b72afcb9e651881e`
+  - `mergedAt`: `2026-12-11T15:36:56Z`
+  - `statusCheckRollup`:
+    - `CI / check (ubuntu-latest)`: `COMPLETED / SUCCESS`
+    - `CI / check (macos-latest)`: `COMPLETED / SUCCESS`
+
+## 2. 隔离边界与静态契约核验
+
+- `git diff 22aaaa1^1..22aaaa1 --name-status`：共新增 29 个文件，全部位于 `src/primitive/`（11 个文件）与 `docs/locus-visual-primitives/`（18 个文件），零改动 `src/math/`、`src/spatial/`、`src/moon.pkg`、`src/locus.mbt`、`.deps/delta` 或队列文档。
+- `git diff origin/main..HEAD --name-status`：仅包含 `docs/locus-visual-primitives/` 下 5 个记录/证据文件。
+- `src/primitive/moon.pkg`：生产依赖仅 `"fluxionlab/locus/math" @math`；测试依赖仅标准库 `debug`/`double`/`math`。
+- `grep -rn 'extern ' src/primitive/`：0 命中（100% 纯 MoonBit，零 FFI）。
+- `src/primitive/pkg.generated.mbti` 静态核查 `TextRunVisual`：仅含 `color`、`decoration`、`decoration_color`、`decoration_thickness` 及 `has_visible_decoration`/`is_visible`/`new`/`with_*`，严格不含 `ShapedTextId` 或 `first_baseline`。
+- `git -C /Users/draco/Work/fluxionlab/delta status -s`：空输出（上游 `.deps/delta` 零改动）。
+
+## 3. `origin/main` 独立干净克隆全量门禁复验
+
+- 临时目录：`/tmp/locus-c3-clean-2r5pwa`（克隆后检出 `22aaaa1e0492566411bd7402b72afcb9e651881e`，核验完毕已彻底清理）
+- 命令：`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`
+- 耗时：`2462 ms`
+- 结果（exit 0）：
+  - `[0/6]` `.deps/delta` 链接就绪
+  - `[1/6]` `moon fmt --check ./src`：通过
+  - `[2/6]` `scripts/update-mbti.sh` 与 `.mbti` 零漂移校验：通过
+  - `[3/6]` 三后端 `moon check --deny-warn` & README doctests：零警告通过
+  - `[4/6]` `native` 后端测试：`Total tests: 79, passed: 79, failed: 0.`
+  - `[5/6]` `js` 后端测试：`Total tests: 79, passed: 79, failed: 0.`
+  - `[6/6]` `wasm-gc` 后端测试：`Total tests: 79, passed: 79, failed: 0.`
+  - 注：全仓 79 项测试包含根包与 `src/math` 既有 29 项、`src/spatial` 21 项及 `src/primitive` 29 项（`M-01` 19 项 + `M-02` 10 项），无任何退化。
+
+## 4. 独立对抗性审查与额外对抗测试（三后端实测）
+
+- 在独立临时干净克隆 `/tmp/locus-c3-adv-Bx3y0F`（`22aaaa1e0492566411bd7402b72afcb9e651881e`，测完即删）注入 4 组独立对抗黑盒测试并运行 `moon test -p fluxionlab/locus/primitive -v`：
+  - `ADV-C3-1`：`ClipShape` 非对称椭圆圆角 `(40,10)/(20,30)` 切角内外精确判定、空 `RoundedRect` 与 1D 退化 `Path` 裁剪返回 `Some(Rect::empty())` 且拒点、同向同心矩形 `NonZero` vs `EvenOdd` 差分。
+  - `ADV-C3-2`：`TextRunVisual` 不透明文本+透明覆盖装饰色、透明文本+`Decoration::None`+红装饰色、透明文本+`NaN` 线宽清洗、`NaN`/负 `box_size` 归空；`ImageVisual` 负原始 ID 归一不可见、`Some(Rect::empty())` 裁剪与椭圆圆角命中。
+  - `ADV-C3-3`：`BoxVisual` 负 `spread` 局部收缩+大偏移精确 `local_ink_bounds` 与 `visual_outset`、无填充/描边远偏移投影不拉扯原点 `(0,0)`、不可见线性/径向渐变描边不扩张命中区、跨 3 种对齐 + 多层混合外/内/透明阴影 + `1e-12` 微弱非零不透明度 + 空路径 `self.clip` 下的 `box_rect.outset(visual_outset).contains_rect(local_ink_bounds)` 上界不变量。
+  - `ADV-C3-4`：`PathVisual` 孤立 `MoveTo` 归空不命中、退化闭合单点 `Outside` vs `Inside` 一致性、1D 斜线段 `Square` Cap 稠密网格零漏算不变量（`>100` 命中点 100% 落入 `local_ink_bounds`）、三次贝塞尔 S 曲线闭合外描边+斜接稠密网格零漏算不变量与 `path.bounds().outset(visual_outset).contains_rect(ink)` 上界验证、`1e7 px` 自由描边路径包围盒。
+- 实测结果：
+  - `native`：`Total tests: 33, passed: 33, failed: 0.`（29 既有 + 4 独立对抗）
+  - `js`：`Total tests: 33, passed: 33, failed: 0.`
+  - `wasm-gc`：`Total tests: 33, passed: 33, failed: 0.`
+- 结论：零实现缺陷、零验证缺口，全部核心目标 1–3、编号要求 `REQ-01`–`REQ-09`、风险 `R-01`–`R-04` 与里程碑 `M-01`–`M-02` 全部达成。
