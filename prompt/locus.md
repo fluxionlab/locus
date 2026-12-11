@@ -1,6 +1,6 @@
 # 任务
 
-status: 进行中
+status: 已完成
 
 会话后端：Antigravity（独立顶层会话；编排任务内部子角色使用 Antigravity 原生 `invoke_subagent` 隔离执行）
 会话启动：`/Users/draco/Work/fluxionlab/locus/main/prompt/skill/new-antigravity-session.md`（执行 `bash /Users/draco/Work/fluxionlab/locus/main/prompt/skill/new_antigravity_session.sh -w <执行目录> --model gemini-4-neon-high "<prompt>"`）
@@ -115,7 +115,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-04 | P0 | 已修复 | 编排 | locus-scene-graph | Q-02, Q-03 | main | 阅读本文 Q-04 正文 |
 | Q-05 | P0 | 已修复 | 编排 | locus-hit-test-and-input | Q-04 | worktree | 阅读本文 Q-05 正文 |
 | Q-06 | P0 | 已修复 | 编排 | locus-display-list-and-wire | Q-04 | worktree | 阅读本文 Q-06 正文 |
-| Q-07 | P0 | 修复中 | 编排 | locus-facade-and-parity | Q-05, Q-06 | main | 阅读本文 Q-07 正文 |
+| Q-07 | P0 | 已修复 | 编排 | locus-facade-and-parity | Q-05, Q-06 | main | 阅读本文 Q-07 正文 |
 
 ### 各项共同约定
 
