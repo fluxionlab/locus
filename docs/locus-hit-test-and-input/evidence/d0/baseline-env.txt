@@ -1,0 +1,25 @@
+=== git rev-parse & branch & status ===
+72289161e79072245405275792cb39c12201a26f
+locus-hit-test-and-input
+?? docs/locus-hit-test-and-input/
+=== toolchain ===
+moon 0.1.20261207 (454d7df 2026-12-07)
+v26.13.0
+github.com
+  ✓ Logged in to github.com account sskyy (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************
+  - Token scopes: 'gist', 'read:org', 'repo'
+=== .deps/delta ===
+lrwxr-xr-x@ 1 draco  staff  34 Dec 12 00:53 .deps/delta -> /Users/draco/Work/fluxionlab/delta
+=== src packages ===
+./src/math/moon.pkg
+./src/moon.pkg
+./src/primitive/moon.pkg
+./src/scene/moon.pkg
+./src/spatial/moon.pkg
+=== runner check ===
+cycle.mjs — bookkeeping runner for cyclic-task loops (v2).
+
+Keeps the state header, design snapshots, the review ledger and the

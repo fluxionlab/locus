@@ -1,0 +1,133 @@
+# locus-hit-test-and-input 运行记录
+
+本任务属于队列 `/Users/draco/Work/fluxionlab/locus/main/prompt/locus.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `/Users/draco/Work/fluxionlab/locus/main/prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 chat（执行 `bash /Users/draco/Work/fluxionlab/locus/main/prompt/skill/new_antigravity_session.sh -w /Users/draco/Work/fluxionlab/locus/main --model gemini-4-neon-high "Please execute /Users/draco/Work/fluxionlab/locus/main/prompt/locus.md"`），只要启动并确认输出 conversationId 就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+
+- 生成印记：`generated-by: orchestrated-task | template-sha256: 3fd969da1032 | generated-at: 2026-12-12`
+- 执行环境说明：Antigravity（主 agent 与子角色均运行于 `Gemini 4 Neon / High`；子角色经原生 `invoke_subagent(TypeName="self", Model="inherit")` 隔离启动，续用与双工问答经 `send_message` 执行；执行环境不自动报告 token/费用，用量字段统一记「无」）。
+
+## 立项 d0 — 主 agent
+
+- **轮次与角色**：立项 `d0` / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成任务文件 `docs/locus-hit-test-and-input/locus-hit-test-and-input-task.md`（A 类，3 条核心目标、8 项编号要求）、设计文档 `docs/locus-hit-test-and-input/locus-hit-test-and-input.md`（七部分完整，6 条决定 `D-01`–`D-06`，5 条风险 `R-01`–`R-05` 中 2 条立项期义务已通过上游 `.mbti` 逐符号审计与临时干净克隆 `bash scripts/ci.sh` 实测退休，3 个里程碑 `M-01`/`M-02`/`M-03`，`C = 3`）及基线切片证据落盘，准备派发首次立项独立评审。
+- **上一轮预期核对**：无（首次立项）。
+- **本轮预期与预计投入**：
+  1. 独立评审在核验 `D-01`–`D-06`、三份验收契约、基线切片证据及 `M-01`–`M-03` 计划后，给出明确账本结论（预计评审墙钟 `~2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/d0/baseline-env.txt`、`docs/locus-hit-test-and-input/evidence/d0/warm-ci.txt`、`docs/locus-hit-test-and-input/evidence/d0/clean-clone-ci.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：派发独立评审（首次立项的评审）。
+
+
+## 立项 d0 评审 — 独立评审
+
+- **轮次与角色**：立项 `d0` / 独立评审（首次立项的评审）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`需要修订`**（`design-round` 推进至 `1/3`，`status` 保持 `立项中`）。登记 `3` 项阻塞问题（`L-01`：`@math.Vec2` 不可构造非有限值导致 `D-02` 非有限点校验为死代码且契约 1 负向项无法真实触发；`L-02`：`D-04` 捕获自愈清桶与 `Leave` 顺序矛盾、死捕获遇 `Cancel` 输入误发 `Enter`+重复 `Cancel` 及非捕获 `Down`/`Up`/`Wheel` Hover 语义留白；`L-03`：`D-02` `allowed` 集合配合 `children_in_paint_order` 在平坦千节点树上退化为 `O(N)`/`O(N log N)`，违背 `O(log N + k * depth)` 主张）与 `2` 项非阻塞注意事项（`L-04`、`L-05`）。
+- **上一轮预期核对**：
+  - 预期 1（独立评审在核验后给出明确账本结论，预计 `~2–3 min`）：**命中**（账本 `L-01`–`L-05` 与结论已落盘，耗时约 `~2.5 min`；证据：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`）。
+- **本轮预期与预计投入**：
+  1. 主 agent 在 `d1` 先存 `design-d1` 快照，完整闭合 `L-01`–`L-03` 并用 `ledger set` 登记后重提独立评审，预期 `d1` 评审可直接通过（预计 `d1` 再设计 `~2–3 min`，`d1` 独立评审 `~1.5–2 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`、`src/math/primitives.mbt`（L49–L62）、`src/scene/scene_graph.mbt`（L499–L546）、`src/primitive/visual.mbt`（L511–L531、L815、L890）及本轮实跑 `bash scripts/ci.sh`（三后端 `102/102 passed, 0 failed`）。
+- **本轮用量**：无
+- **活动墙钟**：~2.5 min
+- **下一步**：主 agent 按「再设计」段执行 `d1` 修订（先 `snapshot design-d1`），闭合 `L-01`–`L-03` 后再次派发首次立项独立评审。
+
+## 立项再设计 d1 — 主 agent
+
+- **轮次与角色**：立项再设计 `d1` / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：按 `d0` 独立评审结论完成 `snapshot design-d1` 并逐项修复全部 3 项阻塞问题（`L-01`：`D-01`/`D-02`/`D-03`/契约 1 补齐原始 `Double` 坐标入口 `hit_test_xy`/`hit_test_xy_with_stats`/`hit_test_xy_all` 经 `Vec2::try_new` 真实拒绝 `NaN`/`±Infinity`；`L-02`：`D-04` 补全 7 类 `PointerEventKind` × `{存活捕获, 死捕获自愈, 无捕获}` 状态转移矩阵与统一「先派发 `Cancel`/`Leave` 后清死桶」顺序；`L-03`：`D-02` 空间索引剪枝改为紧凑 `allowed_children` 邻接表彻底消除平坦千节点树 `O(N)` `children_in_paint_order` 退化），账本 `L-01`–`L-03` 均已标 `closed`；未将非阻塞注意事项 `L-04`–`L-05` 写入设计。
+- **上一轮预期核对**：
+  1. `d0` 独立评审核验 `D-01`–`D-06`、契约、切片证据与计划并给出明确账本结论 → **命中**（精准定位 3 项真实源码级阻塞问题 `L-01`–`L-03`，证据：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`）。
+- **本轮预期与预计投入**：
+  1. `d1` 独立评审经 `diff design-d1` 逐项复核 `L-01`–`L-03` 后，四项评审条件全部成立并给出 `通过` 结论、将 `next-step` 置为 `M-01 / Step 1`（预计评审墙钟 `~1.5–2.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/snapshots/design-d1`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：派发独立评审（首次立项的评审，`d1`）。
+
+## 立项 d1 评审 — 独立评审
+
+- **轮次与角色**：立项 `d1` / 独立评审（首次立项的评审）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`通过`**（`status` 置为 `实现中`，`next-step` 设为 `M-01 / Step 1：初始化 src/input/ 子包并实现精确几何指针命中测试引擎 hit_test 及全量黑盒单测`）。经 `cycle.mjs diff design-d1` 与上游源码（`src/math/primitives.mbt`、`src/scene/{scene_graph.mbt,kinematics.mbt,pkg.generated.mbti}`、`src/primitive/pkg.generated.mbti`）及基线切片证据（`evidence/d0/clean-clone-ci.txt`）逐项核验，`d0` 全部 `3` 项阻塞问题（`L-01`–`L-03`）处置均成立且无新引入阻塞项，四项评审条件全部满足；已创建初始验收记录并写入 `M-01 / Step 1` 预期与预计投入。
+- **上一轮预期核对**：
+  1. `d1` 独立评审经 `diff design-d1` 逐项复核 `L-01`–`L-03` 后，四项评审条件全部成立并给出 `通过` 结论、将 `next-step` 置为 `M-01 / Step 1`（预计 `~1.5–2.5 min`）→ **命中**（`L-01`–`L-03` 全部闭合验证，已置 `status: 实现中` 与 `M-01 / Step 1`，耗时约 `~2 min`；证据：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`）。
+- **本轮预期与预计投入**：
+  1. 工作者完成 `M-01 / Step 1`（交付 `src/input/{moon.pkg,hit_test.mbt,hit_test_test.mbt,pkg.generated.mbti}`，覆盖 `REQ-01`–`REQ-03` 与 `R-03` 消除断言并推送检查点至 `origin locus-hit-test-and-input`），将 `M-01` 标为 `待审`（预计工作者 `~6–8 min`）。
+  2. `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端零警告 100% 通过且改动严格限定在 `src/input/` 与 `docs/locus-hit-test-and-input/`（预计验收者干净克隆核验 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/d0/clean-clone-ci.txt`、`src/math/primitives.mbt`（L49–L62）、`src/scene/pkg.generated.mbti`（L56、L121）、`src/primitive/pkg.generated.mbti`。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：主 agent 按状态头 `next-step` 派发 `M-01 / Step 1` 工作者。
+
+## Cycle 1 派发（M-01 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 1` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `d1` 独立评审已通过、状态头（`status: 实现中`、`next-step: M-01 / Step 1`）与验收记录一致，正式派发 `M-01 / Step 1` 工作者。
+- **上一轮预期核对**：`d1` 独立评审预期（`diff design-d1` 核验 `L-01`–`L-03` 后通过并置 `next-step` 为 `M-01 / Step 1`）→ **命中**（证据：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`）。
+- **本轮预期与预计投入**：遵循 `d1` 独立评审写入验收记录的 Cycle 1 预期（工作者 `~6–8 min`，验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-01 / Step 1` 工作者完成检查点提交与「工作者提案」。
+
+## Cycle 1 工作者提问与冻结项变更提请 — 主 agent
+
+- **轮次与角色**：`Cycle 1` 对话边界处理 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **问题内容**（来自 `M-01 / Step 1` 工作者，会话 `bf241d8a-afe7-4c78-a3c0-65dfc9c1ccce`）：
+  - MoonBit 编译器将所有后缀为 `*_test.mbt` 的文件无条件识别为黑盒测试文件而非库源码文件。当生产文件按 `D-01` / `M-01` 命名为 `src/input/hit_test.mbt` 时，`moon info` 导出的 `src/input/pkg.generated.mbti` 为空（`0` 导出符号），且 `moon check --deny-warn ./src/input` 报错 `Error [0029] Unused package`。
+  - 工作者建议将生产源码文件名从 `src/input/hit_test.mbt` 改为 `src/input/hit_testing.mbt`（黑盒测试文件保持 `src/input/hit_test_test.mbt`，`D-02` 全部公开类型与函数名保持 100% 不变），并已实测该命名下 `bash scripts/update-mbti.sh` 导出 58 行完整 `.mbti`、三后端零警告且 `moon test` 12/12 通过。
+- **是否构成决定 / 处置**：因 `src/input/hit_test.mbt` 写入了冻结项 `D-01`、`M-01` 与验收记录「下一步要达成的结果」交付清单，遵守固定约束 6 与「对话边界」，主 agent 不直接修改冻结项，先派发独立评审（进入方式：`运行期复评`）核实该 MoonBit 工具链硬约束证据并裁定是否修订 `D-01`、`M-01` 及验收交付文件名口径；待独立评审给出结论后再回复工作者。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：派发独立评审（进入方式：`运行期复评`）。
+
+## Cycle 1 运行期复评 — 独立评审
+
+- **轮次与角色**：`Cycle 1` / 独立评审（运行期复评）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`继续`**（`cycle` 推进至 `1/4`，预计总圈数 `C` 由 `3` 修正为 `4` 并保留旧值，`status` 保持 `实现中`）。经在隔离临时模块用 `moon 0.1.20261207` 独立复现验证，MoonBit 编译器确实将全部后缀为 `*_test.mbt` 的文件无条件视为黑盒测试文件，导致 `hit_test.mbt` 生成空 `.mbti`（`0` 导出符号），改名 `hit_testing.mbt` 后完整导出全部符号且零警告；同时核对工作区 `src/input/pkg.generated.mbti`（58 行，完整覆盖 `D-02` 全部公开符号）与其余计划生产文件名（`events.mbt`、`router.mbt` 无同类冲突）。已存快照 `evidence/snapshots/review-c0`，登记并闭合账本 `L-06`，同步修订设计文档（`D-01`、`R-03`、`M-01`、`M-03`、第 7 节 `C: 3 -> 4`）、状态头 `next-step` 与验收记录（`src/input/hit_testing.mbt`、`evidence/cycle-2/` 与 Cycle 2 预期）。
+- **上一轮预期核对**：
+  1. `d1` 独立评审写下的 `M-01 / Step 1` 推进预期与门禁预期 → **无法判断（步进行中）**（工作者因命中 `D-01` 冻结文件名与 MoonBit 工具链硬约束在步内暂停提问，尚未提交检查点；证据：`docs/locus-hit-test-and-input/retro.md`、`src/input/` 当前文件状态）。
+  2. 主 agent 对话边界与运行记录核查 → 无偏离（严格遵守固定约束 6，未私自修改冻结项）。
+- **本轮预期与预计投入**：
+  1. 主 agent 依据本复评结论回复在途 `M-01 / Step 1` 工作者后，工作者按修订口径（`src/input/hit_testing.mbt` + `src/input/hit_test_test.mbt`，`D-02` 全部公开符号不变）完成全量黑盒单测与自查、将运行输出写入 `evidence/cycle-2/`、提交检查点并推送至 `origin locus-hit-test-and-input`，标 `M-01` 为 `待审` 并写明「工作者提案」（预计续用收尾 `~2–4 min`）。
+  2. Cycle 2 独立验收者在最后提交干净克隆上运行 `bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `> 102`、`.mbti` 零漂移、改动严格限定在 `src/input/` 与 `docs/locus-hit-test-and-input/`、`.deps/delta` 零改动，预计核验 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/snapshots/review-c0`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`（`L-06` 与 `c1` 结论）、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`src/input/moon.pkg`、`src/input/pkg.generated.mbti` 及隔离临时模块 `/tmp/mbt-hittest-check.*` `moon info` / `moon check --deny-warn` 对照复现输出。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：主 agent 依据 `c1` 复评结论回复在途 `M-01 / Step 1` 工作者（允许使用 `src/input/hit_testing.mbt` 并保留 `D-02` 全部公开符号，输出写入 `evidence/cycle-2/`），待其提交检查点与「工作者提案」后派发 Cycle 2 独立验收者。
+
+## Cycle 1 回复工作者提问 — 主 agent
+
+- **轮次与角色**：`Cycle 1` 对话边界回复 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **问题**：是否可将 `src/input/hit_test.mbt` 更名为 `src/input/hit_testing.mbt` 以绕开 MoonBit 编译器 `*_test.mbt` 后缀规则。
+- **回答**（依据 `c1` 运行期复评结论 `继续` 与账本 `L-06`）：**同意**。独立评审已复现并批准修订 `D-01`/`R-03`/`M-01` 与验收记录：生产源码文件使用 `src/input/hit_testing.mbt`，黑盒测试文件保持 `src/input/hit_test_test.mbt`，`D-02` 全部公开类型与函数名保持 100% 不变；因本次复评已推进 `cycle` 至 `1/4`，请将本步运行输出写入 `docs/locus-hit-test-and-input/evidence/cycle-2/`，随后完成自查、`bash scripts/update-mbti.sh && bash scripts/ci.sh`、提交检查点推送至 `origin locus-hit-test-and-input`、将 `M-01` 标为 `待审` 并写明「工作者提案」。
+- **是否构成决定**：是（已由独立评审在 `D-01`、`R-03`、`M-01` 与账本 `L-06` 正式修订并留存快照 `review-c0`）。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-01 / Step 1` 工作者完成本步交付。
+
+## Cycle 2 工作（M-01 / Step 1）— 工作者
+
+- **轮次与角色**：`Cycle 2` / 工作者（`M-01 / Step 1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-01 / Step 1` 全部实现、12 组全量黑盒单测、负向变异自查与 `bash scripts/ci.sh` 三后端零警告全绿门禁（`114/114 passed, 0 failed`），代码检查点提交 `b53a691d3cad9de0e08a26b1910d96a03757159d` 并推送至 `origin locus-hit-test-and-input`，已将 `M-01` 标为 `待审` 并在验收记录末尾提交「工作者提案」，移交 Cycle 2 独立验收者核验。
+- **上一轮预期核对**：不适用（工作者不自评预期命中，由 Cycle 2 独立验收者核对）。
+- **本轮预期与预计投入**：由 Cycle 2 独立验收者复验 `M-01` 与 `R-03`（预计验收墙钟 `~3–4 min`）。
+- **做法偏离**：无（遇到 `src/input/hit_test.mbt` 触发 MoonBit `*_test.mbt` 后缀规则后严格按「对话边界」提问等待，经 `c1` 独立复评正式修订为 `src/input/hit_testing.mbt` 后继续执行）。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-2/ci.txt`、`docs/locus-hit-test-and-input/evidence/cycle-2/static-checks.txt`、`docs/locus-hit-test-and-input/evidence/cycle-2/self-check-mutation.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`（末尾「工作者提案」）、提交 `b53a691d3cad9de0e08a26b1910d96a03757159d`。
+- **本轮用量**：无
+- **活动墙钟**：~6 min（不含等待 `c1` 复评时间）
+- **下一步**：交由主 agent 派发 Cycle 2 独立验收者核验 `M-01`。

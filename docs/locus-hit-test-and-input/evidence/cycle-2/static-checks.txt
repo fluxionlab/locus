@@ -1,0 +1,31 @@
+=== extern check in src/input/ ===
+0 extern matches
+
+=== src/input/moon.pkg ===
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "moonbitlang/core/math" @core_math,
+} for "test"
+
+=== git status -sb ===
+## locus-hit-test-and-input
+A  src/input/hit_test_test.mbt
+A  src/input/hit_testing.mbt
+A  src/input/moon.pkg
+A  src/input/pkg.generated.mbti
+?? docs/locus-hit-test-and-input/
+
+=== git diff --name-only 7228916 ===
+src/input/hit_test_test.mbt
+src/input/hit_testing.mbt
+src/input/moon.pkg
+src/input/pkg.generated.mbti
+
+=== .deps/delta status ===
+## main...origin/main
