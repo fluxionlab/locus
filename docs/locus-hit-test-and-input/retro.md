@@ -306,3 +306,76 @@
 - **本轮用量**：无
 - **活动墙钟**：~7.5 min（含 ~5.5 min GitHub Actions `macos-latest` 排队等待，本地操作 ~2 min）
 - **下一步**：交由主 agent 派发 Cycle 5 独立验收者于 `origin/main` 干净克隆执行最终核验。
+
+## Cycle 5 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 5` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-03 / Step 1` 工作者已留下检查点提交（合并提交 `8be6414`、PR #4 `MERGED` `e3b1cc2`、记录提交 `22dbe09`，已推送 `origin locus-hit-test-and-input`）与「工作者提案」并将 `M-03` 标为 `待审`，新起独立验收者执行 `Cycle 5` `origin/main` 干净克隆独立终验。
+- **上一轮预期核对**：无（待 Cycle 5 独立验收者核对 Cycle 4 写入的 Cycle 5 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 5 预期（验收者 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/cycle-5/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 5` 独立验收者返回终验结论。
+
+## Cycle 5 验收（M-03 与终态核验）— 验收者
+
+- **轮次与角色**：`Cycle 5` / 验收者（`M-03 / Step 1` 与 `origin/main` 干净克隆最终核验）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`已完成`**。独立核验 PR [#4](https://github.com/fluxionlab/locus/pull/4) 状态为 `MERGED`（合并提交 `e3b1cc2881929249714e3b7bd70b9e8b7590edd3`）、GitHub Actions 双平台 CI（`ubuntu-latest` `32s` / `macos-latest` `46s`）全部 `SUCCESS`、PR 头提交 `8be6414749b040269eba735dd0bdd559bf290d68` 为双父非 rebase 合并且为 `origin/main` 祖先、`git diff e3b1cc2^1..e3b1cc2 --name-status` 确认 PR #4 引入 `main` 的全部 33 个文件严格限定于 `src/input/`（8 文件）与 `docs/locus-hit-test-and-input/`（25 文件）、`git diff origin/main..HEAD -- src/` 为空；直接从 `git@github.com:fluxionlab/locus.git` `main` 建立临时干净克隆（`CLONE_HEAD == origin/main == e3b1cc2881929249714e3b7bd70b9e8b7590edd3`）运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（耗时 `3267 ms`），`native` / `js` / `wasm-gc` 三后端全部 **`150/150 passed, 0 failed`**（其中 `src/input` `26/26`）、零警告、`.mbti` 零漂移（189 行）、`src/input/` `0` 处 `extern`、`src/input/moon.pkg` 依赖合规、`.deps/delta` 零改动。已将 `M-03` 标为 **`已完成`**（`milestones: 3/3`），退休 `R-05`（`risks: 5/5`），进度量 `requirements_verified(up)` 推进至 `8`（`0, 3, 4, 7, 8`，`REQ-01`–`REQ-08` 与三份核心目标契约全部闭合并经终验通过），`cycle` 推进至 `5/4`，状态头 `status` 置为 **`已完成`**。
+- **上一轮预期核对**（核对 Cycle 4 写入验收记录的 Cycle 5 预期）：
+  1. 推进预期（工作者完成 `M-03 / Step 1`：非 rebase 合并 `origin/main`、本地三后端 CI 全绿、PR 创建与双平台 CI 全绿、`gh pr merge --merge` 合入 `main`、留存 `evidence/cycle-5/`、提交推送检查点、标 `M-03` 为 `待审` 并写明「工作者提案」）→ **命中**（证据：`8be6414`、`e3b1cc2`、`22dbe09` 已与远端同步，`evidence/cycle-5/{ci,static-checks,pr-and-merge,origin-main-selfcheck}.txt` 与「工作者提案」齐全）。
+  2. 门禁预期（独立验收者核实 PR `MERGED`、双平台 CI 全绿、`<pr_head>` 为 `origin/main` 祖先、`.deps/delta` 零改动，并于 `origin/main` 临时干净克隆实跑 `bash scripts/ci.sh` 三后端零警告 100% 通过）→ **命中**（证据：`docs/locus-hit-test-and-input/evidence/cycle-5/acceptance-origin-main-clean-clone.txt`，三后端 `150/150` 全绿、`3267 ms`）。
+  3. 预计投入（工作者 `~3–6 min`，验收者 `~2.5–3.5 min`）→ **未命中（工作者侧）/ 命中（验收者侧）**（工作者实测 `~7.5 min`，略超 `~3–6 min`，因 GitHub Actions `macos-latest` 队列外部等待约 `~5.5 min`、本地操作约 `~2 min`；本圈独立验收实测 `~2.5 min`，命中预计）。
+  4. 偏离与方法实验核对：工作者无偏离；Cycle 4 验收者沿用连续进度量 `requirements_verified(up)` 满足目的。
+- **本轮预期与预计投入**：无（任务已达成终态 `已完成`，后续由主 agent 补充终止总结、推送终态记录至 `main` 并执行队列接力）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-5/acceptance-origin-main-clean-clone.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`、PR #4（`https://github.com/fluxionlab/locus/pull/4`，合并提交 `e3b1cc2881929249714e3b7bd70b9e8b7590edd3`）。
+- **本轮用量**：无
+- **活动墙钟**：~2.5 min
+- **下一步**：由主 agent 按「运行记录」补充终止总结、向用户报告、将终态记录提交合入 `main` 并按任务特定说明第 1 条执行队列接力。
+
+## 任务终止总结（主 agent）
+
+- **终止状态与原因**：**`已完成`**。全部 3 条核心目标验收契约、8 项编号要求（`REQ-01`–`REQ-08`）、5 项风险（`R-01`–`R-05`）与 3 个里程碑（`M-01`、`M-02`、`M-03`）均经独立验收者全量终验通过；`src/input/` 全部实现、黑盒测试、下游消费测试与自动生成 `.mbti`（189 行）已通过 PR [#4](https://github.com/fluxionlab/locus/pull/4)（GitHub Actions `ubuntu-latest` `32s` + `macos-latest` `46s` 双平台全绿，`gh pr merge 4 --merge` 合入提交 `e3b1cc2881929249714e3b7bd70b9e8b7590edd3`）无冲突合入 `main`；Cycle 5 独立验收者直接从 `origin/main` 建立临时干净克隆执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（耗时 `3267 ms`），`native` / `js` / `wasm-gc` 三后端全部 **`150/150 passed, 0 failed`**（其中 `src/input` `26/26`）、零编译警告、`.mbti` 零漂移、`src/input/` `0` 处 `extern`、`.deps/delta` 零改动，PR #4 合入的 33 个文件严格限定在 `src/input/` 与 `docs/locus-hit-test-and-input/`。
+- **立项轮数、圈数与里程碑最终状态**：
+  - 立项轮数：`1` 次修订（`design-round: 1/3`；`d0` 独立评审拦截 3 项阻塞问题 `L-01`–`L-03`，`d1` 修订复核一次通过）。
+  - 执行圈数：`5/4`（初始 `C = 3`；`c1` 运行期复评修订 `hit_test.mbt -> hit_testing.mbt` 时修正为 `C = 4`；Cycle 3 对抗审查捕获 `DEF-01` 经 Cycle 4 同一步续修闭合后，于 Cycle 5 完成 `M-03` 终验）。
+  - 里程碑最终状态：`M-01` `已完成`（Cycle 2）、`M-02` `已完成`（Cycle 4）、`M-03` `已完成`（Cycle 5）；总计 `3/3`。
+  - 风险最终状态：`R-01`–`R-05` 全部 `已退休`（`5/5`）。
+- **预期核对的命中情况**：
+  - `d0` 独立评审：`1/1` 命中。
+  - `d1` 独立评审：`1/1` 命中。
+  - `c1` 运行期复评：上一轮（`d1`）推进/门禁预期因步内提问暂停记「无法判断（步进行中）」。
+  - `Cycle 2` 独立验收（`M-01`）：推进 `1/1`、门禁 `1/1`、投入 `1/1` 全部命中（`3/3`）。
+  - `Cycle 3` 独立验收（`M-02` 初验）：推进 `1/1`、门禁 `1/1`（`123/123` 全绿，但对抗探针捕获 `DEF-01` 判不接受）、投入 `1/1`。
+  - `Cycle 4` 独立验收（`M-02` 续修）：推进 `1/1`、门禁 `1/1`、投入 `1/1` 全部命中（`3/3`）。
+  - `Cycle 5` 独立验收（`M-03` 终验）：推进 `1/1` 命中、门禁 `1/1` 命中、投入预期验收者侧命中 / 工作者侧未命中（`~7.5 min` vs `~3–6 min`，因 GitHub Actions `macos-latest` 队列排队约 `5.5 min`，本地工作 `~2 min`）。
+- **评审账本统计**（`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md`）：
+  - 阻塞问题（`blocking`）：`4`（`L-01`–`L-03` 于 `d1` 闭合，`L-06` 于 `c1` 运行期复评闭合；全部 `closed`）
+  - 注意事项（`note`）：`2`（`L-04`、`L-05`）
+  - 范围外（`out-of-scope`）：`0`
+  - 驳回（`rebutted`）：`0`
+  - 转换为风险：`0`
+- **再入次数与原因**：`0` 次再设计再入（`reentries: 0`）；`1` 次运行期独立复评（`c1`，因工作者发现 MoonBit 编译器将 `*_test.mbt` 无条件识别为黑盒测试文件，需合法修订冻结项 `D-01`/`R-03`/`M-01` 生产文件名 `src/input/hit_test.mbt -> src/input/hit_testing.mbt`）。
+- **实现缺陷、验证缺口与结构性修改**：
+  - 实现缺陷数：`1`（`DEF-01`，Cycle 3 独立对抗审查捕获、Cycle 4 先红后绿结构性闭合）；验证缺口数：`0`。
+  - 逃逸类别分布：A `0` / B `1`（`DEF-01` 属 `B 用例不足`） / C `0`。
+  - 「机制·模块」分布与结构性修改：`多副本漂移 · src/input`（`1` 张卡片 `DEF-01`：多指针并发下死节点监听器桶自动清理在 5 处路径未统一判定跨指针引用；已于提交 `305dc5c` 彻底删除分散的 `later_pointer_ids`/`deferred_dead_nodes` 与无条件 `remove_node_listeners` 副本，统一收敛至单一权威门控 `is_node_referenced_by_any_pointer` + `cleanup_dead_node_if_unreferenced` 并补齐 5 类回归测试，经 Cycle 4 独立验收者 7 组扩展对抗探针 `33/33` 验证彻底根除）。
+- **进度量完整序列**：`requirements_verified(up): 0, 3, 4, 7, 8`（全程连续单一进度量，无换量）。
+- **主干既有缺陷及登记**：无（基线 `7228916` 门禁 `102/102` 与合并 Q-06 后主干 `e3b1cc2` 门禁 `150/150` 均零既有失败）。
+- **对编号要求的全部取舍**：无放宽或裁剪（`REQ-01`–`REQ-08` 100% 按原口径确立，未启用任何降级分支；仅经 `c1` 运行期独立复评批准将内部生产源码文件名由 `src/input/hit_test.mbt` 修订为 `src/input/hit_testing.mbt` 以满足 MoonBit 工具链硬约束，公开 API 与黑盒测试文件不变，证据见 `locus-hit-test-and-input-review.md` `L-06` 与快照 `evidence/snapshots/review-c0`）。
+- **各角色用量合计与实测单位成本**（供下游 `Q-07` 估算引用）：
+  - 付费验证用量：`0 美元`（硬预算上限 `0 美元`）。
+  - Token/费用报告：执行环境不自动报告，均记「无」。
+  - 主 agent：立项 `d0`（`~4 min`）+ 再设计 `d1`（`~2 min`）+ 派发/对话边界/终态收口（累计 `~5 min`），合计 `~11 min`。
+  - 独立评审：`3` 次（`d0` `~2.5 min`、`d1` `~2 min`、`c1` 运行期复评 `~2 min`，合计 `~6.5 min`）；运行期复评次数与圈数之比 `1/5 = 0.2`。
+  - 工作者：`4` 步次（`M-01 / Step 1` `~6 min`、`M-02 / Step 1` 首轮 `~6 min` + 续用 `~3 min`、`M-03 / Step 1` `~7.5 min`（含 ~5.5 min `macos-latest` CI 队列等待，本地 ~2 min），合计 `~22.5 min`），实测单位成本 **`~5.6 min / 步次`**（纯编码功能步 `~6.0 min / 步`，定向续修步 `~3.0 min / 步`，PR 合入步含远端双平台 CI `~7.5 min`）。
+  - 验收者：`4` 圈（`Cycle 2` `~3.5 min`、`Cycle 3` `~4 min`、`Cycle 4` `~3 min`、`Cycle 5` `~2.5 min`，合计 `~13 min`），实测单位成本 **`~3.25 min / 圈`**（含干净克隆 `DELTA_DIR=... bash scripts/ci.sh` 冷运行 `3.2–4.1 s` 与多组对抗探针验证）。
+- **人工介入次数**：`0` 次（全程无人值守完成）。
+- **对协议的改进建议**（附本运行证据）：
+  1. **MoonBit 项目画像增补 `*_test.mbt` / `*_wbtest.mbt` 保留后缀提醒**：`c1` 运行期复评花费 `1` 圈专门修正 `src/input/hit_test.mbt -> hit_testing.mbt`，在项目画像「编码与修改原则」中写明 MoonBit 生产文件名禁止以 `_test.mbt` / `_wbtest.mbt` 结尾可在立项期零成本规避（证据：`docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md` `L-06`）。
+  2. **合并 `main` + 远端双平台 PR CI 的估算区间应显式计入外部 runner 排队波动**：`M-03 / Step 1` 本地工作仅 `~2 min`，但 GitHub Actions `macos-latest` 队列排队占 `~5.5 min` 导致投入预期 `~3–6 min` 轻微超界，建议后续 worktree 任务的 PR 合入里程碑按 `~5–10 min` 估算（证据：`docs/locus-hit-test-and-input/retro.md` Cycle 5 记录）。
+  3. **独立验收者针对并发/多实体交错维度的对抗探针持续展现高价值**：Cycle 3 独立验收通过 `PROBE-1`/`2`/`3`/`4`/`9` 精准击穿多指针死节点清理的多副本漂移（`DEF-01`），仅经 1 次 `~3 min` 同一步续用即完成单一事实源结构性根治（证据：`docs/locus-hit-test-and-input/evidence/cycle-3/acceptance-clean-clone.txt`、`evidence/cycle-4/acceptance-clean-clone.txt`）。

@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 1/3
-cycle: 4/4
+cycle: 5/4
 current-milestone: M-03
-milestones: 2/3
-risks: 4/5
-progress: requirements_verified(up): 0, 3, 4, 7
+milestones: 3/3
+risks: 5/5
+progress: requirements_verified(up): 0, 3, 4, 7, 8
 reentries: 0
-next-step: M-03 / Step 1：合并最新 origin/main、全量 CI 通过后经 PR + GitHub Actions 双平台全绿合入 main
+next-step: 无（全部里程碑已完成、全部风险已退休，任务终态已完成）
 ```
 
 # locus-hit-test-and-input 设计文档
@@ -180,7 +180,7 @@ next-step: M-03 / Step 1：合并最新 origin/main、全量 CI 通过后经 PR 
 | `R-02` | 当前 worktree 与临时干净克隆上的 `bash scripts/ci.sh` 及 GitHub PR CI 认证是否就绪 | 验收契约 1–3 | 立项期义务：核查 `.github/workflows/ci.yml`、`gh auth status` 与 `.deps/delta` 状态，并在临时干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端 `102/102` 零警告全绿（冷运行 `3226 ms`；证据：`evidence/d0/baseline-env.txt`、`evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
 | `R-03` | `hit_test` 在深层嵌套旋转/缩放/滚动 + 四角独立 `RoundedRect` / 任意 `VectorPath` 裁剪 + 描边外扩 + 奇异变换 + 1,000+ 节点空间索引剪枝路径上是否存在边界漏判、浮点误差或脏帧失真 | `D-02` | 排入 `M-01`：已通过 `src/input/hit_test_test.mbt` 全量 12 组几何边界、1,200 节点平坦画布空间索引剪枝（`visited == 2`）与脏帧回退断言，以及 Cycle 2 独立验收者干净克隆 `bash scripts/ci.sh`（三后端 `114/114` 零警告）与额外 13 组对抗探针（旋转 45° 裁剪、镜像反射、根节点裁剪与滚动、部分 `z_index` 平局重排、响应式滚动脏帧回退、空裁剪盒、负 `z_index` 子节点、封闭路径填充+外描边）全量复验退休（证据：`evidence/cycle-2/acceptance-clean-clone.txt`）。 | 已退休 |
 | `R-04` | `PointerRouter` 在多指针并发捕获、跨界/裁剪区外拖拽、拖拽中途 `remove_node` / `OwnerScope::dispose()`、静止指针 `sync_hover`、冒泡 `stop_propagation()` 与回调重入增删监听器等交错场景下是否存在 Hover 状态撕裂、悬垂引用或 `@delta` 作用域泄漏 | `D-03`、`D-04`、`D-05` | 排入 `M-02`：Cycle 3 独立对抗探针暴露多指针死节点监听器桶过早清理缺陷 `DEF-01`；Cycle 4 已通过单一权威引用保活门控 `is_node_referenced_by_any_pointer` + `cleanup_dead_node_if_unreferenced` 结构性闭合全部 5 处自动清理路径，补齐 5 类多指针交错回归测试，经独立验收者在提交 `b2de3a6` 干净克隆实跑 `bash scripts/ci.sh`（三后端 `128/128` 零警告、`3202 ms`）及新增 7 组深度对抗探针（`A-PROBE-1`–`A-PROBE-7`，含 3 指针交错、共享死子树部分清理、无位置捕获离窗、回调重入跨指针同步/派发与 `NaN`/`-0.0` `Eq` 校验，三后端 `33/33` 全绿）及双重 `diagnostics().is_clean()` 复验退休（证据：`evidence/cycle-4/acceptance-clean-clone.txt`）。 | 已退休 |
-| `R-05` | `src/input/` 与并行推进的 `Q-06`（`src/display_list/`）合并至最新 `origin/main` 及 GitHub Actions 双平台（`ubuntu-latest` / `macos-latest`）PR CI 时是否存在合并冲突、平台差异或门禁失败 | `D-01`、`D-06` | 排入 `M-03`：执行 `git fetch origin && git merge origin/main`、`bash scripts/ci.sh`、`gh pr create --fill`、`gh pr checks --watch`、`gh pr merge --merge`，并由验收者在 `origin/main` 干净克隆运行 `bash scripts/ci.sh` 核验后退休。分支：若有共享文档冲突按规则取并集，若 CI 出现平台差异定位修复后重新推送验证。 | 开放 |
+| `R-05` | `src/input/` 与并行推进的 `Q-06`（`src/display_list/`）合并至最新 `origin/main` 及 GitHub Actions 双平台（`ubuntu-latest` / `macos-latest`）PR CI 时是否存在合并冲突、平台差异或门禁失败 | `D-01`、`D-06` | 排入 `M-03`：已通过零冲突非 rebase 合并最新 `origin/main`（含 `Q-06` `src/display_list/`，提交 `8be6414`）、PR #4（`https://github.com/fluxionlab/locus/pull/4`）GitHub Actions 双平台（`ubuntu-latest` `32s` / `macos-latest` `46s`）全绿、`gh pr merge 4 --merge` 合入 `main`（`e3b1cc2`），以及 Cycle 5 独立验收者直接从远程 `origin/main` 建立临时干净克隆实跑 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（耗时 `3267 ms`，`native`/`js`/`wasm-gc` 三后端全部 `150/150 passed, 0 failed`、其中 `src/input` `26/26`、零警告、`.mbti` 零漂移、`0` 处 `extern`、`.deps/delta` 零改动）核验退休（证据：`evidence/cycle-5/acceptance-origin-main-clean-clone.txt`）。 | 已退休 |
 
 ## 5. 验收契约
 
@@ -250,7 +250,7 @@ next-step: M-03 / Step 1：合并最新 origin/main、全量 CI 通过后经 PR 
 - **初始步划分**：
   - `M-02 / Step 1`：更新 `src/input/moon.pkg`，实现 `src/input/events.mbt`、`src/input/router.mbt`、`src/input/router_test.mbt`、`src/input/downstream_test.mbt`，执行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点至 `origin locus-hit-test-and-input`，标 `M-02` 为 `待审`。
 
-### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`待审`）
+### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`已完成`）
 - **可观察的结果**：将最新 `origin/main` 合并进 `locus-hit-test-and-input`（`git merge origin/main`，不用 rebase，按仓库规则解决冲突），本地 `bash scripts/ci.sh` 三后端全绿，推送 `origin locus-hit-test-and-input` 后执行 `gh pr create --fill`、`gh pr checks --watch` 双平台全绿、`gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由独立验收者在 `origin/main` 的干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 核验全部核心目标与约束通过。
 - **覆盖的 Task 要求**：`REQ-08`（合入 `main` 与 `origin/main` 干净克隆终验）。
 - **前置里程碑**：`M-02`。

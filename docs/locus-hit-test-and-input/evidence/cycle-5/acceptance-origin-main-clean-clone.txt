@@ -1,0 +1,60 @@
+=== Cycle 5 Independent Acceptance Verification (origin/main Clean Clone) ===
+Date: 2026-12-11
+Worktree branch: locus-hit-test-and-input
+Worktree HEAD: 22dbe098baec406dd7a0dd1922027d6718fa5099
+Remote origin/locus-hit-test-and-input: 22dbe098baec406dd7a0dd1922027d6718fa5099
+PR #4: https://github.com/fluxionlab/locus/pull/4
+PR #4 state: MERGED (mergedAt: 2026-12-11T18:07:44Z)
+PR #4 headRefOid: 8be6414749b040269eba735dd0bdd559bf290d68
+  parents of 8be6414 (non-rebase merge): 085546894039c35bc01229c50bad68bf678d6dbb 51ef6d38031511cc56e4c0b75e4fee9cb169546c
+PR #4 mergeCommit (origin/main): e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+  parents of e3b1cc2: 51ef6d38031511cc56e4c0b75e4fee9cb169546c 8be6414749b040269eba735dd0bdd559bf290d68
+git merge-base --is-ancestor 8be6414749b040269eba735dd0bdd559bf290d68 origin/main: PASS (exit 0)
+git ls-remote origin refs/heads/main: e3b1cc2881929249714e3b7bd70b9e8b7590edd3 (matches origin/main & clean clone HEAD)
+
+=== PR #4 GitHub Actions Checks ===
+- CI / check (ubuntu-latest): COMPLETED / SUCCESS (32s)
+- CI / check (macos-latest): COMPLETED / SUCCESS (46s)
+
+=== Isolation Boundary Audit (git diff e3b1cc2^1..e3b1cc2 --name-status) ===
+All 33 added files introduced into main by PR #4 are strictly within:
+  - src/input/ (8 files: moon.pkg, hit_testing.mbt, events.mbt, router.mbt, hit_test_test.mbt, router_test.mbt, downstream_test.mbt, pkg.generated.mbti)
+  - docs/locus-hit-test-and-input/ (25 files)
+Zero changes to src/math/, src/primitive/, src/spatial/, src/scene/, src/display_list/, src/moon.pkg, src/locus.mbt, .deps/delta, or root shared files.
+git diff origin/main..HEAD -- src/: empty (0 drift between origin/main and branch src/)
+
+=== Clean Clone CI Run (git clone --branch main --single-branch git@github.com:fluxionlab/locus.git /tmp/locus-accept-c5-GwmPtN) ===
+CLONE_HEAD=e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+ORIGIN_MAIN=e3b1cc2881929249714e3b7bd70b9e8b7590edd3
+SHA_MATCH_OK
+Command: DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh
+Exit code: 0
+Elapsed: 3267 ms
+
+Output summary:
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 17 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 26 tasks, now up to date (x3 targets, 0 warnings)
+==> [4/6] Running test suite on native backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 150, passed: 150, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 150, passed: 150, failed: 0.
+==> All CI gates passed.
+
+=== Per-package src/input Verification on origin/main Clean Clone ===
+- moon test --target native ./src/input:  Total tests: 26, passed: 26, failed: 0.
+- moon test --target js ./src/input:      Total tests: 26, passed: 26, failed: 0.
+- moon test --target wasm-gc ./src/input: Total tests: 26, passed: 26, failed: 0.
+- src/input/moon.pkg imports: fluxionlab/delta/core, fluxionlab/locus/math, fluxionlab/locus/primitive, fluxionlab/locus/scene (test: fluxionlab/delta, moonbitlang/core/math)
+- extern count in src/input/: 0
+- src/input/pkg.generated.mbti: 189 lines, 0 drift
+- Packages coexisting on origin/main: src/, src/math/, src/primitive/, src/spatial/, src/scene/, src/display_list/, src/input/
+- Clean clone git status after CI: clean
+- Upstream /Users/draco/Work/fluxionlab/delta git status after CI: clean
+- Temporary clone directory cleaned up: /tmp/locus-accept-c5-GwmPtN
