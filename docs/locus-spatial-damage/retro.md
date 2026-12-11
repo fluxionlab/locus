@@ -94,3 +94,14 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 min（派发时刻 23:10）
 - **下一步**：新起「工作者」（步编号：`M-02 / Step 1`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 2 · 工作者（M-02 / Step 1）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-02 / Step 1` 交付（`src/spatial/{damage_tracker.mbt,damage_tracker_test.mbt,downstream_test.mbt,pkg.generated.mbti}`），本地 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 `50/50` 全部通过且零警告，完成两项负向变异自查（强制合并与漏记 `old_r` 均被单测拒绝，还原后全绿）与隔离边界/`.deps/delta` 零改动核查，已标 `M-02` 为 `待审`、填写「工作者提案」并推送至 `origin locus-spatial-damage`，交验收者独立核验。
+- **对上一轮预期的核对**：待验收者独立判定（工作者自查命中全部推进与门禁预期：`DamageConfig` 零 `NaN`/`-0.0` 净化、静态帧/空视口/屏外返回 `[]`、4K 双角 2 矩形面积 `292 < 1000 px²`、超 `max_rects` 最小浪费压缩与 100% 全覆盖及两两不相交不变量、单帧 1,200 离散矩形、`Q-04`/`Q-05`/`Q-06` 下游黑盒消费演练、三后端 `50/50` 零警告全绿与隔离边界纯净）。
+- **本轮预期与预计投入**：预期验收者在最新提交的干净克隆上执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 `50/50` 全绿并完成对抗性核验，验收通过 `M-02` 后推进至 `M-03 / Step 1`（预计投入 `~2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：代码提交 `873b3fb07fb7eef9e835b655e50c90d8ab2b344b`、`docs/locus-spatial-damage/evidence/cycle-2/ci-three-targets.txt`、`docs/locus-spatial-damage/evidence/cycle-2/boundary-and-static-check.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`（「工作者提案」段）。
+- **本轮用量**：无
+- **活动墙钟**：~5 min
+- **下一步**：交独立验收者执行 Cycle 2 验收。

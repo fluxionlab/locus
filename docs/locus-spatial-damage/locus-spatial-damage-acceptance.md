@@ -42,4 +42,18 @@
 
 ## 工作者提案
 
-（待 `M-02 / Step 1` 工作者填写）
+- **本步做了什么（`M-02 / Step 1`）**：
+  - 实现 [`src/spatial/damage_tracker.mbt`](src/spatial/damage_tracker.mbt)：
+    - `#valtype #derive(Eq, Debug)` 结构体 `DamageConfig`（全部字段 `priv`，默认 `max_rects = 16`、`bloat_limit = 1.25`、`slack = 64.0`；构造与 `with_*` 边界将 `max_rects < 1` 钳制为 `1`、非有限或 `< 1.0` 的 `bloat_limit` 规范为 `1.0`、非有限或 `<= 0.0` 的 `slack` 规范为 `+0.0`，杜绝 `NaN` 与 `-0.0` 污染）。
+    - `DamageTracker` 帧内脏区收集与提交：`new(config?)`、`config`、`is_empty`（`mark_full_viewport()` 后返回 `false`，满足 `L-02`）、`is_full_viewport`、`pending_count`、`clear`、`record_dirty_rect`、`record_removal`、`record_transition`（`None` 与 `Some(Rect::empty())` 统一规范，相等零记录，位移/缩放/显隐覆盖新旧双区）、`mark_full_viewport`（保留已有 `pending` 以便无视口 `flush()` 不丢脏区）。
+    - `flush(viewport?) -> Array[Rect]`：入口立即接管并清空帧内 `pending` 与 `full_viewport`；空视口直接返回 `[]`；非空视口且 `full_viewport` 直接返回 `[vp]`；按视口交集裁剪并丢弃屏外与空矩形；静态帧返回 `[]`；排序去重后执行确定性受控膨胀合并（`intersects || contains_rect || union_area <= (area_a + area_b) * bloat_limit + slack`，无序依赖）与超 `work_cap`（防 `Int32` 溢出与 `O(K^3)` 退化）及超 `max_rects` 的最小浪费贪心压缩，每次合并级联吸收满足受控条件的矩形，保持输出有序、两两不相交且 100% 覆盖全部视口内原始脏矩形。
+  - 实现黑盒测试 [`src/spatial/damage_tracker_test.mbt`](src/spatial/damage_tracker_test.mbt)（7 个测试组，覆盖参数净化与 `+0.0` 符号位检验、静态帧/空输入/空视口/屏外裁剪与可选参数转发 `viewport?=`、位移/缩放/显隐/卸载墓碑/非零原点视口与 `mark_full_viewport`、4K 双角 `(10, 10, 2, 18)` 与 `(3800, 2130, 16, 16)` 保持 2 矩形且总面积 `292 < 1000 px²` 以及左上 32 突增仍隔离右下角、严格零膨胀与边界阈值、40 水平条 + 晚到竖条跨 `work_cap` 级联收敛、正序/倒序/重复/洗牌顺序无关性、最小浪费选对与 `cap ∈ {1, 2, 4, 8, 16}` 随机全覆盖压测、单帧 1,200 离散矩形、`Int32` 上限 `max_rects`、负坐标画布与 `±1e308` 溢出容错）以及 [`src/spatial/downstream_test.mbt`](src/spatial/downstream_test.mbt)（3 个端到端黑盒下游消费测试组，分别演练 `Q-04` 帧提交增量 `SpatialIndex` + `DamageTracker` 联动与 ABA 复用防护、`Q-05` 指针空间剪枝 + 滚裁 + 圆角 + 穿透命中及框选、`Q-06` 静态帧零绘制与 4K 双角局部 HiDPI 像素对齐重绘裁剪）。
+  - 通过 `bash scripts/update-mbti.sh` 自动更新 [`src/spatial/pkg.generated.mbti`](src/spatial/pkg.generated.mbti) 并纳入提交 `873b3fb07fb7eef9e835b655e50c90d8ab2b344b`；本地全量 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `50/50` 全绿零警告、`.mbti` 零漂移、隔离边界与 `.deps/delta` 零改动核查通过（证据见 `docs/locus-spatial-damage/evidence/cycle-2/`）；此外完成了两项负向变异自查（强制合并导致 7 个测试立即变红、漏记 `old_r` 导致 3 个测试立即变红，还原后全绿）。
+- **实际投入**：活动墙钟 `~5 min`（预计 `5–7 min`）；用量：无。
+- **对照预期的完成情况**：
+  1. 推进预期：已交付 `src/spatial/{damage_tracker.mbt,damage_tracker_test.mbt,downstream_test.mbt}` 并更新 `src/spatial/pkg.generated.mbti`，全部 `REQ-04`、`REQ-05` 及 `REQ-06`（下游消费与 `.mbti` 部分）测试通过，证据落盘 `docs/locus-spatial-damage/evidence/cycle-2/`，`M-02` 已标为 `待审`。
+  2. 门禁预期：本地 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `50/50` 通过零警告（含 `M-01` 既有 `11/11` 与基线 `src/math/` `29/29` 零退化），`.mbti` 零漂移，`git diff 9cada3f..HEAD --name-only` 仅含 `src/spatial/` 与 `docs/locus-spatial-damage/`，零 `extern`，`.deps/delta` 零改动，已推送至 `origin locus-spatial-damage`（待验收者于最后提交的干净克隆独立复验）。
+- **进度量的本步值及来源**：待验收者复验后推进 `requirements_verified(up)` 至 `5`（本步覆盖 `REQ-04`、`REQ-05`；`REQ-06` 下游消费与 `.mbti` 部分已自查就绪，最终合入 `main` 与 `origin/main` 干净克隆核验归 `M-03`；来源：`evidence/cycle-2/ci-three-targets.txt`、`evidence/cycle-2/boundary-and-static-check.txt`）。
+- **下一步提案及理由**：若 Cycle 2 独立验收通过 `M-02`，推进至 `M-03 / Step 1`（执行 `git fetch origin && git merge origin/main`、`bash scripts/ci.sh`、`git push -u origin locus-spatial-damage`、`gh pr create --fill`、`gh pr checks --watch`、`gh pr merge --merge`，采集 PR 与 CI 证据至 `evidence/cycle-3/` 并标 `M-03` 为 `待审`）。理由：`src/spatial/` 核心功能、测试与下游消费均已完备，剩余工作仅为与最新 `origin/main` 合并、PR CI 合入及 `origin/main` 干净克隆终验以退休 `R-04`。
+- **复评或换量提案**：无（设计决定、估算与进度量均与实测吻合）。
+- **向主 agent 提过的问题及得到的回答**：无（设计 `D-04`、`D-05` 与验收标准完备无歧义）。

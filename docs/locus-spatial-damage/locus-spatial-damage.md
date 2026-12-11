@@ -180,7 +180,7 @@ next-step: M-02 / Step 1: 实现 src/spatial/damage_tracker.mbt、src/spatial/da
 - **初始步划分**：
   - `M-01 / Step 1`：新建 `src/spatial/moon.pkg`、`src/spatial/spatial_index.mbt`、`src/spatial/spatial_index_test.mbt`，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点至 `origin locus-spatial-damage`，标 `M-01` 为 `待审`。
 
-### `M-02`：`DamageConfig` / `DamageTracker` 有界多矩形脏区合并与下游消费核验（状态：`开放`）
+### `M-02`：`DamageConfig` / `DamageTracker` 有界多矩形脏区合并与下游消费核验（状态：`待审`）
 - **可观察的结果**：在 `src/spatial/` 交付 `DamageConfig`、`DamageTracker`（`src/spatial/damage_tracker.mbt`）、全量脏区合并黑盒测试（`src/spatial/damage_tracker_test.mbt`）与下游 `Q-04`/`Q-05`/`Q-06` 消费模式测试（`src/spatial/downstream_test.mbt`），更新并零漂移提交 `src/spatial/pkg.generated.mbti`，`bash scripts/ci.sh` 三后端零警告全绿并推送检查点至 `origin locus-spatial-damage`。
 - **覆盖的 Task 要求**：`REQ-04`、`REQ-05`、`REQ-06`（下游消费与 `.mbti` 部分）。
 - **前置里程碑**：`M-01`。
