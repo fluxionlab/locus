@@ -247,3 +247,49 @@
 - **本轮用量**：无
 - **活动墙钟**：~3 min
 - **下一步**：交由主 agent 派发 Cycle 4 独立验收者核验 `DEF-01` 闭合与 `M-02`。
+
+## Cycle 4 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 4` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-02 / Step 1` 第 1 次续用工作者已留下新检查点提交（`305dc5c` + `b2de3a6`，已推送 `origin locus-hit-test-and-input`）与更新后的「工作者提案」并将 `M-02` 重新标为 `待审`，新起独立验收者执行 `Cycle 4` 干净克隆独立复验。
+- **上一轮预期核对**：无（待 Cycle 4 独立验收者核对 Cycle 3 写入的 Cycle 4 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 4 预期（验收者 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/cycle-4/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 4` 独立验收者返回结论。
+
+
+## Cycle 4 验收（M-02）— 验收者
+
+- **轮次与角色**：`Cycle 4` / 验收者（`M-02 / Step 1` 续修闭合 `DEF-01` 独立核验）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`接受`**。于最后提交 `b2de3a610dea22caac8c7b44ddce3306628f4fc1`（代码修复检查点 `305dc5ccd9f962540975dd005bb23b700fb97cf2`）干净克隆实跑 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端全部 **`128/128 passed, 0 failed`**（耗时 `3202 ms`）、零警告、`.mbti` 零漂移、隔离边界纯净、`0` 处 `extern`、`.deps/delta` 零改动；单源审计确认 `DEF-01` 涉及的全部 5 处自动死节点监听器清理路径均已唯一收敛至 `cleanup_dead_node_if_unreferenced` + `is_node_referenced_by_any_pointer`；独立新增 7 组深度对抗探针（`A-PROBE-1`–`A-PROBE-7`：3 指针混合悬停/无悬停捕获/他节点存活捕获锁定交错、共享死子树部分清理、无位置捕获离窗、死节点 `Leave`/`Cancel` 回调重入跨指针同步与派发、Scenario A 无捕获双指针 `Cancel` 及 `NaN`/`-0.0` `Eq` 校验）在三后端 `33/33` 全部通过且双重 `diagnostics().is_clean()` 成立。已将 `M-02` 标为 **`已完成`**（`milestones: 2/3`），退休 `R-04`（`risks: 4/5`），进度量 `requirements_verified(up)` 推进至 `7`（闭合 `REQ-04`–`REQ-06`，叠加 `REQ-01`–`REQ-03` 与 `REQ-07`），`current-milestone` 推进至 `M-03`，`cycle` 推进至 `4/4`，接受工作者下一步提案并将 `next-step` 设为 `M-03 / Step 1`。
+- **上一轮预期核对**（核对 Cycle 3 写入验收记录的 Cycle 4 预期）：
+  1. 推进预期（续用同一步工作者闭合 `DEF-01`、新增覆盖全部 5 类交错场景的回归测试、完成负向变异自查、将证据写入 `evidence/cycle-4/`、提交推送检查点至 `origin locus-hit-test-and-input`、标 `M-02` `待审` 并写明「工作者提案」）→ **命中**（证据：`305dc5c`/`b2de3a6` 已推送并与远端同步、`evidence/cycle-4/{red-repro,ci,static-checks,self-check-mutation}.txt` 齐全）。
+  2. 门禁预期（干净克隆 `bash scripts/ci.sh` 三后端零警告 100% 通过、`> 123` 项、`.mbti` 零漂移、边界纯净、`.deps/delta` 零改动、`0` 处 `extern`，原 `PROBE-1`/`2`/`3`/`4`/`9` 全绿且双诊断归零）→ **命中**（证据：干净克隆 `3202 ms` 三后端 `128/128` 全绿，独立 7 组对抗探针三后端 `33/33` 全绿；详见 `docs/locus-hit-test-and-input/evidence/cycle-4/acceptance-clean-clone.txt`）。
+  3. 预计投入（工作者定向续修 `~2–4 min`，Cycle 4 验收 `~2.5–3.5 min`）→ **命中**（工作者实测 `~3 min`，本圈独立验收实测 `~3 min`）。
+  4. 偏离与自查核对：工作者无偏离；先红复现 5/5 稳定失败，负向变异自查绕过保活门控立即失败 `6` 项、还原后 `26/26` 全绿。
+- **本轮预期与预计投入**：
+  1. 工作者完成 `M-03 / Step 1`（`git fetch origin && git merge origin/main` 非 rebase、本地 `bash scripts/ci.sh` 三后端全绿、推送分支、`gh pr create --fill`、`gh pr checks --watch` 双平台全绿、`gh pr merge --merge` 不传 `--delete-branch`、留存证据至 `docs/locus-hit-test-and-input/evidence/cycle-5/`、提交推送检查点并标 `M-03` 为 `待审`，预计 `~3–6 min`）。
+  2. Cycle 5 独立验收者核实 PR `MERGED`、双平台 CI 全绿与 `<pr_head>` 汇入 `origin/main`，并在 `origin/main` 临时干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端零警告 100% 通过，退休 `R-05`、标 `M-03` 为 `已完成` 并置任务终态 `已完成`（预计 `~2.5–3.5 min`）。
+- **做法偏离**：`current-milestone` 从 `M-02` 切换至 `M-03` 时沿用 Cycle 2 同一连续进度量 `requirements_verified(up)` 并调用 `progress append 7` 而未 `progress redefine`（目的保持满足：`M-01`/`M-02`/`M-03` 共享同一连续进度量 `requirements_verified(up)`，保持单调连续序列 `0, 3, 4, 7` 避免拆分口径）。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-4/acceptance-clean-clone.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：主 agent 核对状态头与验收记录一致后，新起工作者执行 `M-03 / Step 1`。
+
+## Cycle 5 派发（M-03 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 5` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发新工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 Cycle 4 独立验收结论为 `接受`（`M-02` `已完成`、`R-04` `已退休`、`milestones: 2/3`、`risks: 4/5`、`progress: requirements_verified(up): 0, 3, 4, 7`、`cycle: 4/4`、`next-step: M-03 / Step 1`），确认状态头与验收记录一致，新起工作者执行最终合入里程碑 `M-03 / Step 1`。
+- **上一轮预期核对**：Cycle 4 独立验收已完成核对（推进预期、门禁预期与预计投入全部命中，证据：`docs/locus-hit-test-and-input/evidence/cycle-4/acceptance-clean-clone.txt`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 5 预期（工作者合入与双平台 PR CI `~3–6 min`，验收者 `origin/main` 干净克隆终验 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-03 / Step 1` 工作者完成合入 `main`、检查点提交与「工作者提案」。
