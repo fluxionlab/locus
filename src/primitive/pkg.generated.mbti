@@ -41,6 +41,40 @@ pub fn BoxShadow::outset_edges(Self) -> @math.Edges
 pub fn BoxShadow::spread_radius(Self) -> Double
 
 #derive(Eq, Hash, @debug.Debug)
+pub struct BoxVisual {
+  // private fields
+}
+pub fn BoxVisual::contains_local_point(Self, @math.Size, @math.Vec2) -> Bool
+pub fn BoxVisual::fill(Self) -> Paint
+pub fn BoxVisual::local_ink_bounds(Self, @math.Size) -> @math.Rect
+pub fn BoxVisual::new(fill? : Paint, radii? : @math.CornerRadii, stroke? : StrokeStyle?, shadows? : Array[BoxShadow]) -> Self
+pub fn BoxVisual::outset_edges(Self) -> @math.Edges
+pub fn BoxVisual::radii(Self) -> @math.CornerRadii
+pub fn BoxVisual::shadow_count(Self) -> Int32
+pub fn BoxVisual::shadows(Self) -> Array[BoxShadow]
+pub fn BoxVisual::solid(@math.Color, radii? : @math.CornerRadii, stroke? : StrokeStyle?, shadows? : Array[BoxShadow]) -> Self
+pub fn BoxVisual::stroke(Self) -> StrokeStyle?
+pub fn BoxVisual::with_fill(Self, Paint) -> Self
+pub fn BoxVisual::with_radii(Self, @math.CornerRadii) -> Self
+pub fn BoxVisual::with_shadows(Self, Array[BoxShadow]) -> Self
+pub fn BoxVisual::with_stroke(Self, StrokeStyle?) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ClipShape {
+  None
+  Rect(@math.Rect)
+  RoundedRect(@math.RoundedRect)
+  Path(VectorPath)
+}
+pub fn ClipShape::contains_local_point(Self, @math.Vec2, tolerance? : Double) -> Bool
+pub fn ClipShape::is_none(Self) -> Bool
+pub fn ClipShape::local_aabb(Self) -> @math.Rect?
+pub fn ClipShape::none() -> Self
+pub fn ClipShape::path(VectorPath) -> Self
+pub fn ClipShape::rect(@math.Rect) -> Self
+pub fn ClipShape::rounded_rect(@math.RoundedRect) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum FillRule {
   NonZero
   EvenOdd
@@ -63,6 +97,15 @@ pub fn GradientStop::new(Double, @math.Color) -> Self
 pub fn GradientStop::offset(Self) -> Double
 
 #derive(Eq, Hash, @debug.Debug)
+pub(all) enum ImageFit {
+  Fill
+  Contain
+  Cover
+  ScaleDown
+  None
+}
+
+#derive(Eq, Hash, @debug.Debug)
 pub struct ImageId {
   // private fields
 }
@@ -71,6 +114,22 @@ pub fn ImageId::is_none(Self) -> Bool
 pub fn ImageId::is_valid(Self) -> Bool
 pub fn ImageId::none() -> Self
 pub fn ImageId::to_raw(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct ImageVisual {
+  // private fields
+}
+pub fn ImageVisual::contains_local_point(Self, @math.Size, @math.Vec2) -> Bool
+pub fn ImageVisual::fit(Self) -> ImageFit
+pub fn ImageVisual::image(Self) -> ImageId
+pub fn ImageVisual::is_visible(Self) -> Bool
+pub fn ImageVisual::new(ImageId, source_rect? : @math.Rect?, fit? : ImageFit, radii? : @math.CornerRadii) -> Self
+pub fn ImageVisual::radii(Self) -> @math.CornerRadii
+pub fn ImageVisual::source_rect(Self) -> @math.Rect?
+pub fn ImageVisual::with_fit(Self, ImageFit) -> Self
+pub fn ImageVisual::with_image(Self, ImageId) -> Self
+pub fn ImageVisual::with_radii(Self, @math.CornerRadii) -> Self
+pub fn ImageVisual::with_source_rect(Self, @math.Rect?) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct LinearGradient {
@@ -82,6 +141,30 @@ pub fn LinearGradient::new(@math.Vec2, @math.Vec2, Array[GradientStop]) -> Self
 pub fn LinearGradient::start(Self) -> @math.Vec2
 pub fn LinearGradient::stop_count(Self) -> Int32
 pub fn LinearGradient::stops(Self) -> Array[GradientStop]
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct NodeVisual {
+  // private fields
+}
+pub fn NodeVisual::blend_mode(Self) -> BlendMode
+pub fn NodeVisual::clip(Self) -> ClipShape
+pub fn NodeVisual::container(opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::from_box(BoxVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::from_image(ImageVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::from_path(PathVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::from_text_run(TextRunVisual, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::is_transparent(Self) -> Bool
+pub fn NodeVisual::kind(Self) -> VisualKind
+pub fn NodeVisual::local_ink_bounds(Self, @math.Size) -> @math.Rect
+pub fn NodeVisual::new(VisualKind, opacity? : Double, blend_mode? : BlendMode, clip? : ClipShape, pointer_events? : PointerEvents) -> Self
+pub fn NodeVisual::opacity(Self) -> Double
+pub fn NodeVisual::pointer_events(Self) -> PointerEvents
+pub fn NodeVisual::visual_outset(Self) -> @math.Edges
+pub fn NodeVisual::with_blend_mode(Self, BlendMode) -> Self
+pub fn NodeVisual::with_clip(Self, ClipShape) -> Self
+pub fn NodeVisual::with_kind(Self, VisualKind) -> Self
+pub fn NodeVisual::with_opacity(Self, Double) -> Self
+pub fn NodeVisual::with_pointer_events(Self, PointerEvents) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum Paint {
@@ -105,6 +188,33 @@ pub(all) enum PathCommand {
   CubicTo(@math.Vec2, @math.Vec2, @math.Vec2)
   Close
 }
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct PathVisual {
+  // private fields
+}
+pub fn PathVisual::contains_local_point(Self, @math.Vec2, tolerance? : Double) -> Bool
+pub fn PathVisual::fill(Self) -> Paint
+pub fn PathVisual::filled(VectorPath, Paint) -> Self
+pub fn PathVisual::local_ink_bounds(Self, tolerance? : Double) -> @math.Rect
+pub fn PathVisual::new(VectorPath, fill? : Paint, stroke? : StrokeStyle?) -> Self
+pub fn PathVisual::outset_edges(Self) -> @math.Edges
+pub fn PathVisual::path(Self) -> VectorPath
+pub fn PathVisual::stroke(Self) -> StrokeStyle?
+pub fn PathVisual::stroked(VectorPath, StrokeStyle) -> Self
+pub fn PathVisual::with_fill(Self, Paint) -> Self
+pub fn PathVisual::with_path(Self, VectorPath) -> Self
+pub fn PathVisual::with_stroke(Self, StrokeStyle?) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum PointerEvents {
+  Auto
+  None
+  BoxNone
+  BoxOnly
+}
+pub fn PointerEvents::tests_children(Self) -> Bool
+pub fn PointerEvents::tests_self(Self) -> Bool
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct RadialGradient {
@@ -171,6 +281,30 @@ pub fn StrokeStyle::with_paint(Self, Paint) -> Self
 pub fn StrokeStyle::with_width(Self, Double) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
+pub(all) enum TextDecoration {
+  None
+  Underline
+  LineThrough
+  Overline
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct TextRunVisual {
+  // private fields
+}
+pub fn TextRunVisual::color(Self) -> @math.Color
+pub fn TextRunVisual::decoration(Self) -> TextDecoration
+pub fn TextRunVisual::decoration_color(Self) -> @math.Color?
+pub fn TextRunVisual::decoration_thickness(Self) -> Double
+pub fn TextRunVisual::has_visible_decoration(Self) -> Bool
+pub fn TextRunVisual::is_visible(Self) -> Bool
+pub fn TextRunVisual::new(@math.Color, decoration? : TextDecoration, decoration_color? : @math.Color?, decoration_thickness? : Double) -> Self
+pub fn TextRunVisual::with_color(Self, @math.Color) -> Self
+pub fn TextRunVisual::with_decoration(Self, TextDecoration) -> Self
+pub fn TextRunVisual::with_decoration_color(Self, @math.Color?) -> Self
+pub fn TextRunVisual::with_decoration_thickness(Self, Double) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
 pub struct VectorPath {
   // private fields
 }
@@ -205,6 +339,15 @@ pub fn VectorPathBuilder::move_to(Self, @math.Vec2) -> Unit
 pub fn VectorPathBuilder::new(fill_rule? : FillRule) -> Self
 pub fn VectorPathBuilder::quad_to(Self, @math.Vec2, @math.Vec2) -> Unit
 pub fn VectorPathBuilder::set_fill_rule(Self, FillRule) -> Unit
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum VisualKind {
+  Container
+  Box(BoxVisual)
+  Path(PathVisual)
+  TextRun(TextRunVisual)
+  Image(ImageVisual)
+}
 
 // Type aliases
 
