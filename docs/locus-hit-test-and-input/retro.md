@@ -189,3 +189,61 @@
 - **本轮用量**：无
 - **活动墙钟**：~6 min
 - **下一步**：交由主 agent 派发 Cycle 3 独立验收者核验 `M-02`。
+
+## Cycle 3 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 3` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-02 / Step 1` 工作者已留下检查点提交（`62e58be` + `0030597`，已推送 `origin locus-hit-test-and-input`）与「工作者提案」并将 `M-02` 标为 `待审`，新起独立验收者执行 `Cycle 3` 干净克隆独立复验。
+- **上一轮预期核对**：无（待 Cycle 3 独立验收者核对 Cycle 2 写入的 Cycle 3 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 3 预期（验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/cycle-3/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 3` 独立验收者返回结论。
+
+## Cycle 3 验收（M-02）— 验收者
+
+- **轮次与角色**：`Cycle 3` / 验收者（`M-02 / Step 1` 独立核验）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`不接受`**。于最后提交 `00305975e0f771dae36370341a4d8d2024c6210e`（代码检查点 `62e58be3c9359540ca5ef0b568bf9ca4026ef4bf`）干净克隆实跑 `bash scripts/ci.sh` 三后端均 `123/123 passed, 0 failed`、零警告、`.mbti` 零漂移、隔离边界纯净且 `REQ-07` 与 5 组其他对抗探针（`PROBE-5`/`6`/`7`/`8`/`10`）全部通过；但独立对抗探针暴露 1 项阻塞性实现缺陷 **`DEF-01`**（机制：`多副本漂移` · 模块：`src/input`，逃逸类别：B 用例不足）：多指针并发下死节点监听器桶自动清理在 `dispatch`、`sync_hover_for_pointer`、`pointer_leave_viewport`、Scenario C `cap_id` 清理与 `sync_hover` 尾部清扫 5 处未统一以「全部活跃指针是否仍引用该死节点」判定，导致前一个指针先同步时清空死桶并静默吞掉另一指针存活的 `Cancel`/`Leave` 回调（`PROBE-1`/`2`/`3`/`4`/`9` 5/5 稳定复现失败）。已将 `M-02` 恢复为 **`开放`**（`milestones: 1/3`、`risks: 3/5`、`R-04` 保持 `开放`），进度量 `requirements_verified(up)` 实测推进至 `4`（`REQ-01`、`REQ-02`、`REQ-03`、`REQ-07`），`cycle` 推进至 `3/4`，`next-step` 保持指向 `M-02 / Step 1`（定向修复 `DEF-01` 并补全 5 类回归测试）。
+- **上一轮预期核对**（核对 Cycle 2 写入验收记录的 Cycle 3 预期）：
+  1. 推进预期（工作者交付 `src/input/{events,router,router_test,downstream_test}.mbt`、更新 `moon.pkg` 与 `.mbti`、完成自查与证据落盘、提交推送至 `origin locus-hit-test-and-input`、标 `M-02` `待审` 并写明「工作者提案」）→ **命中**（证据：`62e58be` / `0030597` 与远端同步、`evidence/cycle-3/{ci,static-checks,self-check-mutation}.txt`）。
+  2. 门禁预期（干净克隆 `bash scripts/ci.sh` 三后端 `> 114` 项零警告全绿、`.mbti` 零漂移、边界纯净、`.deps/delta` 零改动、`0` 处 `extern`、双重 `diagnostics().is_clean()`）→ **命中**（干净克隆 `4125 ms`，三后端 `123/123` 全绿；对抗审查阶段定位阻塞缺陷 `DEF-01`）。
+  3. 预计投入（工作者 `~6–8 min`，验收者 `~3–4 min`）→ **命中**（工作者 `~6 min`，本圈验收活动墙钟 `~4 min`）。
+  4. 偏离与自查核对：工作者无偏离，双运行时负向变异自查真实有效；Cycle 2 验收者 `progress append` 偏离保持连续序列有效。
+- **本轮预期与预计投入**：
+  1. 续用同一步工作者闭合 `DEF-01`（统一收敛 5 处自动清理路径的跨指针死节点引用保活不变量）并新增覆盖全部 5 类交错场景的确定性黑盒回归测试、完成负向变异自查、将输出写入 `docs/locus-hit-test-and-input/evidence/cycle-4/`、提交并推送检查点至 `origin locus-hit-test-and-input`、标 `M-02` 为 `待审` 并更新「工作者提案」（预计 `~2–4 min`）。
+  2. Cycle 4 独立验收者在最后提交干净克隆运行 `bash scripts/ci.sh` 三后端零警告全绿（`> 123` 项、`.mbti` 零漂移、边界纯净、`0` 处 `extern`、双诊断归零），且 `PROBE-1`/`2`/`3`/`4`/`9` 全绿，退休 `R-04` 并将 `M-02` 标为 `已完成`（预计 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-3/acceptance-clean-clone.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：主 agent 续用 `M-02 / Step 1` 同一步工作者，转述验收记录「下一步要达成的结果」与「未闭合缺陷」（`DEF-01`），待其提交新检查点与「工作者提案」后派发 Cycle 4 独立验收者。
+
+## Cycle 4 续用派发（M-02 / Step 1 工作者，第 1 次续用）— 主 agent
+
+- **轮次与角色**：`Cycle 4` 续用派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（续用工作者：Gemini 4 Neon / High，会话 `2761eb55-f5eb-4b5e-87d1-6d886c268815`）
+- **结论**：按 Cycle 3 独立验收结论（`不接受`，复现阻塞性实现缺陷 `DEF-01`，`M-02` 恢复为 `开放`，`cycle: 3/4`，`progress: requirements_verified(up): 0, 3, 4`），依「派发一步」第 5 条续用同一 `M-02 / Step 1` 工作者（第 1 次续用），转述验收记录「未闭合缺陷（`DEF-01`）」与「下一步要达成的结果」。
+- **上一轮预期核对**：Cycle 3 独立验收已于上一条记录中完成核对（门禁/推进/投入初项命中但对抗探针捕获阻塞缺陷 `DEF-01`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 4 预期（续用工作者 `~2–4 min`，Cycle 4 验收者 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/cycle-3/acceptance-clean-clone.txt`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待续用后的 `M-02 / Step 1` 工作者闭合 `DEF-01` 并交付新检查点提交与「工作者提案」。
+
+## Cycle 4 续修工作（M-02 / Step 1，闭合 DEF-01）— 工作者
+
+- **轮次与角色**：`Cycle 4` / 工作者（`M-02 / Step 1` 第 1 次续用，定向闭合 `DEF-01`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：先建立 5 类 `DEF-01` 多指针并发交错回归单测并确认未修代码上 5/5 稳定失败（`26 tests, 21 passed, 5 failed`），随后在 `src/input/router.mbt` 以单一权威门控 `is_node_referenced_by_any_pointer` + `cleanup_dead_node_if_unreferenced` 一次性收敛全部 5 类自动死节点监听器清理路径（删除 `later_pointer_ids`/`deferred_dead_nodes` 与无条件 `remove_node_listeners(cap_id)` 副本），通过负向变异自查（绕过保活门控立即失败 `6` 项）与 `bash scripts/ci.sh` 三后端零警告全绿（`128/128 passed, 0 failed`）；代码检查点提交 `305dc5ccd9f962540975dd005bb23b700fb97cf2` 连同证据与记录提交均已推送至 `origin locus-hit-test-and-input`，已将 `M-02` 标为 `待审` 并更新「工作者提案」。
+- **上一轮预期核对**：不适用（工作者不自评预期命中，由 Cycle 4 独立验收者核对）。
+- **本轮预期与预计投入**：由 Cycle 4 独立验收者复验 `DEF-01` 闭合、`M-02` 与 `R-04`（预计验收墙钟 `~2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-4/red-repro.txt`、`docs/locus-hit-test-and-input/evidence/cycle-4/ci.txt`、`docs/locus-hit-test-and-input/evidence/cycle-4/static-checks.txt`、`docs/locus-hit-test-and-input/evidence/cycle-4/self-check-mutation.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`（末尾「工作者提案」）、提交 `305dc5ccd9f962540975dd005bb23b700fb97cf2`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：交由主 agent 派发 Cycle 4 独立验收者核验 `DEF-01` 闭合与 `M-02`。

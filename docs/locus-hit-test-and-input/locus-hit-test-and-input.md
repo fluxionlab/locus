@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 2/4
+cycle: 3/4
 current-milestone: M-02
 milestones: 1/3
 risks: 3/5
-progress: requirements_verified(up): 0, 3
+progress: requirements_verified(up): 0, 3, 4
 reentries: 0
-next-step: M-02 / Step 1：实现 src/input/events.mbt 与 src/input/router.mbt（PointerRouter 多指针捕获/LCA Hover/sync_hover/无环监听器表）及全量黑盒与下游集成测试
+next-step: M-02 / Step 1：修复 DEF-01（多指针并发下死节点监听器桶过早清理缺陷）并补齐全入口交错回归单测
 ```
 
 # locus-hit-test-and-input 设计文档
