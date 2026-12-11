@@ -1,0 +1,140 @@
+=== /Users/draco/.moon/lib/core/builtin/pkg.generated.mbti (selected lines) ===
+// Generated using `moon info`, DON'T EDIT IT
+pub fn Int32::abs(Int32) -> Int32
+pub fn Int64::abs(Int64) -> Int64
+pub fn Double::abs(Double) -> Double
+pub fn Double::is_close(Double, Double, relative_tolerance? : Double, absolute_tolerance? : Double) -> Bool
+pub fn Double::is_finite(Double) -> Bool
+pub fn Double::is_nan(Double) -> Bool
+pub fn Double::sqrt(Double) -> Double
+pub fn String::code_units(String) -> ArrayView[UInt16]
+pub fn String::from_array(ArrayView[Char]) -> String
+pub fn String::to_array(String) -> Array[Char]
+pub impl[X : Compare] Compare for X?
+pub impl[X] Default for X?
+pub impl[X : Eq] Eq for X?
+pub impl[X : Hash] Hash for X?
+pub impl[X : Show] Show for X?
+pub type FixedArray[T]
+pub fn[T] FixedArray::add(Self[T], Self[T]) -> Self[T]
+pub fn[T] FixedArray::all(Self[T], (T) -> Bool raise?) -> Bool raise?
+pub fn[T] FixedArray::any(Self[T], (T) -> Bool raise?) -> Bool raise?
+pub fn[T] FixedArray::at(Self[T], Int32) -> T
+pub fn[T : Compare] FixedArray::binary_search(Self[T], T) -> Result[Int32, Int32]
+pub fn[T] FixedArray::binary_search_by(Self[T], (T) -> Int32 raise?) -> Result[Int32, Int32] raise?
+pub fn FixedArray::blit_from_bytes(Self[Byte], Int32, Bytes, Int32, Int32) -> Unit
+pub fn FixedArray::blit_from_bytesview(Self[Byte], Int32, BytesView) -> Unit
+pub fn FixedArray::blit_from_string(Self[Byte], Int32, String, Int32, Int32) -> Unit
+pub fn[A] FixedArray::blit_to(Self[A], Self[A], len~ : Int32, src_offset? : Int32, dst_offset? : Int32) -> Unit
+pub fn[T] FixedArray::clamped_view(Self[T], start? : Int32, end? : Int32) -> ArrayView[T]
+pub fn[T : Compare] FixedArray::compare(Self[T], Self[T]) -> Int32
+pub fn[T : Eq] FixedArray::contains(Self[T], T) -> Bool
+pub fn[T] FixedArray::copy(Self[T]) -> Self[T]
+pub fn[T] FixedArray::each(Self[T], (T) -> Unit raise?) -> Unit raise?
+pub fn[T] FixedArray::eachi(Self[T], (Int32, T) -> Unit raise?) -> Unit raise?
+pub fn[T : Eq] FixedArray::equal(Self[T], Self[T]) -> Bool
+pub fn[T] FixedArray::exact_view(Self[T], start? : Int32, end? : Int32) -> ArrayView[T]
+=== /Users/draco/.moon/lib/core/math/pkg.generated.mbti (selected lines) ===
+// Generated using `moon info`, DON'T EDIT IT
+pub fn acos(Double) -> Double
+pub fn acosf(Float) -> Float
+pub fn acosh(Double) -> Double
+pub fn acoshf(Float) -> Float
+pub fn asin(Double) -> Double
+pub fn asinf(Float) -> Float
+pub fn asinh(Double) -> Double
+pub fn asinhf(Float) -> Float
+pub fn atan2(Double, Double) -> Double
+pub fn atan2f(Float, Float) -> Float
+pub fn cos(Double) -> Double
+pub fn cosf(Float) -> Float
+pub fn cosh(Double) -> Double
+pub fn coshf(Float) -> Float
+pub fn hypot(Double, Double) -> Double
+pub fn hypotf(Float, Float) -> Float
+pub fn sin(Double) -> Double
+pub fn sinf(Float) -> Float
+pub fn sinh(Double) -> Double
+pub fn sinhf(Float) -> Float
+=== /Users/draco/.moon/lib/core/double/pkg.generated.mbti (selected lines) ===
+// Generated using `moon info`, DON'T EDIT IT
+pub fn abs(Double) -> Double
+pub fn is_close(Double, Double, relative_tolerance? : Double, absolute_tolerance? : Double) -> Bool
+=== .deps/delta/src/core/ids.mbt (first 25 lines) ===
+///|
+/// Generational value-type handle identifying an `OwnerScope` slot in `Runtime`.
+#valtype
+#derive(Eq, Hash, Debug)
+pub struct ScopeId {
+  priv index : Int32
+  priv gen : Int32
+}
+
+///|
+/// Slot index of this `ScopeId`.
+pub fn ScopeId::index(self : ScopeId) -> Int32 {
+  self.index
+}
+
+///|
+/// Generation counter of this `ScopeId`.
+pub fn ScopeId::gen(self : ScopeId) -> Int32 {
+  self.gen
+}
+
+///|
+/// Generational value-type handle identifying a reactive signal slot (Atom,
+/// Computed, or custom signal) in `Runtime`.
+#valtype
+=== 3-target probe in /tmp ===
+target=native exit=0
+Total tests: 1, passed: 1, failed: 0.
+Warning: [0006]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:22:3 ]
+    │
+ 22 │   None
+    │   ──┬─  
+    │     ╰─── Warning (unused_constructor): Variant 'None' is never constructed
+────╯
+Warning: [0082]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:35:31 ]
+    │
+ 35 │   let m : Map[Paint, Int32] = {}
+    │                               ─┬  
+    │                                ╰── Warning (ambiguous_braces): The `{}` is ambiguous among empty map literal, block expression, empty struct literal and empty JSON object. Use `Map([])` for an empty map, `TypeName::{}` for an empty struct literal, `Json::empty_object()` for an empty JSON object, or `{ () }` for an empty block.
+────╯
+
+target=js exit=0
+Total tests: 1, passed: 1, failed: 0.
+Warning: [0006]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:22:3 ]
+    │
+ 22 │   None
+    │   ──┬─  
+    │     ╰─── Warning (unused_constructor): Variant 'None' is never constructed
+────╯
+Warning: [0082]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:35:31 ]
+    │
+ 35 │   let m : Map[Paint, Int32] = {}
+    │                               ─┬  
+    │                                ╰── Warning (ambiguous_braces): The `{}` is ambiguous among empty map literal, block expression, empty struct literal and empty JSON object. Use `Map([])` for an empty map, `TypeName::{}` for an empty struct literal, `Json::empty_object()` for an empty JSON object, or `{ () }` for an empty block.
+────╯
+
+target=wasm-gc exit=0
+Total tests: 1, passed: 1, failed: 0.
+Warning: [0006]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:22:3 ]
+    │
+ 22 │   None
+    │   ──┬─  
+    │     ╰─── Warning (unused_constructor): Variant 'None' is never constructed
+────╯
+Warning: [0082]
+    ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-probe-3ee_dvhu/probe.mbt:35:31 ]
+    │
+ 35 │   let m : Map[Paint, Int32] = {}
+    │                               ─┬  
+    │                                ╰── Warning (ambiguous_braces): The `{}` is ambiguous among empty map literal, block expression, empty struct literal and empty JSON object. Use `Map([])` for an empty map, `TypeName::{}` for an empty struct literal, `Json::empty_object()` for an empty JSON object, or `{ () }` for an empty block.
+────╯
+

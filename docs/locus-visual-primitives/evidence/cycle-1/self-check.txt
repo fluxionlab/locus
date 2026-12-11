@@ -1,0 +1,70 @@
+=== extern check ===
+src/primitive/handle.mbt:2:/// Value-type external resource handle referencing a host-shaped text run
+src/primitive/handle.mbt:50:/// Value-type external resource handle referencing a host-managed image texture.
+=== moon.pkg ===
+import {
+  "fluxionlab/locus/math" @math,
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/double",
+  "moonbitlang/core/math" @core_math,
+} for "test"
+=== verbose primitive tests (native) ===
+[fluxionlab/locus] test primitive/path_test.mbt:67 ("VectorPath defensive copying, builder isolation, and has_closed_subpath") ok
+[fluxionlab/locus] test primitive/path_test.mbt:101 ("VectorPath analytic quadratic and cubic Bezier tight bounds") ok
+[fluxionlab/locus] test primitive/path_test.mbt:173 ("R-03 adaptive De Casteljau at 1e7 px, coincident points, closed loops, and depth guard") ok
+[fluxionlab/locus] test primitive/path_test.mbt:247 ("contains_fill distinguishes NonZero vs EvenOdd on star, rings, concave, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:317 ("R-03 contains_fill ray through exact vertices, horizontal edges, and 1e7 px") ok
+[fluxionlab/locus] test primitive/path_test.mbt:377 ("contains_stroke covers Butt/Round/Square caps and degenerate closed dot") ok
+[fluxionlab/locus] test primitive/path_test.mbt:430 ("R-03 contains_stroke covers Miter/Round/Bevel joins, miter fallback, and 180-deg foldback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:500 ("contains_stroke alignment semantics (Center/Inside/Outside) and open fallback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:560 ("R-03 stroke_bounds preserves 1D axis-aligned segments, miter apexes, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:639 ("adversarial stroke joins at explicit-close seam, sqrt(2) miter boundary, diagonal caps, and curved strokes") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:7 ("GradientStop clamps offsets and sanitizes NaN/Inf/-0.0") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:34 ("LinearGradient & RadialGradient sanitize params and prevent array alias mutation") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:115 ("Paint variants, visibility, Eq/Hash, and BlendMode distinctness") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:173 ("StrokeStyle sanitization, builders, and outset formulas") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:282 ("BoxShadow sanitization, clockwise outset_edges, and local_bounds") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:2 ("ShapedTextId sentinel, negative normalization, Eq/Hash/Debug") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:49 ("ImageId sentinel, negative normalization, Eq/Hash/Debug") ok
+Total tests: 17, passed: 17, failed: 0.
+=== verbose primitive tests (js) ===
+[fluxionlab/locus] test primitive/path_test.mbt:67 ("VectorPath defensive copying, builder isolation, and has_closed_subpath") ok
+[fluxionlab/locus] test primitive/path_test.mbt:101 ("VectorPath analytic quadratic and cubic Bezier tight bounds") ok
+[fluxionlab/locus] test primitive/path_test.mbt:173 ("R-03 adaptive De Casteljau at 1e7 px, coincident points, closed loops, and depth guard") ok
+[fluxionlab/locus] test primitive/path_test.mbt:247 ("contains_fill distinguishes NonZero vs EvenOdd on star, rings, concave, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:317 ("R-03 contains_fill ray through exact vertices, horizontal edges, and 1e7 px") ok
+[fluxionlab/locus] test primitive/path_test.mbt:377 ("contains_stroke covers Butt/Round/Square caps and degenerate closed dot") ok
+[fluxionlab/locus] test primitive/path_test.mbt:430 ("R-03 contains_stroke covers Miter/Round/Bevel joins, miter fallback, and 180-deg foldback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:500 ("contains_stroke alignment semantics (Center/Inside/Outside) and open fallback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:560 ("R-03 stroke_bounds preserves 1D axis-aligned segments, miter apexes, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:639 ("adversarial stroke joins at explicit-close seam, sqrt(2) miter boundary, diagonal caps, and curved strokes") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:7 ("GradientStop clamps offsets and sanitizes NaN/Inf/-0.0") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:34 ("LinearGradient & RadialGradient sanitize params and prevent array alias mutation") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:115 ("Paint variants, visibility, Eq/Hash, and BlendMode distinctness") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:173 ("StrokeStyle sanitization, builders, and outset formulas") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:282 ("BoxShadow sanitization, clockwise outset_edges, and local_bounds") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:2 ("ShapedTextId sentinel, negative normalization, Eq/Hash/Debug") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:49 ("ImageId sentinel, negative normalization, Eq/Hash/Debug") ok
+Total tests: 17, passed: 17, failed: 0.
+=== verbose primitive tests (wasm-gc) ===
+[fluxionlab/locus] test primitive/path_test.mbt:67 ("VectorPath defensive copying, builder isolation, and has_closed_subpath") ok
+[fluxionlab/locus] test primitive/path_test.mbt:101 ("VectorPath analytic quadratic and cubic Bezier tight bounds") ok
+[fluxionlab/locus] test primitive/path_test.mbt:173 ("R-03 adaptive De Casteljau at 1e7 px, coincident points, closed loops, and depth guard") ok
+[fluxionlab/locus] test primitive/path_test.mbt:247 ("contains_fill distinguishes NonZero vs EvenOdd on star, rings, concave, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:317 ("R-03 contains_fill ray through exact vertices, horizontal edges, and 1e7 px") ok
+[fluxionlab/locus] test primitive/path_test.mbt:377 ("contains_stroke covers Butt/Round/Square caps and degenerate closed dot") ok
+[fluxionlab/locus] test primitive/path_test.mbt:430 ("R-03 contains_stroke covers Miter/Round/Bevel joins, miter fallback, and 180-deg foldback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:500 ("contains_stroke alignment semantics (Center/Inside/Outside) and open fallback") ok
+[fluxionlab/locus] test primitive/path_test.mbt:560 ("R-03 stroke_bounds preserves 1D axis-aligned segments, miter apexes, and curves") ok
+[fluxionlab/locus] test primitive/path_test.mbt:639 ("adversarial stroke joins at explicit-close seam, sqrt(2) miter boundary, diagonal caps, and curved strokes") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:7 ("GradientStop clamps offsets and sanitizes NaN/Inf/-0.0") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:34 ("LinearGradient & RadialGradient sanitize params and prevent array alias mutation") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:115 ("Paint variants, visibility, Eq/Hash, and BlendMode distinctness") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:173 ("StrokeStyle sanitization, builders, and outset formulas") ok
+[fluxionlab/locus] test primitive/paint_test.mbt:282 ("BoxShadow sanitization, clockwise outset_edges, and local_bounds") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:2 ("ShapedTextId sentinel, negative normalization, Eq/Hash/Debug") ok
+[fluxionlab/locus] test primitive/handle_test.mbt:49 ("ImageId sentinel, negative normalization, Eq/Hash/Debug") ok
+Total tests: 17, passed: 17, failed: 0.

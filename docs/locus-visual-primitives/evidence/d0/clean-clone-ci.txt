@@ -1,0 +1,23 @@
+clone_dir=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/locus-d0-clone-3u3vnbql
+exit=0
+elapsed_ms=1858
+--- STDOUT ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 29, passed: 29, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 29, passed: 29, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 29, passed: 29, failed: 0.
+==> All CI gates passed.
+
+--- STDERR ---
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 4 tasks, now up to date
+Finished. moon: ran 15 tasks, now up to date
+Finished. moon: ran 15 tasks, now up to date
+Finished. moon: ran 15 tasks, now up to date
+
