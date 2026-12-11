@@ -105,3 +105,45 @@
 - **本轮用量**：无
 - **活动墙钟**：~5 min
 - **下一步**：交独立验收者执行 Cycle 2 验收。
+
+## Cycle 2 中 · 主 agent（核对 M-02 / Step 1 工作者产出并派发 Cycle 2 验收者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 / Step 1` 工作者留有检查点提交（`873b3fb`、`a90f3c3`，已推送 `origin locus-spatial-damage`，工作树干净）与验收记录「工作者提案」段；现新起 `验收者`（`Cycle 2`）独立复验。
+- **对上一轮预期的核对**：待验收者独立判定。
+- **本轮预期与预计投入**：预期验收者在最后一次提交的干净克隆上独立核验 `M-02` 全部验收命令、契约 2、下游消费与隔离边界并给出明确结论（预计 `2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`、`docs/locus-spatial-damage/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:18）
+- **下一步**：新起「验收者」（圈编号：`Cycle 2`，模型：`Gemini 4 Neon / High`）。
+
+
+## Cycle 2 · 验收者（M-02 / Step 1 独立验收）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 标为 `已完成`，`milestones: 2/3`，`risks: 3/4` 保持待 `M-03` 合并退休 `R-04`，`progress: requirements_verified(up): 0, 3, 5`，`cycle: 2/3`，`current-milestone: M-03`，接受工作者提案推进 `M-03 / Step 1`）。
+- **对上一轮预期的核对**：
+  1. 推进预期（交付 `src/spatial/{damage_tracker.mbt,damage_tracker_test.mbt,downstream_test.mbt}` 并更新 `src/spatial/pkg.generated.mbti`，覆盖 `DamageConfig` 净化、静态帧/空视口/屏外返回 `[]`、位移/缩放/显隐/卸载新旧双区、4K 双角保持 2 矩形且面积 `< 1000 px²`、超 `max_rects` 有界压缩与 100% 全覆盖不变量、海量离散输入、`flush` 后状态清零及 `Q-04`/`Q-05`/`Q-06` 下游联动，落盘证据至 `evidence/cycle-2/` 并标 `M-02` 为 `待审`）→ **命中**（证据见提交 `873b3fb`/`a90f3c3`、`src/spatial/{damage_tracker.mbt,damage_tracker_test.mbt,downstream_test.mbt,pkg.generated.mbti}` 及 `evidence/cycle-2/verifier-clean-clone.txt`）。
+  2. 门禁预期（最后提交干净克隆 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 100% 通过且零警告、`.mbti` 零漂移、`git diff 9cada3f..HEAD --name-only` 仅含 `src/spatial/` 与 `docs/locus-spatial-damage/`、`.deps/delta` 零改动、分支已推送至 `origin locus-spatial-damage`）→ **命中**（干净克隆 `a90f3c3` 冷运行 `3262 ms`，三后端 `native`/`js`/`wasm-gc` 均 `50/50` 通过零警告，`.mbti` 零漂移，边界仅含 `src/spatial/` 与 `docs/locus-spatial-damage/`，零 `extern`，`.deps/delta` 零改动，远程对齐 `a90f3c3`）。
+  3. 投入核对：预期工作者 `~5–7 min`、实测 `~5 min`（命中）；预期验收者 `~2–3 min`、实测 `~3 min`（命中）。
+  4. 偏离核对：工作者无偏离。
+- **对抗性核验摘要**：独立在 `a90f3c3` 的临时干净克隆上运行 5 组对抗性测试套件（26/26 在 `native`/`js`/`wasm-gc` 三后端全部通过）：`DamageConfig` 次正规数/epsilon 边界/`+0.0` 符号位与极大有限 `bloat_limit=1e308`；4K 双角 1px 过渡、四角并发微更新与双簇 20 矩形 `max_rects=2` 隔离；严格零膨胀 L 形 3 矩形级联闭合、出入视口过渡、`Rect::new`/`Rect::from_ltrb` 等价零脏区与亚像素 4K 分离；面积溢出有限坐标 `1e200×1e200` 与四象限不可并 `±1.5e308` 终止与全覆盖；`5×5` 棋盘 5 次随机排列不变性及 `1,000` 节点 × `50` 帧 `SpatialIndex` + `DamageTracker` + `GenArena` 联合随机压测；无阻塞实现缺陷与验证缺口。
+- **本轮预期与预计投入（Cycle 3）**：
+  1. 推进预期：`M-03 / Step 1` 完成 `git merge origin/main`、推送 `origin locus-spatial-damage`、创建 PR 并等待双平台 GitHub Actions CI 全绿后执行 `gh pr merge --merge` 合入 `main`，落盘证据至 `evidence/cycle-3/` 并标 `M-03` 为 `待审`。
+  2. 门禁预期：PR 状态为 `MERGED`、全部 CI Checks 通过、合并分支提交为 `origin/main` 祖先、`origin/main` 临时干净克隆 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端 100% 零警告通过、`.deps/delta` 零改动、本地 worktree 保持在 `locus-spatial-damage`。
+  3. 预计投入：工作者 `~3–5 min`（含等待 GitHub Actions CI），验收者 `~2–3 min`。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/evidence/cycle-2/verifier-clean-clone.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`、`docs/locus-spatial-damage/locus-spatial-damage.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：由主 agent 按 `next-step` 派发 `M-03 / Step 1` 工作者。
+
+## Cycle 3 前 · 主 agent（处理 Cycle 2 验收结论并派发 M-03 / Step 1 工作者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 2 独立验收结论 `接受`（`M-02` 已完成、`progress` 推进至 `5`），已核对状态头（`current-milestone: M-03`、`next-step: M-03 / Step 1...`）与验收记录「下一步要达成的结果」完全一致，提交并推送 Cycle 2 收口记录至 `origin locus-spatial-damage`；现新起 `工作者` 执行 `M-03 / Step 1`。
+- **对上一轮预期的核对**：命中（验收者于干净克隆独立复验三后端 `50/50` 通过 + 独立对抗性压测 `26/26` 全通过，耗时 ~3 min，证据 `docs/locus-spatial-damage/evidence/cycle-2/verifier-clean-clone.txt`）。
+- **本轮预期与预计投入**：按验收记录 `M-03 / Step 1` 预期（工作者预计 `3–5 min`，含等待双平台 GitHub Actions CI）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-spatial-damage/evidence/cycle-2/verifier-clean-clone.txt`、`docs/locus-spatial-damage/locus-spatial-damage-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:22）
+- **下一步**：新起「工作者」（步编号：`M-03 / Step 1`，模型：`Gemini 4 Neon / High`）。

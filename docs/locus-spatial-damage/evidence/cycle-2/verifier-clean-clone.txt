@@ -1,0 +1,39 @@
+# Cycle 2 Independent Verifier Evidence (M-02 / Step 1)
+
+- Verified commit: `a90f3c393856f4ad69be4e6fd2098a28fd531656` (HEAD == `origin/locus-spatial-damage`)
+- Baseline revision: `9cada3fc9baf846fc004717b7ef29ae96b9f7e76`
+
+## 1. Clean Clone Cold Run: `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`
+
+- Cold run wall time: `3262 ms`
+- Exit code: `0`
+- Output summary:
+  - `[0/6]` Ensuring local workspace dependencies (`.deps/delta`): OK
+  - `[1/6]` `moon fmt --check ./src`: OK (3 tasks)
+  - `[2/6]` Updating & verifying `.mbti`: OK (6 tasks, zero drift)
+  - `[3/6]` Typechecking all packages & README doctests across targets (`--deny-warn`): OK (18 tasks × 3 targets, zero warnings)
+  - `[4/6]` `native` backend: `Total tests: 50, passed: 50, failed: 0.`
+  - `[5/6]` `js` backend: `Total tests: 50, passed: 50, failed: 0.`
+  - `[6/6]` `wasm-gc` backend: `Total tests: 50, passed: 50, failed: 0.`
+
+## 2. Isolation Boundary & Static Verification
+
+- `git diff 9cada3f..a90f3c3 --name-only`: strictly restricted to `src/spatial/` (8 files) and `docs/locus-spatial-damage/` (12 files).
+- `src/spatial/moon.pkg`: imports only `"fluxionlab/locus/math"`.
+- `grep -rn "extern" src/spatial/`: `NO_EXTERN_FOUND` (100% pure MoonBit).
+- `git -C /Users/draco/Work/fluxionlab/delta status --short`: empty (zero upstream modifications).
+- Remote alignment: `HEAD` == `origin/locus-spatial-damage` == `a90f3c393856f4ad69be4e6fd2098a28fd531656`.
+
+## 3. Independent Adversarial Verification (Temporary Clean Clone, 3 Backends)
+
+Executed 5 independent adversarial test suites (`verifier_adversarial_c2_test.mbt`) on top of `a90f3c3` in a temporary clean clone:
+1. `DamageConfig` subnormal (`±5e-324`), epsilon boundary (`1.0 ± 1e-15`), `+0.0` canonicalization, and extreme finite `bloat_limit = 1e308` threshold overflow.
+2. 4K (`3840 × 2160`) dual-corner 1px transitions, simultaneous 4-corner micro-updates (`4` rects, area `< 1000 px²`), and dual-cluster 20-rect `max_rects = 2` isolation (`2` cluster rects, area `< 10000 px²`).
+3. Strict zero-bloat L-shape 3-rect completion cascade, viewport exit/enter transitions preserving in-viewport tombstones/clipped entries, `Rect::new` vs `Rect::from_ltrb` equality zero-damage, and sub-pixel distant rect separation in 4K.
+4. Area-overflowing finite coords (`1e200 × 1e200`) avoiding false merge while supporting `max_rects = 1` finite union, and 4-quadrant mutually un-unionable `±1.5e308` coords terminating cleanly under `max_rects = 1` with 100% coverage.
+5. `5 × 5` checkerboard permutation invariance across 5 random shuffles (`max_rects = 8`), plus `1,000`-node × `50`-frame combined `SpatialIndex` + `DamageTracker` + `GenArena` fuzz (move/hide/unmount+ABA-realloc/no-op) asserting `validate_invariants()`, `<= 16` disjoint sorted rects, 100% coverage, and post-`flush` empty state every frame.
+
+Results (21 existing `src/spatial` tests + 5 adversarial tests = 26):
+- `moon test --target native ./src/spatial`: `Total tests: 26, passed: 26, failed: 0.`
+- `moon test --target js ./src/spatial`: `Total tests: 26, passed: 26, failed: 0.`
+- `moon test --target wasm-gc ./src/spatial`: `Total tests: 26, passed: 26, failed: 0.`
