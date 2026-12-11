@@ -1,0 +1,65 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/spatial"
+
+import {
+  "fluxionlab/locus/math",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct DamageConfig {
+  // private fields
+}
+pub fn DamageConfig::bloat_limit(Self) -> Double
+pub fn DamageConfig::default() -> Self
+pub fn DamageConfig::max_rects(Self) -> Int32
+pub fn DamageConfig::new(Int32, Double, Double) -> Self
+pub fn DamageConfig::slack(Self) -> Double
+pub fn DamageConfig::with_bloat_limit(Self, Double) -> Self
+pub fn DamageConfig::with_max_rects(Self, Int32) -> Self
+pub fn DamageConfig::with_slack(Self, Double) -> Self
+
+pub struct DamageTracker {
+  // private fields
+}
+pub fn DamageTracker::clear(Self) -> Unit
+pub fn DamageTracker::config(Self) -> DamageConfig
+pub fn DamageTracker::flush(Self, viewport? : @math.Rect) -> Array[@math.Rect]
+pub fn DamageTracker::is_empty(Self) -> Bool
+pub fn DamageTracker::is_full_viewport(Self) -> Bool
+pub fn DamageTracker::mark_full_viewport(Self) -> Unit
+pub fn DamageTracker::new(config? : DamageConfig) -> Self
+pub fn DamageTracker::pending_count(Self) -> Int32
+pub fn DamageTracker::record_dirty_rect(Self, @math.Rect) -> Unit
+pub fn DamageTracker::record_removal(Self, @math.Rect) -> Unit
+pub fn DamageTracker::record_transition(Self, @math.Rect?, @math.Rect?) -> Unit
+
+pub struct SpatialIndex {
+  // private fields
+}
+pub fn SpatialIndex::active_count(Self) -> Int32
+pub fn SpatialIndex::clear(Self) -> Unit
+pub fn SpatialIndex::contains(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::get_aabb(Self, @math.SceneNodeId) -> @math.Rect?
+pub fn SpatialIndex::is_empty(Self) -> Bool
+pub fn SpatialIndex::last_query_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::last_update_visited_nodes(Self) -> Int32
+pub fn SpatialIndex::new() -> Self
+pub fn SpatialIndex::query_point(Self, @math.Vec2) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_point_each(Self, @math.Vec2, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::query_rect(Self, @math.Rect) -> Array[@math.SceneNodeId]
+pub fn SpatialIndex::query_rect_each(Self, @math.Rect, (@math.SceneNodeId) -> Unit) -> Unit
+pub fn SpatialIndex::remove(Self, @math.SceneNodeId) -> Bool
+pub fn SpatialIndex::root_bounds(Self) -> @math.Rect
+pub fn SpatialIndex::tree_height(Self) -> Int32
+pub fn SpatialIndex::upsert(Self, @math.SceneNodeId, @math.Rect) -> Bool
+pub fn SpatialIndex::validate_invariants(Self) -> Bool
+
+// Type aliases
+
+// Traits

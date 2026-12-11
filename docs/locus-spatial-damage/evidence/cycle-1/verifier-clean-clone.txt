@@ -1,0 +1,33 @@
+# Cycle 1 独立验收证据（验收者实测）
+
+- 验收目标提交：`0719ab663eb6e975b4cf7dba1804b3c976205377`（代码检查点 `54e67b3c03daf1c862be9c14ce091f7ecb97b678`）
+- 远程对齐：`origin/locus-spatial-damage` == `0719ab663eb6e975b4cf7dba1804b3c976205377`
+
+## 1. 隔离边界与静态核查
+- `git diff --name-only 9cada3f..HEAD`（共 14 个文件，100% 限定于 `src/spatial/` 与 `docs/locus-spatial-damage/`）：
+  - `src/spatial/moon.pkg`（仅导入 `"fluxionlab/locus/math"`）
+  - `src/spatial/pkg.generated.mbti`
+  - `src/spatial/spatial_index.mbt`
+  - `src/spatial/spatial_index_test.mbt`
+  - `src/spatial/spatial_index_wbtest.mbt`
+  - `docs/locus-spatial-damage/**`（9 个流程与证据文件）
+- `grep -rn "extern" src/spatial/`：`NO_EXTERN_FOUND`（100% 纯 MoonBit）
+- `git -C /Users/draco/Work/fluxionlab/delta status --short`：空（`.deps/delta` 零改动）
+
+## 2. 干净克隆三后端全量门禁
+- 命令：`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`（于 `/tmp/locus-spatial-accept-c1.*` 干净克隆 `0719ab6` 执行）
+- 结果：退出码 `0`，冷运行墙钟 `2267 ms`
+  - `[1/6] moon fmt --check ./src`：通过
+  - `[2/6] update & verify .mbti`：零漂移
+  - `[3/6] moon check --deny-warn`（native / js / wasm-gc）：零警告通过
+  - `[4/6] native test`：`40/40` 通过，`0` 失败
+  - `[5/6] js test`：`40/40` 通过，`0` 失败
+  - `[6/6] wasm-gc test`：`40/40` 通过，`0` 失败
+
+## 3. 独立对抗性实测（临时干净克隆附加对抗测试，三后端全通过）
+- 单根空矩形 `upsert` 移除、2 节点左/右删除、大盒缩小后 `root_bounds` 紧缩、空区域 `query_rect_each` 回调零触发与零访问：全部通过
+- `concentric 10k`（10,000 同心嵌套增长盒）：`height = 15`，局部 `upsert` 访问 `41`（`< 200`），`validate_invariants() == true`
+- `mixed 10k + 20 huge`（10,000 网格微元 + 20 全画布遮罩）：`height = 17`，`64 × 64` `query_rect` 访问 `145`（`< 300`），局部 `upsert` 访问 `41`（`< 200`），精确命中 `21` 项
+- `reverse + half-churn 10k`（10,000 倒序插入 → 删除 5,000 → 偏移重插 5,000）：`height = 18`，`64 × 64` `query_rect` 访问 `189`（`< 300`），局部 `upsert` 访问 `41`（`< 200`），`validate_invariants() == true`
+- `exp-growing 100`（指数递增盒触发早停 + 旋转）：`height = 9`，`validate_invariants() == true`
+- `native` / `js` / `wasm-gc` 三后端输出完全一致，无差异。
