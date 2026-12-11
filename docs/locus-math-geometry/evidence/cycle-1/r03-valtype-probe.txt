@@ -1,0 +1,10 @@
+=== R-03 Probe: #valtype + #derive(Eq, Hash, Debug) on 2/4/6/8/12 Double structs ===
+--- native check & test ---
+Finished. moon: ran 2 tasks, now up to date
+Total tests: 17, passed: 17, failed: 0.
+--- js check & test ---
+Finished. moon: ran 2 tasks, now up to date
+Total tests: 17, passed: 17, failed: 0.
+--- wasm-gc check & test ---
+Finished. moon: ran 2 tasks, now up to date
+Total tests: 17, passed: 17, failed: 0.

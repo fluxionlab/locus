@@ -1,0 +1,26 @@
+=== Git Baseline ===
+fcd0d6edf75fae98508965a8338762867e40cfca
+?? docs/locus-math-geometry/
+=== Tool Versions ===
+moon 0.1.20261207 (454d7df 2026-12-07)
+v26.13.0
+=== Symlink ===
+/Users/draco/Work/fluxionlab/delta
+=== Double::round nonjs vs js check ===
+/Users/draco/.moon/lib/core/builtin/double_round_nonjs.mbt:38:pub fn Double::round(self : Double) -> Double {
+/Users/draco/.moon/lib/core/builtin/double_round_js.mbt:98:pub fn Double::round(self : Double) -> Double = "Math" "round"
+=== Hasher::combine_double check ===
+/Users/draco/.moon/lib/core/builtin/hasher.mbt:322:pub fn Hasher::combine_double(self : Hasher, value : Double) -> Unit {
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-323-  // IEEE equality equates both zeros. Normalize only the negative-zero bits;
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-324-  // all other encodings (including NaN payloads) can be hashed unchanged.
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-325-  let bits = value.reinterpret_as_int64()
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-326-  self.combine_int64(if bits == -9223372036854775808L { 0L } else { bits })
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-327-}
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-328-
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-329-///|
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-330-/// Combines a byte value into the hash state.
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-331-///
+/Users/draco/.moon/lib/core/builtin/hasher.mbt-332-/// Parameters:
+=== moon.pkg alias syntax check ===
+/Users/draco/.moon/lib/core/bytes/moon.pkg:4:  "moonbitlang/core/bytes/internal/regex_engine" @re,
+/Users/draco/.moon/lib/core/quickcheck/moon.pkg:22:  "moonbitlang/core/immut/hashmap" @immut_hashmap,

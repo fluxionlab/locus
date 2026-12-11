@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/math" @core_math,
+}
+
+import {
+  "moonbitlang/core/double",
+} for "test"

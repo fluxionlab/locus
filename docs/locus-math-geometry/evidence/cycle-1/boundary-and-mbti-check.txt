@@ -1,0 +1,40 @@
+=== Check 1: src/math/moon.pkg dependencies (zero internal, zero delta, pure MoonBit) ===
+import {
+  "moonbitlang/core/math" @core_math,
+}
+
+import {
+  "moonbitlang/core/double",
+} for "test"
+=== Check 2: zero extern FFI in src/math/ ===
+OK: zero extern declarations in src/math/
+=== Check 3: SceneNodeId public surface in src/math/pkg.generated.mbti ===
+63:pub fn[T] GenArena::alloc(Self[T], T) -> SceneNodeId
+64:pub fn[T] GenArena::alloc_with(Self[T], (SceneNodeId) -> T) -> SceneNodeId
+67:pub fn[T] GenArena::contains(Self[T], SceneNodeId) -> Bool
+68:pub fn[T] GenArena::each(Self[T], (SceneNodeId, T) -> Unit) -> Unit
+69:pub fn[T] GenArena::get(Self[T], SceneNodeId) -> T?
+70:pub fn[T] GenArena::ids(Self[T]) -> Array[SceneNodeId]
+73:pub fn[T] GenArena::remove(Self[T], SceneNodeId) -> T?
+74:pub fn[T] GenArena::set(Self[T], SceneNodeId, T) -> Bool
+75:pub fn[T] GenArena::update(Self[T], SceneNodeId, (T) -> T) -> Bool
+113:pub struct SceneNodeId {
+116:pub fn SceneNodeId::from_u64(UInt64) -> Self
+117:pub fn SceneNodeId::gen(Self) -> Int32
+118:pub fn SceneNodeId::index(Self) -> Int32
+119:pub fn SceneNodeId::is_none(Self) -> Bool
+120:pub fn SceneNodeId::is_valid(Self) -> Bool
+121:pub fn SceneNodeId::none() -> Self
+122:pub fn SceneNodeId::to_u64(Self) -> UInt64
+OK: no raw (Int32, Int32) -> SceneNodeId constructor exposed
+=== Check 4: git status & scope check against fcd0d6e ===
+A  src/math/pkg.generated.mbti
+?? docs/locus-math-geometry/
+?? src/math/handle.mbt
+?? src/math/handle_test.mbt
+?? src/math/handle_wbtest.mbt
+?? src/math/moon.pkg
+?? src/math/primitives.mbt
+?? src/math/primitives_test.mbt
+?? src/math/rect.mbt
+?? src/math/rect_test.mbt

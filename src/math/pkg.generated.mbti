@@ -1,0 +1,175 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/locus/math"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub struct Color {
+  // private fields
+}
+pub fn Color::a(Self) -> Double
+pub fn Color::b(Self) -> Double
+pub fn Color::black() -> Self
+pub fn Color::from_premultiplied(Double, Double, Double, Double) -> Self
+pub fn Color::from_rgb(Double, Double, Double) -> Self
+pub fn Color::from_rgb8(Int32, Int32, Int32) -> Self
+pub fn Color::from_rgba(Double, Double, Double, Double) -> Self
+pub fn Color::from_rgba8(Int32, Int32, Int32, Int32) -> Self
+pub fn Color::from_u32_rgba(UInt32) -> Self
+pub fn Color::g(Self) -> Double
+pub fn Color::is_opaque(Self) -> Bool
+pub fn Color::is_transparent(Self) -> Bool
+pub fn Color::multiply_opacity(Self, Double) -> Self
+pub fn Color::r(Self) -> Double
+pub fn Color::to_premultiplied(Self) -> (Double, Double, Double, Double)
+pub fn Color::to_premultiplied_rgba8(Self) -> (Int32, Int32, Int32, Int32)
+pub fn Color::to_rgba8(Self) -> (Int32, Int32, Int32, Int32)
+pub fn Color::to_u32_rgba(Self) -> UInt32
+pub fn Color::transparent() -> Self
+pub fn Color::white() -> Self
+pub fn Color::with_alpha(Self, Double) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Edges {
+  // private fields
+}
+pub fn Edges::add(Self, Self) -> Self
+pub fn Edges::all(Double) -> Self
+pub fn Edges::bottom(Self) -> Double
+pub fn Edges::clamp_non_negative(Self) -> Self
+pub fn Edges::horizontal(Self) -> Double
+pub fn Edges::is_zero(Self) -> Bool
+pub fn Edges::left(Self) -> Double
+pub fn Edges::max(Self, Self) -> Self
+pub fn Edges::new(Double, Double, Double, Double) -> Self
+pub fn Edges::right(Self) -> Double
+pub fn Edges::symmetric(Double, Double) -> Self
+pub fn Edges::top(Self) -> Double
+pub fn Edges::vertical(Self) -> Double
+pub fn Edges::zero() -> Self
+pub impl Add for Edges
+
+pub struct GenArena[T] {
+  // private fields
+}
+pub fn[T] GenArena::active_count(Self[T]) -> Int32
+pub fn[T] GenArena::alloc(Self[T], T) -> SceneNodeId
+pub fn[T] GenArena::alloc_with(Self[T], (SceneNodeId) -> T) -> SceneNodeId
+pub fn[T] GenArena::capacity(Self[T]) -> Int32
+pub fn[T] GenArena::clear(Self[T]) -> Unit
+pub fn[T] GenArena::contains(Self[T], SceneNodeId) -> Bool
+pub fn[T] GenArena::each(Self[T], (SceneNodeId, T) -> Unit) -> Unit
+pub fn[T] GenArena::get(Self[T], SceneNodeId) -> T?
+pub fn[T] GenArena::ids(Self[T]) -> Array[SceneNodeId]
+pub fn[T] GenArena::is_empty(Self[T]) -> Bool
+pub fn[T] GenArena::new() -> Self[T]
+pub fn[T] GenArena::remove(Self[T], SceneNodeId) -> T?
+pub fn[T] GenArena::set(Self[T], SceneNodeId, T) -> Bool
+pub fn[T] GenArena::update(Self[T], SceneNodeId, (T) -> T) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Rect {
+  // private fields
+}
+pub fn Rect::area(Self) -> Double
+pub fn Rect::center(Self) -> Vec2
+pub fn Rect::contains_point(Self, Vec2) -> Bool
+pub fn Rect::contains_rect(Self, Self) -> Bool
+pub fn Rect::empty() -> Self
+pub fn Rect::from_ltrb(Double, Double, Double, Double) -> Self
+pub fn Rect::from_origin_size(Vec2, Size) -> Self
+pub fn Rect::from_points(Vec2, Vec2) -> Self
+pub fn Rect::height(Self) -> Double
+pub fn Rect::inflate(Self, Double, Double) -> Self
+pub fn Rect::inset(Self, Edges) -> Self
+pub fn Rect::intersection(Self, Self) -> Self
+pub fn Rect::intersects(Self, Self) -> Bool
+pub fn Rect::is_empty(Self) -> Bool
+pub fn Rect::max_x(Self) -> Double
+pub fn Rect::max_y(Self) -> Double
+pub fn Rect::min_x(Self) -> Double
+pub fn Rect::min_y(Self) -> Double
+pub fn Rect::new(Double, Double, Double, Double) -> Self
+pub fn Rect::origin(Self) -> Vec2
+pub fn Rect::outset(Self, Edges) -> Self
+pub fn Rect::perimeter(Self) -> Double
+pub fn Rect::size(Self) -> Size
+pub fn Rect::snap_to_pixel_grid(Self, Double) -> Self
+pub fn Rect::translate(Self, Vec2) -> Self
+pub fn Rect::translate_xy(Self, Double, Double) -> Self
+pub fn Rect::union(Self, Self) -> Self
+pub fn Rect::width(Self) -> Double
+pub fn Rect::x(Self) -> Double
+pub fn Rect::y(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct SceneNodeId {
+  // private fields
+}
+pub fn SceneNodeId::from_u64(UInt64) -> Self
+pub fn SceneNodeId::gen(Self) -> Int32
+pub fn SceneNodeId::index(Self) -> Int32
+pub fn SceneNodeId::is_none(Self) -> Bool
+pub fn SceneNodeId::is_valid(Self) -> Bool
+pub fn SceneNodeId::none() -> Self
+pub fn SceneNodeId::to_u64(Self) -> UInt64
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Size {
+  // private fields
+}
+pub fn Size::area(Self) -> Double
+pub fn Size::height(Self) -> Double
+pub fn Size::is_empty(Self) -> Bool
+pub fn Size::is_finite(Self) -> Bool
+pub fn Size::max(Self, Self) -> Self
+pub fn Size::min(Self, Self) -> Self
+pub fn Size::new(Double, Double) -> Self
+pub fn Size::perimeter(Self) -> Double
+pub fn Size::scale(Self, Double) -> Self
+pub fn Size::splat(Double) -> Self
+pub fn Size::to_vec2(Self) -> Vec2
+pub fn Size::width(Self) -> Double
+pub fn Size::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Vec2 {
+  // private fields
+}
+pub fn Vec2::abs(Self) -> Self
+pub fn Vec2::add(Self, Self) -> Self
+pub fn Vec2::cross(Self, Self) -> Double
+pub fn Vec2::distance(Self, Self) -> Double
+pub fn Vec2::distance_squared(Self, Self) -> Double
+pub fn Vec2::dot(Self, Self) -> Double
+pub fn Vec2::is_finite(Self) -> Bool
+pub fn Vec2::is_zero(Self) -> Bool
+pub fn Vec2::length(Self) -> Double
+pub fn Vec2::length_squared(Self) -> Double
+pub fn Vec2::lerp(Self, Self, Double) -> Self
+pub fn Vec2::max(Self, Self) -> Self
+pub fn Vec2::min(Self, Self) -> Self
+pub fn Vec2::neg(Self) -> Self
+pub fn Vec2::new(Double, Double) -> Self
+pub fn Vec2::normalize(Self) -> Self
+pub fn Vec2::scale(Self, Double) -> Self
+pub fn Vec2::splat(Double) -> Self
+pub fn Vec2::sub(Self, Self) -> Self
+pub fn Vec2::try_new(Double, Double) -> Self?
+pub fn Vec2::x(Self) -> Double
+pub fn Vec2::y(Self) -> Double
+pub fn Vec2::zero() -> Self
+pub impl Add for Vec2
+pub impl Neg for Vec2
+pub impl Sub for Vec2
+
+// Type aliases
+
+// Traits
