@@ -131,3 +131,61 @@
 - **本轮用量**：无
 - **活动墙钟**：~6 min（不含等待 `c1` 复评时间）
 - **下一步**：交由主 agent 派发 Cycle 2 独立验收者核验 `M-01`。
+
+## Cycle 2 派发（验收者）— 主 agent
+
+- **轮次与角色**：`Cycle 2` 验收派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发验收者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 `M-01 / Step 1` 工作者已留下检查点提交（`b53a691` + `ccf143e`，已推送 `origin locus-hit-test-and-input`）与「工作者提案」并将 `M-01` 标为 `待审`，新起独立验收者执行 `Cycle 2` 干净克隆独立复验。
+- **上一轮预期核对**：无（待 Cycle 2 独立验收者核对 `c1` 写入的 Cycle 2 预期）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 2 预期（验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `Cycle 2` 独立验收者返回结论。
+
+## Cycle 2 验收（M-01）— 验收者
+
+- **轮次与角色**：`Cycle 2` / 验收者（`M-01 / Step 1` 独立核验）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`接受`**。`M-01` 标为 **`已完成`**（`milestones: 1/3`），风险 `R-03` 退休（`risks: 3/5`），进度量 `requirements_verified(up)` 推进至 `3`（覆盖 `REQ-01`、`REQ-02`、`REQ-03`），`current-milestone` 推进至 `M-02`，`cycle` 推进至 `2/4`，接受工作者下一步提案并将 `next-step` 设为 `M-02 / Step 1`。
+- **上一轮预期核对**（核对 `c1` 独立复评写入验收记录的 Cycle 2 预期）：
+  1. 推进预期（工作者按 `src/input/hit_testing.mbt` 修订口径完成全量黑盒单测与自查、写入 `evidence/cycle-2/`、提交并推送至 `origin locus-hit-test-and-input`、标 `M-01` 为 `待审` 并写明「工作者提案」）→ **命中**（证据：提交 `b53a691` / `ccf143e` 与远端 `origin/locus-hit-test-and-input` 同步、`evidence/cycle-2/{ci,static-checks,self-check-mutation}.txt`、验收记录「工作者提案」）。
+  2. 门禁预期（`bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端零警告 100% 通过、总测试数 `> 102`、`.mbti` 零漂移、改动仅限 `src/input/` 与 `docs/locus-hit-test-and-input/`、`.deps/delta` 零改动、`0` 处 `extern`）→ **命中**（证据：于 `ccf143e` 临时干净克隆实跑 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端均 `114/114 passed, 0 failed`、耗时 `4134 ms`，静态边界与 `extern` 与 `.deps/delta` 全量合规，独立 13 组对抗探针三后端全绿；详见 `docs/locus-hit-test-and-input/evidence/cycle-2/acceptance-clean-clone.txt`）。
+  3. 预计投入（工作者续用收尾 `~2–4 min`，验收者 Cycle 2 核验 `~3–4 min`）→ **命中**（工作者续用收尾 `~2 min`，本轮验收活动墙钟 `~3.5 min`）。
+  4. 偏离与自查核对：无偏离（`hit_test.mbt -> hit_testing.mbt` 经 `c1` 复评正式批准；负向变异自查证实移除 `ClipShape` 门控后立即失败 `2` 项）。
+- **本轮预期与预计投入**：
+  1. 工作者完成 `M-02 / Step 1`（交付 `src/input/{events,router,router_test,downstream_test}.mbt`、更新 `src/input/{moon.pkg,pkg.generated.mbti}`、完成自查、写入 `evidence/cycle-3/`、提交检查点推送至 `origin locus-hit-test-and-input`、标 `M-02` 为 `待审` 并写明「工作者提案」，预计 `~6–8 min`）。
+  2. Cycle 3 独立验收者在最后提交干净克隆运行 `bash scripts/ci.sh` 三后端零警告 100% 通过（总测试数 `> 114`、`.mbti` 零漂移、隔离边界纯净、`0` 处 `extern`、全部生命周期测试满足双重 `diagnostics().is_clean()`，预计 `~3–4 min`）。
+- **做法偏离**：`current-milestone` 切换至 `M-02` 时使用 `progress append 3` 而未 `progress redefine`（目的保持满足：`M-01`/`M-02`/`M-03` 在设计中统一使用同一连续进度量 `requirements_verified(up)`，追加实测值 `3` 完整保留连续序列而不制造无意义口径拆分）。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-2/acceptance-clean-clone.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`、`docs/locus-hit-test-and-input/locus-hit-test-and-input.md`。
+- **本轮用量**：无
+- **活动墙钟**：~3.5 min
+- **下一步**：主 agent 核对状态头与验收记录一致后，派发新工作者执行 `M-02 / Step 1`。
+
+## Cycle 3 派发（M-02 / Step 1 工作者）— 主 agent
+
+- **轮次与角色**：`Cycle 3` 派发 / 主 agent
+- **模型与强度**：Gemini 4 Neon / High（派发新工作者：Gemini 4 Neon / High，Antigravity `invoke_subagent(TypeName="self", Model="inherit")`）
+- **结论**：核对 Cycle 2 独立验收结论为 `接受`（`M-01` `已完成`、`R-03` `已退休`、`milestones: 1/3`、`risks: 3/5`、`progress: requirements_verified(up): 0, 3`、`cycle: 2/4`、`next-step: M-02 / Step 1`），确认状态头与验收记录一致，新起工作者执行 `M-02 / Step 1`。
+- **上一轮预期核对**：Cycle 2 独立验收已完成核对（推进预期、门禁预期与预计投入全部命中，证据：`docs/locus-hit-test-and-input/evidence/cycle-2/acceptance-clean-clone.txt`）。
+- **本轮预期与预计投入**：遵循验收记录 Cycle 3 预期（工作者 `~6–8 min`，验收者 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：<1 min
+- **下一步**：等待 `M-02 / Step 1` 工作者完成检查点提交与「工作者提案」。
+
+## Cycle 3 工作（M-02 / Step 1）— 工作者
+
+- **轮次与角色**：`Cycle 3` / 工作者（`M-02 / Step 1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-02 / Step 1` 全部实现（`src/input/events.mbt`、`src/input/router.mbt`、`src/input/moon.pkg`、`src/input/pkg.generated.mbti`）、8 组路由器黑盒单测（`src/input/router_test.mbt`）、端到端下游消费测试（`src/input/downstream_test.mbt`）、双运行时负向变异自查与 `bash scripts/ci.sh` 三后端零警告全绿门禁（`123/123 passed, 0 failed`），代码检查点提交 `62e58be3c9359540ca5ef0b568bf9ca4026ef4bf` 并连同证据/记录提交推送至 `origin locus-hit-test-and-input`，已将 `M-02` 标为 `待审` 并在验收记录末尾提交「工作者提案」，移交 Cycle 3 独立验收者核验。
+- **上一轮预期核对**：不适用（工作者不自评预期命中，由 Cycle 3 独立验收者核对）。
+- **本轮预期与预计投入**：由 Cycle 3 独立验收者复验 `M-02` 与 `R-04`（预计验收墙钟 `~3–4 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-hit-test-and-input/evidence/cycle-3/ci.txt`、`docs/locus-hit-test-and-input/evidence/cycle-3/static-checks.txt`、`docs/locus-hit-test-and-input/evidence/cycle-3/self-check-mutation.txt`、`docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md`（末尾「工作者提案」）、提交 `62e58be3c9359540ca5ef0b568bf9ca4026ef4bf`。
+- **本轮用量**：无
+- **活动墙钟**：~6 min
+- **下一步**：交由主 agent 派发 Cycle 3 独立验收者核验 `M-02`。

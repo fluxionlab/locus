@@ -1,0 +1,42 @@
+=== HEAD commit ===
+62e58be3c9359540ca5ef0b568bf9ca4026ef4bf
+=== git diff 72289161e79072245405275792cb39c12201a26f..HEAD --name-only ===
+docs/locus-hit-test-and-input/evidence/cycle-2/ci.txt
+docs/locus-hit-test-and-input/evidence/cycle-2/self-check-mutation.txt
+docs/locus-hit-test-and-input/evidence/cycle-2/static-checks.txt
+docs/locus-hit-test-and-input/evidence/d0/baseline-env.txt
+docs/locus-hit-test-and-input/evidence/d0/clean-clone-ci.txt
+docs/locus-hit-test-and-input/evidence/d0/warm-ci.txt
+docs/locus-hit-test-and-input/evidence/snapshots/design-d1/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/evidence/snapshots/design-d1/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/evidence/snapshots/review-c0/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/evidence/snapshots/review-c0/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-acceptance.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-review.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input-task.md
+docs/locus-hit-test-and-input/locus-hit-test-and-input.md
+docs/locus-hit-test-and-input/retro.md
+src/input/downstream_test.mbt
+src/input/events.mbt
+src/input/hit_test_test.mbt
+src/input/hit_testing.mbt
+src/input/moon.pkg
+src/input/pkg.generated.mbti
+src/input/router.mbt
+src/input/router_test.mbt
+=== src/input/moon.pkg ===
+import {
+  "fluxionlab/delta/core" @delta_core,
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "moonbitlang/core/math" @core_math,
+} for "test"
+=== extern scan in src/input/ ===
+(0 matches)
+=== .deps/delta status ===
+(clean if empty above)

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/4
-current-milestone: M-01
-milestones: 0/3
-risks: 2/5
-progress: requirements_verified(up): 0
+cycle: 2/4
+current-milestone: M-02
+milestones: 1/3
+risks: 3/5
+progress: requirements_verified(up): 0, 3
 reentries: 0
-next-step: M-01 / Step 1：初始化 src/input/ 子包并以 src/input/hit_testing.mbt 实现精确几何指针命中测试引擎 hit_test 及全量黑盒单测
+next-step: M-02 / Step 1：实现 src/input/events.mbt 与 src/input/router.mbt（PointerRouter 多指针捕获/LCA Hover/sync_hover/无环监听器表）及全量黑盒与下游集成测试
 ```
 
 # locus-hit-test-and-input 设计文档
@@ -178,7 +178,7 @@ next-step: M-01 / Step 1：初始化 src/input/ 子包并以 src/input/hit_testi
 |---|---|---|---|---|
 | `R-01` | `src/math/`、`src/primitive/`、`src/scene/` 与 `@delta/core` 现有公开接口是否完整覆盖 `src/input/` 全部只读几何、裁剪、绘制序、空间查询与作用域生命周期需求而无需修改任何上游包 | `D-01`、`D-02`、`D-04`、`D-05` | 立项期义务：逐符号审计 `src/{math,primitive,spatial,scene}/pkg.generated.mbti`、`.deps/delta/src/core/pkg.generated.mbti` 与 `src/scene/downstream_test.mbt`。已确认全部所需符号与语义完备，零上游改动（证据：`evidence/d0/baseline-env.txt` 与源码审阅）。 | 已退休 |
 | `R-02` | 当前 worktree 与临时干净克隆上的 `bash scripts/ci.sh` 及 GitHub PR CI 认证是否就绪 | 验收契约 1–3 | 立项期义务：核查 `.github/workflows/ci.yml`、`gh auth status` 与 `.deps/delta` 状态，并在临时干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端 `102/102` 零警告全绿（冷运行 `3226 ms`；证据：`evidence/d0/baseline-env.txt`、`evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
-| `R-03` | `hit_test` 在深层嵌套旋转/缩放/滚动 + 四角独立 `RoundedRect` / 任意 `VectorPath` 裁剪 + 描边外扩 + 奇异变换 + 1,000+ 节点空间索引剪枝路径上是否存在边界漏判、浮点误差或脏帧失真 | `D-02` | 排入 `M-01`：通过 `src/input/hit_test_test.mbt` 覆盖全部几何边界用例、干净帧全树与空间索引剪枝 100% 等价差分及访问数次线性断言、脏帧自动回退断言，并经独立验收者干净克隆对抗复验退休。分支：若某组合发现边界偏差，按根因在 `hit_testing.mbt` 修正并补常驻回归测试。 | 开放 |
+| `R-03` | `hit_test` 在深层嵌套旋转/缩放/滚动 + 四角独立 `RoundedRect` / 任意 `VectorPath` 裁剪 + 描边外扩 + 奇异变换 + 1,000+ 节点空间索引剪枝路径上是否存在边界漏判、浮点误差或脏帧失真 | `D-02` | 排入 `M-01`：已通过 `src/input/hit_test_test.mbt` 全量 12 组几何边界、1,200 节点平坦画布空间索引剪枝（`visited == 2`）与脏帧回退断言，以及 Cycle 2 独立验收者干净克隆 `bash scripts/ci.sh`（三后端 `114/114` 零警告）与额外 13 组对抗探针（旋转 45° 裁剪、镜像反射、根节点裁剪与滚动、部分 `z_index` 平局重排、响应式滚动脏帧回退、空裁剪盒、负 `z_index` 子节点、封闭路径填充+外描边）全量复验退休（证据：`evidence/cycle-2/acceptance-clean-clone.txt`）。 | 已退休 |
 | `R-04` | `PointerRouter` 在多指针并发捕获、跨界/裁剪区外拖拽、拖拽中途 `remove_node` / `OwnerScope::dispose()`、静止指针 `sync_hover`、冒泡 `stop_propagation()` 与回调重入增删监听器等交错场景下是否存在 Hover 状态撕裂、悬垂引用或 `@delta` 作用域泄漏 | `D-03`、`D-04`、`D-05` | 排入 `M-02`：通过 `src/input/router_test.mbt` 与 `src/input/downstream_test.mbt` 全量覆盖交错场景与双路径 `router.diagnostics().is_clean() && rt.diagnostics().is_clean()` 断言，并经独立验收者对抗探针复验退休。分支：若发现状态机或作用域边界缺陷，在 `router.mbt` 结构性闭合。 | 开放 |
 | `R-05` | `src/input/` 与并行推进的 `Q-06`（`src/display_list/`）合并至最新 `origin/main` 及 GitHub Actions 双平台（`ubuntu-latest` / `macos-latest`）PR CI 时是否存在合并冲突、平台差异或门禁失败 | `D-01`、`D-06` | 排入 `M-03`：执行 `git fetch origin && git merge origin/main`、`bash scripts/ci.sh`、`gh pr create --fill`、`gh pr checks --watch`、`gh pr merge --merge`，并由验收者在 `origin/main` 干净克隆运行 `bash scripts/ci.sh` 核验后退休。分支：若有共享文档冲突按规则取并集，若 CI 出现平台差异定位修复后重新推送验证。 | 开放 |
 
@@ -222,7 +222,7 @@ next-step: M-01 / Step 1：初始化 src/input/ 子包并以 src/input/hit_testi
 
 ## 6. 圈计划
 
-### `M-01`（竖切）：`src/input/` 子包初始化与 `hit_test` 精确几何指针命中测试引擎（状态：`待审`）
+### `M-01`（竖切）：`src/input/` 子包初始化与 `hit_test` 精确几何指针命中测试引擎（状态：`已完成`）
 - **可观察的结果**：建成独立子包 `src/input/`，交付 `src/input/hit_testing.mbt`（原规划 `src/input/hit_test.mbt`，`c1` 复评因 MoonBit `*_test.mbt` 测试后缀硬约束更名；公开符号不变：`HitTestEntry`、`HitTestResult`、`HitTestOptions`、`hit_test`、`hit_test_xy`、`hit_test_with_stats`、`hit_test_xy_with_stats`、`hit_test_all`、`hit_test_xy_all`）、全量黑盒单测 `src/input/hit_test_test.mbt` 与自动生成的 `src/input/pkg.generated.mbti`，`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端零警告全绿，并推送检查点至 `origin locus-hit-test-and-input`。
 - **覆盖的 Task 要求**：`REQ-01`、`REQ-02`、`REQ-03`。
 - **前置里程碑**：无。
@@ -236,7 +236,7 @@ next-step: M-01 / Step 1：初始化 src/input/ 子包并以 src/input/hit_testi
 - **初始步划分**：
   - `M-01 / Step 1`：新建 `src/input/moon.pkg`、`src/input/hit_testing.mbt`、`src/input/hit_test_test.mbt`，执行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点至 `origin locus-hit-test-and-input`，标 `M-01` 为 `待审`。
 
-### `M-02`：`PointerRouter` 有状态多指针事件路由、捕获、LCA Hover 与无环监听器表（状态：`开放`）
+### `M-02`：`PointerRouter` 有状态多指针事件路由、捕获、LCA Hover 与无环监听器表（状态：`待审`）
 - **可观察的结果**：在 `src/input/` 交付 `src/input/events.mbt`、`src/input/router.mbt`、全量黑盒测试 `src/input/router_test.mbt` 与下游端到端消费测试 `src/input/downstream_test.mbt`，更新 `src/input/moon.pkg`（加入 `fluxionlab/delta/core`）与零漂移 `src/input/pkg.generated.mbti`，`bash scripts/ci.sh` 三后端零警告全绿并推送检查点至 `origin locus-hit-test-and-input`。
 - **覆盖的 Task 要求**：`REQ-04`、`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`（下游消费与 `.mbti` 部分）。
 - **前置里程碑**：`M-01`。

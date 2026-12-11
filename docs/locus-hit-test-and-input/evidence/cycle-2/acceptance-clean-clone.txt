@@ -1,0 +1,38 @@
+Cycle 2 Independent Acceptance Verification (Clean Clone)
+=========================================================
+Target Commit: ccf143e0c6e869a7e8d548a5035211df05be181a (code checkpoint b53a691d3cad9de0e08a26b1910d96a03757159d)
+Remote Branch Sync: origin/locus-hit-test-and-input -> ccf143e0c6e869a7e8d548a5035211df05be181a
+Baseline Commit: 72289161e79072245405275792cb39c12201a26f
+
+1. Clean Clone CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh)
+   - Elapsed: 4134 ms
+   - [0/6] .deps/delta symlink: OK
+   - [1/6] moon fmt --check ./src: OK
+   - [2/6] update-mbti.sh & zero .mbti drift: OK (src/input/pkg.generated.mbti = 58 lines)
+   - [3/6] moon check --deny-warn (native/js/wasm-gc) & doctests: OK (0 warnings)
+   - [4/6] native test suite: 114/114 passed, 0 failed
+   - [5/6] js test suite: 114/114 passed, 0 failed
+   - [6/6] wasm-gc test suite: 114/114 passed, 0 failed
+   - Exit code: 0
+
+2. Static & Isolation Boundary Audit
+   - git diff 72289161e79072245405275792cb39c12201a26f..HEAD --name-only:
+     Strictly limited to src/input/ (4 files) and docs/locus-hit-test-and-input/.
+   - src/input/moon.pkg production imports: fluxionlab/locus/{math,primitive,scene} only.
+   - extern scan in src/input/: 0 matches.
+   - Upstream /Users/draco/Work/fluxionlab/delta status: clean (main...origin/main).
+
+3. Adversarial Probe Suite (independent clean clone, temporary test file removed after run)
+   - Covered:
+     * Root node ClipShape + root scroll_offset gating and local coordinate conversion
+     * 45-degree rotated Rect clip + scroll_offset + overflowing child (AABB corner outside rotated clip)
+     * Mirror reflection scale(-1, 1) with asymmetric 4-corner RoundedRect chamfer
+     * Empty ClipShape::rect(Rect::empty()) on BoxVisual parent (self hits, child clipped out)
+     * Partial z_index ties ([1, 5, 1, 5, 10]) + dynamic remove_child/append_child reorder (dirty & flushed)
+     * Closed PathVisual with fill + Outside stroke alignment (width=12)
+     * Negative z_index (-100) child hit priority ahead of parent BoxVisual
+     * Root-only hit under spatial_pruned() with visited == 1
+     * Root PointerEvents::None skipping entire subtree (dirty & flushed)
+     * Reactive @delta.Atom scroll_offset mutation triggering dirty-frame fallback without flush_frame()
+     * Double diagnostics clean (scene.diagnostics().is_clean() && rt.diagnostics().is_clean())
+   - Results: native 13/13 passed, js 13/13 passed, wasm-gc 13/13 passed (0 failures).
