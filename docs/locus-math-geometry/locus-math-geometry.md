@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/2
-current-milestone: M-01
-milestones: 0/2
-risks: 2/4
-progress: requirements_verified(up): 0
+cycle: 1/2
+current-milestone: M-02
+milestones: 1/2
+risks: 3/4
+progress: requirements_verified(up): 0, 5
 reentries: 0
-next-step: M-01 / Step 1：建成 src/math/ 独立子包（handle.mbt、primitives.mbt、rect.mbt 含 snap_to_pixel_grid）、全面黑盒单测与 pkg.generated.mbti，验证并记录 R-03，三后端 bash scripts/ci.sh 全绿并推送 origin main
+next-step: M-02 / Step 1：在 src/math/ 实现 CornerRadii/RoundedRect（CSS Backgrounds-3 等比钳制、四分之一椭圆切角精确命中、同心 outset/inset）与 Transform2D（全部变换、复合、around_origin、平移快路径、奇异安全 inverse、1e7 px 精度与空安全 AABB），补齐下游 Q-02/Q-03/Q-04 消费视角黑盒单测以退休 R-04，更新 pkg.generated.mbti，三后端 bash scripts/ci.sh 全绿并推送 origin main
 ```
 
 # locus-math-geometry 设计文档
@@ -109,7 +109,7 @@ next-step: M-01 / Step 1：建成 src/math/ 独立子包（handle.mbt、primitiv
 |---|---|---|---|---|
 | `R-01` | MoonBit 1.0 `Double::round` 在 `native` / `js` / `wasm-gc` 三后端的半值舍入是否一致 | `D-05` | 立项期义务：核查 MoonBit core 源码 `double_round_nonjs.mbt` 与 `double_round_js.mbt`。已核实三后端一致为 round-half-towards-+∞（证据 `evidence/d0/env-and-stdlib.txt`）。 | 已退休 |
 | `R-02` | 临时干净克隆目录运行 `scripts/ci.sh` 时 `.deps/delta` 能否无手工干预正确解析 | 验收契约 1–3 | 立项期义务：执行临时 `git clone --no-hardlinks` + `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端全绿通过，冷运行 `2789 ms`（证据 `evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
-| `R-03` | MoonBit 1.0 `#valtype` 对多 `Double` 字段结构体（4–8 个 `Double`）在 `native`/`js`/`wasm-gc` 三后端与 `#derive(Eq, Hash, Debug)` 的编译支持边界 | `D-03` | 排入 `M-01` 竖切编译并在三后端运行 `bash scripts/ci.sh` 实测；若任一后端对大 `#valtype` 报错，分支为仅对 `SceneNodeId`（强制）与编译器允许的小值类型保留 `#valtype`，大结构体改用普通不可变私有字段 `struct` 并更新 `D-03`。 | 开放（M-01 消除） |
+| `R-03` | MoonBit 1.0 `#valtype` 对多 `Double` 字段结构体（4–8 个 `Double`）在 `native`/`js`/`wasm-gc` 三后端与 `#derive(Eq, Hash, Debug)` 的编译支持边界 | `D-03` | 排入 `M-01` 竖切编译并在三后端运行 `bash scripts/ci.sh` 实测；已于 Cycle 1 在三后端独立实测通过 2/4/6/8/12 个 `Double` 及嵌套 `#valtype` + `#derive(Eq, Hash, Debug)`，无需退回非 `#valtype`（证据 `evidence/cycle-1/r03-valtype-probe.txt`、`evidence/cycle-1/acceptance-clean-clone.txt`）。 | 已退休 |
 | `R-04` | 下游并行子包 `src/primitive/`（Q-02）、`src/spatial/`（Q-03）及 `src/scene/`（Q-04）所需的 `math` 公开接口是否存在遗漏 | `D-01`..`D-07` | 排入 `M-02`：对照 `prompt/locus.md` Q-02/Q-03/Q-04 逐项编写黑盒下游消费视角测试并核查 `src/math/pkg.generated.mbti`；如有缺失访问器或组合方法在 `M-02` 内补齐。 | 开放（M-02 消除） |
 
 ## 5. 验收契约
@@ -147,7 +147,7 @@ next-step: M-01 / Step 1：建成 src/math/ 独立子包（handle.mbt、primitiv
 
 进度量：`requirements_verified(up)`（范围 `0..8`，统计已经独立验收通过的编号要求 `REQ-01..REQ-08` 数量；不跨口径重算；各里程碑另逐条列出具体完成条件）。
 
-### M-01：竖切——`src/math/` 子包、代数句柄与容器、基础几何/色彩与空安全 `Rect`（状态：`待审`）
+### M-01：竖切——`src/math/` 子包、代数句柄与容器、基础几何/色彩与空安全 `Rect`（状态：`已完成`）
 - **可观察结果**：建成独立纯 MoonBit 子包 `src/math/`，完整交付 `SceneNodeId`、`GenArena[T]`、`Vec2`、`Size`、`Edges`、`Color`、`Rect`（含 `snap_to_pixel_grid`）及完整黑盒单测与 `pkg.generated.mbti`，三后端 `bash scripts/ci.sh` 零警告全绿并推送 `origin main`。
 - **覆盖的 Task 要求**：`REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`、`REQ-05`（部分 `REQ-08`）。
 - **前置里程碑**：无（首个竖切里程碑）。

@@ -1,0 +1,26 @@
+=== Cycle 1 Independent Acceptor Verification ===
+Verified Commit: 226c6d0048148253e40cc41a92dea6c6cf7c8c11 (matches origin/main)
+Clean Clone Method: git clone --no-hardlinks /Users/draco/Work/fluxionlab/locus/main <tmpdir>/repo
+
+1. Clean Clone Full CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh):
+   - [0/6] .deps/delta linked cleanly (read-only upstream status: clean)
+   - [1/6] moon fmt --check ./src: passed
+   - [2/6] moon info & .mbti drift/untracked check: passed (zero drift)
+   - [3/6] moon check --deny-warn (native / js / wasm-gc + README.mbt.md): passed, 0 warnings
+   - [4/6] native test suite: Total tests: 17, passed: 17, failed: 0
+   - [5/6] js test suite: Total tests: 17, passed: 17, failed: 0
+   - [6/6] wasm-gc test suite: Total tests: 17, passed: 17, failed: 0
+   - Exit code: 0
+
+2. Boundary & Interface Checks:
+   - git diff fcd0d6e..HEAD --name-only: strictly limited to src/math/ and docs/locus-math-geometry/
+   - Zero extern declarations in src/math/
+   - src/math/moon.pkg imports only moonbitlang/core/math (test imports moonbitlang/core/double); zero internal/delta deps
+   - Negative black-box compile check (`let _id : @math.SceneNodeId = { index: 0, gen: 1 }`): rejected by compiler as expected
+
+3. Independent R-03 & Adversarial Multi-Backend Probe (in temporary clean clone, removed after run):
+   - R-03 probe: #valtype + #derive(Eq, Hash, Debug) on 6-Double (Transform2D shape), 8-Double (CornerRadii shape), and 12-Double nested #valtype (RoundedRect shape) compiled & passed Eq/Hash/Debug on native, js, wasm-gc
+   - Adversarial tests: GenArena alloc_with re-entrant clear(), update re-entrant remove+realloc ABA defense, extreme 1e308/subnormal/NaN/Inf/-0.0 sanitization across Vec2/Size/Edges/Color/Rect, 10-sibling pixel-grid chains across 1x/1.25x/1.5x/2x/3x scales
+   - native: Total tests: 19, passed: 19, failed: 0
+   - js: Total tests: 19, passed: 19, failed: 0
+   - wasm-gc: Total tests: 19, passed: 19, failed: 0

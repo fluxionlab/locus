@@ -53,3 +53,40 @@
 - **本轮用量**：无
 - **活动墙钟**：~5 min
 - **下一步**：交由主 agent 派发 Cycle 1「验收者」在最后提交的干净克隆上核验 `M-01`。
+
+## Cycle 1 中 · 主 agent（核对 M-01 / Step 1 工作者产出并派发 Cycle 1 验收者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 / Step 1` 工作者留有检查点提交（`872624f`、`226c6d0`，已推送 `origin/main`）与验收记录「工作者提案」段；现派发 `验收者`（`Cycle 1`）独立复验。
+- **对上一轮预期的核对**：待验收者独立判定。
+- **本轮预期与预计投入**：预期验收者在最后一次提交的干净克隆上独立核验 `M-01` 全部验收命令、契约 1–2 与边界条件并给出明确结论（预计 `1–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-math-geometry/locus-math-geometry-acceptance.md`、`docs/locus-math-geometry/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 22:26）
+- **下一步**：派发「验收者」（圈编号：`Cycle 1`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 1 · 验收者（M-01 独立验收）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`。`M-01` 在最后一次提交（`226c6d0048148253e40cc41a92dea6c6cf7c8c11`）的干净克隆上独立复验全部通过，无实现缺陷或验证缺口；`M-01` 标为 `已完成`，`R-03` 标为 `已退休`（`milestones: 1/2`、`risks: 3/4`），进度量 `requirements_verified` 推进至 `5`（`0, 5`），`cycle` 推进至 `1/2`，`current-milestone` 切换至 `M-02`，接受工作者下一步提案进入 `M-02 / Step 1`。
+- **对上一轮预期的核对**：
+  1. 推进预期 1（竖切交付、`R-03` 实测证据、`REQ-01`–`REQ-05` 正负向测试通过、`M-01` 标 `待审`）→ **命中**（证据：`docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt`、`docs/locus-math-geometry/evidence/cycle-1/r03-valtype-probe.txt`）。
+  2. 门禁预期 2（干净克隆三后端 `ci.sh` 100% 通过零警告、`.mbti` 零漂移无裸 `SceneNodeId` 构造器、改动限于 `src/math/` 与 `docs/locus-math-geometry/`、已推 `origin main`）→ **命中**（干净克隆三后端均 `17/17 passed, 0 failed`，黑盒负向构造被编译器拒绝，独立对抗测试三后端 `19/19 passed`，`HEAD == origin/main`，`.deps/delta` 零改动；证据：`docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt`）。
+  3. 预计投入（工作者 `3–6 min`、验收者 `1–3 min`）→ **命中**（工作者 ~`5 min`，验收者 ~`2 min`）。
+  4. 偏离核对：工作者额外增加 `src/math/handle_wbtest.mbt` 白盒单测以确定性覆盖 `MAX_GEN` 回绕至 `1` 且未削弱黑盒公开契约测试，满足目的；此前 d0 独立评审无偏离。
+- **本轮预期与预计投入**：见验收记录「下一步要达成的结果」（Cycle 2 推进预期 1：`REQ-06`–`REQ-08` 交付与 `R-04` 退休、`M-02` 标 `待审`；门禁预期 2：干净克隆三后端 `ci.sh` 全绿零警告、边界纯净并推 `origin main`；预计投入：工作者 `3–6 min`、验收者 `1–3 min`）。
+- **做法偏离**：`M-02` 延续与 `M-01` 完全同口径的进度量 `requirements_verified(up)`（`0 -> 5 -> 8`），因此使用 `progress append 5` 保持连续序列而不对同一量名执行冗余 `progress redefine`，不跨口径比较的目的完全满足。
+- **证据位置**：`docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt`、`docs/locus-math-geometry/locus-math-geometry.md`、`docs/locus-math-geometry/locus-math-geometry-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：~2 min
+- **下一步**：由主 agent 按状态头 `next-step` 派发 `M-02 / Step 1` 工作者。
+
+## Cycle 2 前 · 主 agent（处理 Cycle 1 验收结论并派发 M-02 / Step 1 工作者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 独立验收结论 `接受`（`M-01` 已完成、`R-03` 已退休、`progress` 推进至 `5`），已核对状态头（`current-milestone: M-02`、`next-step: M-02 / Step 1...`）与验收记录 `下一步要达成的结果` 一致，提交并推送 `M-01` 收口记录至 `origin main`；现新起 `工作者` 执行 `M-02 / Step 1`。
+- **对上一轮预期的核对**：命中（验收者于干净克隆独立复验三后端 17/17 + 对抗补充测试 19/19 通过，耗时 ~2 min，证据 `docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt`）。
+- **本轮预期与预计投入**：按验收记录 `M-02 / Step 1` 预期（工作者预计 `3–6 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-math-geometry/evidence/cycle-1/acceptance-clean-clone.txt`、`docs/locus-math-geometry/locus-math-geometry-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 22:31）
+- **下一步**：新起「工作者」（步编号：`M-02 / Step 1`，模型：`Gemini 4 Neon / High`）。
