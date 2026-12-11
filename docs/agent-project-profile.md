@@ -50,12 +50,12 @@
 1. **根因修复原则**：遇到坐标偏移、裁剪漏判、阴影拖影残影或命中错位时，必须在仿射变换复合律与帧包围盒生命周期层面定位根因，严禁用“强制全屏重绘”绕过脏区域缺陷。
 2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/delta`。
 3. **MoonBit 类型与内存铁律**：公开函数写明完整类型签名；内部句柄使用 `#valtype` 代数整型且禁止伪造裸下标；奇异矩阵求逆等边界必须通过类型安全返回值（如 `Option`）显式处理，严禁产出 `NaN` / `Infinity` 污染场景坐标。
-4. **外部仓库只读纪律**：上游 `../delta`（`.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
+4. **外部仓库只读纪律**：上游 `fluxionlab/delta`（工作区软链 `.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
 
 ## 6. 调研入口
 
 - **本仓与跨仓权威规范**：`docs/agent-project-profile.md`、`docs/l2-architecture-and-seam-contract.md`、`AGENTS.md`、`scripts/ci.sh`。
-- **上游 `@delta` 接口契约（严格只读）**：`../delta/src/pkg.generated.mbti` 及 `../delta/src/{core,patch,list}/pkg.generated.mbti`（留意环境 `OwnerScope` 生命周期、`RxList::on_change` 的 `ListPatch` 语义及 `Atom`/`Computed` 类型分离特性）。
+- **上游 `@delta` 接口契约（严格只读）**：`.deps/delta/src/pkg.generated.mbti` 及 `.deps/delta/src/{core,patch,list}/pkg.generated.mbti`（运行 `bash scripts/ensure-deps.sh` 后自动就绪；留意环境 `OwnerScope` 生命周期、`RxList::on_change` 的 `ListPatch` 语义及 `Atom`/`Computed` 类型分离特性）。
 
 ## 7. 测试与运行环境
 

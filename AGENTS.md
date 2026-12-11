@@ -10,4 +10,4 @@ Authoritative project profile, architectural invariants, package boundaries, and
 - Separate top-level items with `///|` block markers.
 - Never hand-edit `*.mbti` files; run `bash scripts/update-mbti.sh` after code changes (never bare `moon info` without package paths, which would touch `.deps/delta`) and verify `pkg.generated.mbti` diffs.
 - Keep 100% pure MoonBit across all core packages (zero `extern "js"` Canvas/DOM or OS-specific `extern "C"` Metal/D3D12/Vulkan calls — host GPU rasterizers consume `display_list` buffers in L3/L4). Before finishing any step or milestone, run `bash scripts/ci.sh` (must pass across `native`, `js`, and `wasm-gc` with zero warnings).
-- Upstream `../delta` (`.deps/delta`) is **strictly read-only**; never modify files outside this repository.
+- Upstream `fluxionlab/delta` (linked at `.deps/delta` via `bash scripts/ensure-deps.sh`) is **strictly read-only**; never modify files outside this repository.
