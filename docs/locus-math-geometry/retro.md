@@ -42,3 +42,14 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 min（派发时刻 22:18）
 - **下一步**：派发「工作者」（步编号：`M-01 / Step 1`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 1 · 工作者（M-01 / Step 1）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-01 / Step 1` 竖切实现（提交 `872624f36c20ed708d54d3bd3cb6155ff2e5b642`），交付 `src/math/{moon.pkg,handle.mbt,primitives.mbt,rect.mbt,handle_test.mbt,handle_wbtest.mbt,primitives_test.mbt,rect_test.mbt,pkg.generated.mbti}`，完成 `R-03` 三后端 `#valtype` 探针实测，本地 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 17/17 全部通过且零警告，已将 `M-01` 标为 `待审` 并推送 `origin main`。
+- **对上一轮预期的核对**：工作者不判定自身成果完成；已逐项对照 `M-01 / Step 1` 完成条件完成实现、证据采集与自查，留待 Cycle 1 验收者在干净克隆上独立判定（证据见 `docs/locus-math-geometry/evidence/cycle-1/`）。
+- **本轮预期与预计投入**：提交 `M-01` 供 Cycle 1 验收者复验；若通过，下一步推进 `M-02 / Step 1`（预计工作者 `3–6 min`，验收者 `1–3 min`）。
+- **做法偏离**：无（额外补充 `src/math/handle_wbtest.mbt` 白盒测试以确定性覆盖 `MAX_GEN` 回绕至 `1` 而不产生 `gen == 0`，全部公开契约仍由黑盒 `*_test.mbt` 完整覆盖）。
+- **证据位置**：`docs/locus-math-geometry/evidence/cycle-1/ci.txt`、`docs/locus-math-geometry/evidence/cycle-1/r03-valtype-probe.txt`、`docs/locus-math-geometry/evidence/cycle-1/boundary-and-mbti-check.txt`、`docs/locus-math-geometry/locus-math-geometry-acceptance.md`（「工作者提案」段）。
+- **本轮用量**：无
+- **活动墙钟**：~5 min
+- **下一步**：交由主 agent 派发 Cycle 1「验收者」在最后提交的干净克隆上核验 `M-01`。
