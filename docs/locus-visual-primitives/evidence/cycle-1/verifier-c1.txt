@@ -1,0 +1,48 @@
+=== Cycle 1 Verifier Independent Verification ===
+Target commit: 66d4a3389c4d8a05ce12bae85fa9203302f881df (code checkpoint d5e714164f0afb7c9d3fb811a6833c655ba14e80)
+Remote origin/locus-visual-primitives: 66d4a3389c4d8a05ce12bae85fa9203302f881df (pushed & synced)
+.deps/delta status: clean (zero changes)
+Diff scope from baseline 64fb8016dd29805a6f498f6b0311e0b2dc5ebb68: strictly limited to src/primitive/ and docs/locus-visual-primitives/
+Extern FFI check: 0 extern declarations (only doc comments containing "external")
+
+=== Clean Clone CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh) ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 46, passed: 46, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 46, passed: 46, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 46, passed: 46, failed: 0.
+==> All CI gates passed.
+Wall time: 1940 ms
+
+=== Adversarial Probe Reproduction (in clean clone, removed after verification) ===
+Defect C1-D01: point_in_triangle_xy + hit_join absolute-coordinate collinear degeneracy
+
+Reproducing inputs:
+1. ADV-1b (1e7 px, ordinary width=10, near-180 foldback):
+   Path: [MoveTo(1e7, 0), LineTo(1e7 + 100, 0), LineTo(1e7, 1e-8)]
+   Stroke: width=10.0, join=Bevel OR (join=Miter, miter_limit=4.0)
+   Query point: (1e7 + 100, 500000.0)  [500,000 px away from stroke!]
+   Observed (native / js / wasm-gc): hit_bevel=true, hit_miter=true (expected: false)
+
+2. ADV-2 (normal coords, tiny width=1e-4, near-180 foldback):
+   Path: [MoveTo(0, 0), LineTo(1000, 0), LineTo(0, 1e-8)]
+   Stroke: width=1e-4, join=Bevel
+   Query point: (1000, 500000.0)  [500,000 px away from stroke!]
+   Observed (native / js / wasm-gc): hit=true (expected: false)
+
+3. ADV-7 (1e7 px, tiny width=2e-4, near-straight bend):
+   Path: [MoveTo(1e7 - 1000, 0), LineTo(1e7, 0), LineTo(1e7 + 1000, 2e-3)]
+   Stroke: width=2e-4, join=Miter
+   Query point: (1e7, -500000.0)  [500,000 px away from stroke!]
+   Observed (native / js / wasm-gc): hit=true (expected: false)
+
+Raw 3-backend test results:
+- native:  Total tests: 22, passed: 19, failed: 3 (ADV-1b, ADV-2, ADV-7 FAILED: `true` is not false)
+- js:      Total tests: 22, passed: 19, failed: 3 (ADV-1b, ADV-2, ADV-7 FAILED: `true` is not false)
+- wasm-gc: Total tests: 22, passed: 19, failed: 3 (ADV-1b, ADV-2, ADV-7 FAILED: `true` is not false)
+(ADV-3 foldback 1D quad, ADV-4 cubic b==0, ADV-5 non-finite/degenerate fill, ADV-6 figure-8, ADV-8 CCW EvenOdd/Outside/Inside, ADV-9 leading LineTo/QuadTo all passed on all 3 targets.)

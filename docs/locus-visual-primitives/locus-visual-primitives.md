@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 0/2
+cycle: 1/2
 current-milestone: M-01
 milestones: 0/2
 risks: 2/4
-progress: requirements_verified(up): 0
+progress: requirements_verified(up): 0, 5
 reentries: 0
-next-step: M-01 / Step 1：在 src/primitive/ 交付 handle/paint/path 及黑盒测试并实测退休 R-03，通过三后端 ci.sh 并推送检查点至 origin locus-visual-primitives，标 M-01 为待审
+next-step: M-01 / Step 1（续）：修复 src/primitive/path.mbt 中 C1-D01（contains_stroke 近退化/大坐标转角共线误报）并补全三后端对抗回归测试，通过 ci.sh 并推送新检查点至 origin locus-visual-primitives，重新标 M-01 为待审
 ```
 
 # locus-visual-primitives 设计文档

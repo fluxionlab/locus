@@ -80,3 +80,55 @@
 - **本轮用量**：无
 - **活动墙钟**：~5 min
 - **下一步**：交由主 agent 派发 Cycle 1「验收者」复验 `M-01 / Step 1`。
+
+## Cycle 1 中 · 主 agent（核对 M-01 / Step 1 工作者产出并派发 Cycle 1 验收者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 / Step 1` 工作者留有检查点提交（`d5e7141`、`66d4a33`，已推送 `origin/locus-visual-primitives`，工作树干净）与验收记录「工作者提案」段；现新起「验收者」（`Cycle 1`）在最后一次提交的干净克隆上独立复验。
+- **对上一轮预期的核对**：待验收者独立判定。
+- **本轮预期与预计投入**：预期验收者在最后一次提交的干净克隆上独立核验 `M-01` 全部验收命令、契约 1–2、边界约束与 `R-03` 极端几何场景并给出明确结论（预计 `2.5–3.5 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`、`docs/locus-visual-primitives/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:13）
+- **下一步**：新起「验收者」（圈编号：`Cycle 1`，模型：`Gemini 4 Neon / High`）。
+
+
+## Cycle 1 · 验收者（M-01 / Step 1 独立验收）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：**`不接受`**。在提交 `66d4a33` 的独立干净克隆上复验，`bash scripts/ci.sh`（耗时 `1940 ms`）三后端 `46/46` 全部通过且零警告、`REQ-01`–`REQ-05` 及隔离边界/远端推送/`.deps/delta` 只读均核验通过；但在对抗性代码审查与三后端复现实验中发现 1 项阻塞性实现缺陷 `C1-D01`（`src/primitive/path.mbt` `hit_join` / `point_in_triangle_xy` 在绝对坐标舍入致共线退化时对距路径 `500,000 px` 外的远端点误报 `contains_stroke == true`，在 `1e7 px` 常规线宽近 180° 折返、常规坐标极细线宽近折返与 `1e7 px` 近直微弯三类用例下于 `native`/`js`/`wasm-gc` 三后端 100% 稳定复现）。已记录缺陷卡片 `C1-D01`，进度量记 `5`（`REQ-01`–`REQ-05`），将 `M-01` 恢复为 `开放`（`R-03` 保持开放），`cycle` 推进至 `1/2`，`next-step` 保持指向 `M-01 / Step 1（续）`。
+- **对上一轮预期的核对**：
+  1. 推进预期（交付 `handle`/`paint`/`path` 覆盖 `REQ-01`–`REQ-06` 与 `R-03` 全部极端边界场景并标 `待审`）→ **未命中**（`REQ-01`–`REQ-05` 达成，但 `REQ-06` 与 `R-03` 存在阻塞缺陷 `C1-D01`，证据 `docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt`）。
+  2. 门禁预期（干净克隆 `ci.sh` 三后端全绿零警告、`.mbti` 零漂移、改动限于归属目录、零 `extern`、推送远端、`.deps/delta` 零改动）→ **命中**（干净克隆 `ci.sh` `1940 ms` 三后端 `46/46` 全绿，边界/推送/只读均核实，证据 `docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt`）。
+  3. 预计投入（工作者 `5–7 min`，验收者 `2.5–3.5 min`）→ 工作者实测 `~5 min`、验收者实测 `~4 min`；因主要推进预期未命中，按协议不计为投入预计准确。
+  4. 偏离核对：工作者记录 `pub(all) enum` 与 `VectorPathBuilder` 变更方法返回 `Unit`，满足设计目的与 `--deny-warn` 要求，无不满足目的的偏离。
+- **本轮预期与预计投入**：
+  1. 推进预期：续用工作者修复 `C1-D01` 并在 `src/primitive/path_test.mbt` 补全 `ADV-1b`/`ADV-2`/`ADV-7` 与 `1e7 px` 常规转角回归单测，推送新检查点至 `origin locus-visual-primitives`，落盘 `evidence/cycle-2/` 并将 `M-01` 重标 `待审`。
+  2. 门禁预期：干净克隆 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 三后端全绿零警告、`.mbti` 零漂移、改动严格限于 `src/primitive/` 与 `docs/locus-visual-primitives/`、源码零 `extern` 且 `.deps/delta` 零改动。
+  3. 预计投入：工作者续用修复 `2–3 min`，验收者复验 `2–3 min`。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt`、`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`、`docs/locus-visual-primitives/locus-visual-primitives.md`。
+- **本轮用量**：无
+- **活动墙钟**：~4 min
+- **下一步**：由主 agent 续用同一工作者执行 `M-01 / Step 1（续）` 修复 `C1-D01` 并复跑门禁。
+
+## Cycle 2 前 · 主 agent（处理 Cycle 1 验收结论并续用 M-01 / Step 1 工作者）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 独立验收结论 `不接受`（`REQ-01`–`REQ-05` 独立复验通过，进度量 `5`；发现范围内阻塞实现缺陷 `C1-D01`，`M-01` 恢复为 `开放`，`cycle` 推进至 `1/2`）。按主 agent 流程对同一步续用原工作者（`9f6dbc49-67c3-452e-a08f-5253a0640cfa`，第 1/2 次续用），转述验收记录「未闭合缺陷」与「下一步要达成的结果」。
+- **对上一轮预期的核对**：命中（验收者于干净克隆完成全部复验并给出带可复现失败证据的明确结论，耗时 ~`4 min`，证据 `docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt`）。
+- **本轮预期与预计投入**：按验收记录 `M-01 / Step 1（续）` 预期（工作者续用修复预计 `2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`、`docs/locus-visual-primitives/evidence/cycle-1/verifier-c1.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 min（派发时刻 23:19）
+- **下一步**：续用原「工作者」（`9f6dbc49-67c3-452e-a08f-5253a0640cfa`，步编号：`M-01 / Step 1（续）`，模型：`Gemini 4 Neon / High`）。
+
+## Cycle 2 · 工作者（M-01 / Step 1 续 · 修复 C1-D01）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `C1-D01` 根因修复与全面回归/对抗测试（检查点提交 `2634a8f`）：移除基于绝对坐标的 `point_in_triangle_xy`，将 `hit_join` 改写为顶点局部相对坐标下的严格半径上界守卫 + 外法向正交基底解析凸风筝/凸三角形判定，先红复现 `ADV-1b` 后绿通过，三后端 `bash scripts/ci.sh` 48/48 零警告全绿（含 8,910 探针跨尺度/线宽/CW-CCW/三 Join/三 Alignment 对抗扫测），`.mbti` 零漂移，已将 `M-01` 重新标为 `待审` 并推送至 `origin locus-visual-primitives`。
+- **对上一轮预期的核对**：待验收者独立核对（工作者自查全部推进与门禁项均已达成）。
+- **本轮预期与预计投入**：预期验收者于干净克隆复验 `ADV-1b`/`ADV-2`/`ADV-7` 及全部 `M-01` 契约后闭合 `C1-D01`、通过 `M-01`、退休 `R-03` 并推进至 `M-02 / Step 1`（预计验收投入 `2–3 min`）。
+- **做法偏离**：无。
+- **证据位置**：`docs/locus-visual-primitives/evidence/cycle-2/ci.txt`、`docs/locus-visual-primitives/evidence/cycle-2/self-check.txt`、`docs/locus-visual-primitives/locus-visual-primitives-acceptance.md`（检查点提交 `2634a8f5f26a7a7bf1bb3ee12487f1f5c9ca2655`）。
+- **本轮用量**：无
+- **活动墙钟**：~3 min
+- **下一步**：交由主 agent 派发 Cycle 2「验收者」复验 `M-01 / Step 1（续）`。
