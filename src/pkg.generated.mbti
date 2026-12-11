@@ -1,13 +1,202 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "fluxionlab/locus"
 
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/locus/display_list",
+  "fluxionlab/locus/input",
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+  "fluxionlab/locus/spatial",
+}
+
 // Values
+pub const WIRE_ALIGNMENT : Int32 = 8
+
+pub const WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
+
+pub const WIRE_HEADER_BYTES : Int32 = 24
+
+pub const WIRE_MAGIC : UInt32 = 0x5344434C
+
+pub const WIRE_RECT_BYTES : Int32 = 32
+
+pub const WIRE_VERSION : Int32 = 1
+
+pub fn build_display_list(@scene.SceneGraph, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> @display_list.DisplayFrame
+
+pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
+
+pub fn decode_frame(Bytes) -> Result[@display_list.DisplayFrame, @display_list.WireError]
+
+pub fn encode_frame(@display_list.DisplayFrame) -> Bytes
+
+pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_all(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_with_stats(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
+pub fn hit_test_xy(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_xy_all(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_xy_with_stats(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
+pub fn inspect_wire_layout(Bytes) -> Result[(@display_list.WireHeader, Array[@display_list.WireRecordSpan]), @display_list.WireError]
+
+pub fn pointer_router(@core.Runtime) -> @input.PointerRouter
+
+pub fn render_frame(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig) -> @display_list.DisplayFrame
+
+pub fn render_frame_wire(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig, encoder? : @display_list.WireEncoder) -> Bytes
+
+pub fn render_frame_with_stats(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
+
+pub fn scene_graph(@core.Runtime, damage_config? : @spatial.DamageConfig) -> @scene.SceneGraph
+
+pub fn validate_stack_balance(Array[@display_list.RenderOp]) -> Result[Unit, @display_list.StackBalanceError]
+
 pub fn version() -> String
+
+pub fn wire_encoder(capacity? : Int32) -> @display_list.WireEncoder
 
 // Errors
 
 // Types and methods
 
 // Type aliases
+pub using @primitive {type BlendMode}
+
+pub using @primitive {type BoxShadow}
+
+pub using @primitive {type BoxVisual}
+
+pub using @display_list {type BuildStats}
+
+pub using @primitive {type ClipShape}
+
+pub using @math {type Color}
+
+pub using @math {type CornerRadii}
+
+pub using @spatial {type DamageConfig}
+
+pub using @spatial {type DamageTracker}
+
+pub using @input {type DispatchResult}
+
+pub using @display_list {type DisplayFrame}
+
+pub using @display_list {type DisplayListConfig}
+
+pub using @math {type Edges}
+
+pub using @primitive {type FillRule}
+
+pub using @primitive {type FlattenedSubpath}
+
+pub using @math {type GenArena}
+
+pub using @primitive {type GradientStop}
+
+pub using @input {type HitTestEntry}
+
+pub using @input {type HitTestOptions}
+
+pub using @input {type HitTestResult}
+
+pub using @primitive {type ImageFit}
+
+pub using @primitive {type ImageId}
+
+pub using @primitive {type ImageVisual}
+
+pub using @input {type KeyModifiers}
+
+pub using @scene {type LayoutUpdate}
+
+pub using @primitive {type LinearGradient}
+
+pub using @input {type ListenerHandle}
+
+pub using @input {type MouseButton}
+
+pub using @primitive {type NodeVisual}
+
+pub using @primitive {type Paint}
+
+pub using @primitive {type PathCommand}
+
+pub using @primitive {type PathVisual}
+
+pub using @input {type PointerEvent}
+
+pub using @input {type PointerEventContext}
+
+pub using @input {type PointerEventKind}
+
+pub using @primitive {type PointerEvents}
+
+pub using @input {type PointerInput}
+
+pub using @input {type PointerRouter}
+
+pub using @primitive {type RadialGradient}
+
+pub using @math {type Rect}
+
+pub using @display_list {type RenderOp}
+
+pub using @scene {type RetainedDiagnostics}
+
+pub using @math {type RoundedRect}
+
+pub using @input {type RouterDiagnostics}
+
+pub using @scene {type SceneGraph}
+
+pub using @math {type SceneNodeId}
+
+pub using @primitive {type ShapedTextId}
+
+pub using @math {type Size}
+
+pub using @spatial {type SpatialIndex}
+
+pub using @display_list {type StackBalanceError}
+
+pub using @display_list {type StackKind}
+
+pub using @primitive {type StrokeAlignment}
+
+pub using @primitive {type StrokeCap}
+
+pub using @primitive {type StrokeJoin}
+
+pub using @primitive {type StrokeStyle}
+
+pub using @primitive {type TextDecoration}
+
+pub using @primitive {type TextRunVisual}
+
+pub using @math {type Transform2D}
+
+pub using @math {type Vec2}
+
+pub using @primitive {type VectorPath}
+
+pub using @primitive {type VectorPathBuilder}
+
+pub using @primitive {type VisualKind}
+
+pub using @display_list {type WireEncoder}
+
+pub using @display_list {type WireError}
+
+pub using @display_list {type WireHeader}
+
+pub using @display_list {type WireRecordSpan}
 
 // Traits
