@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 2/3
+cycle: 3/3
 current-milestone: M-03
-milestones: 2/3
-risks: 3/4
-progress: requirements_verified(up): 0, 3, 5
+milestones: 3/3
+risks: 4/4
+progress: requirements_verified(up): 0, 3, 5, 6
 reentries: 0
-next-step: M-03 / Step 1: 合并最新 origin/main（git merge origin/main），本地 ci.sh 全绿后推送 origin locus-spatial-damage，执行 gh pr create --fill、gh pr checks --watch 与 gh pr merge --merge 合入 main，采集 PR 与 CI 证据至 evidence/cycle-3/ 并标 M-03 为待审
+next-step: 无（全部里程碑、风险与 origin/main 干净克隆终验已通过）
 ```
 
 # locus-spatial-damage 设计文档
@@ -124,7 +124,7 @@ next-step: M-03 / Step 1: 合并最新 origin/main（git merge origin/main），
 | `R-01` | `src/math/` 现有公开接口（`SceneNodeId`、`Rect`、`Vec2`）是否完整支撑 `src/spatial/` 而无需改动 `src/math/` | `D-01`、`D-02`、`D-05` | 立项期义务：核查 `src/math/pkg.generated.mbti` 与 `src/math/rect.mbt`。已确认全部所需符号与半开/严格相交语义完备（证据 `evidence/d0/env-and-math-api.txt`）。 | 已退休 |
 | `R-02` | 干净克隆运行 `bash scripts/ci.sh` 与 GitHub PR CI 环境是否就绪 | 验收契约 1–3 | 立项期义务：检查 `.github/workflows/ci.yml`、`gh auth status`，并在临时干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh`。已三后端全绿（冷运行 `1908 ms`；证据 `evidence/d0/env-and-math-api.txt`、`evidence/d0/clean-clone-ci.txt`）。 | 已退休 |
 | `R-03` | `10,000+` 节点分布画布下，贪心 SAH + AVL 平衡旋转 BVH 在 `native`/`js`/`wasm-gc` 三后端的节点访问次数与执行耗时是否同时满足次线性与高速门禁要求 | `D-02`、`D-03` | 排入 `M-01`：已在 Cycle 1 独立验收通过（干净克隆三后端 `40/40` 全绿，冷运行 `2267 ms`；网格、集群、全重叠、随机动态及验收者附加同心/混合大遮罩/倒序半删重插等 10,000 节点压测树高 `15–18`、局部 `upsert` 访问 `41 < 200`、`64 × 64` `query_rect` 访问 `145–189 < 300`；证据 `evidence/cycle-1/verifier-clean-clone.txt`）。 | 已退休 |
-| `R-04` | `src/spatial/` 公开 API 是否完整覆盖下游 `Q-04`（`SceneGraph`）、`Q-05`（`hit_test`）、`Q-06`（`DisplayList`）零修改消费需求，且与并行分支 `Q-02` 合入 `main` 时零冲突 | `D-01`..`D-05` | 排入 `M-02`（编写黑盒下游消费测试 `downstream_test.mbt` 并逐项核查 `pkg.generated.mbti`）与 `M-03`（`git merge origin/main` + PR CI + `origin/main` 干净克隆 `bash scripts/ci.sh` 复验）。分支：若发现下游所需纯只读访问器缺失，在 `M-02` 补齐；若 `origin/main` 已有 `Q-02` 合入，验证仅因独立目录完全无冲突合并。 | 开放 |
+| `R-04` | `src/spatial/` 公开 API 是否完整覆盖下游 `Q-04`（`SceneGraph`）、`Q-05`（`hit_test`）、`Q-06`（`DisplayList`）零修改消费需求，且与并行分支 `Q-02` 合入 `main` 时零冲突 | `D-01`..`D-05` | 已在 `M-02`（Cycle 2：`downstream_test.mbt` 覆盖 `Q-04`/`Q-05`/`Q-06` 全通过）与 `M-03`（Cycle 3：无冲突合入 `origin/main` via PR [#1](https://github.com/fluxionlab/locus/pull/1)，merge commit `6af5c92`，双平台 GitHub Actions CI 全绿，验收者于远程 `origin/main` 干净克隆运行 `bash scripts/ci.sh` 三后端 `50/50` 零警告全绿；证据 `evidence/cycle-3/verifier-origin-main-clean-clone.txt`）完整验证并退休。 | 已退休 |
 
 ## 5. 验收契约
 
@@ -194,7 +194,7 @@ next-step: M-03 / Step 1: 合并最新 origin/main（git merge origin/main），
 - **初始步划分**：
   - `M-02 / Step 1`：实现 `src/spatial/damage_tracker.mbt`、`src/spatial/damage_tracker_test.mbt`、`src/spatial/downstream_test.mbt`，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh`，自查并推送检查点至 `origin locus-spatial-damage`，标 `M-02` 为 `待审`。
 
-### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`待审`）
+### `M-03`：合并 `origin/main`、PR + GitHub CI 全绿合入 `main` 与干净克隆终验（状态：`已完成`）
 - **可观察的结果**：将最新 `origin/main` 合并进 `locus-spatial-damage`（`git merge origin/main`，不 rebase，零冲突或按规则解决），本地 `bash scripts/ci.sh` 三后端全绿，推送 `origin locus-spatial-damage` 后执行 `gh pr create --fill`、`gh pr checks --watch` 全绿、`gh pr merge --merge`（不传 `--delete-branch`）合入 `main`，最终由验收者在 `origin/main` 的干净克隆上独立运行 `bash scripts/ci.sh` 核验全部核心目标与约束通过。
 - **覆盖的 Task 要求**：`REQ-06`（合入 `main` 与 `origin/main` 干净克隆终验）。
 - **前置里程碑**：`M-02`。
