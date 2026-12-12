@@ -38,22 +38,34 @@ const DIRTY_KINEMATIC_MASK : Int32 = DIRTY_TRANSFORM |
 ///|
 /// Retained-mode leak diagnostics for `SceneGraph`.
 ///
-/// Counts live non-root user nodes and active reactive subscriptions so tests
-/// can assert `scene.diagnostics().is_clean() && rt.diagnostics().is_clean()`
-/// across both manual teardown and `@delta.OwnerScope::dispose()` paths.
+/// Counts non-root nodes, bindings and distinct shaped-text IDs held by this
+/// graph (including its root) or waiting for the host to drain them.
 #derive(Eq, Debug)
 pub struct RetainedDiagnostics {
   active_nodes : Int32
   active_value_bindings : Int32
   active_list_bindings : Int32
+  active_shaped_texts : Int32
+  pending_retired_shaped_texts : Int32
 }
 
 ///|
 /// Returns `true` when zero user nodes and zero reactive bindings remain live.
+/// The root may still hold text and retirements may still await delivery.
 pub fn RetainedDiagnostics::is_clean(self : RetainedDiagnostics) -> Bool {
   self.active_nodes == 0 &&
   self.active_value_bindings == 0 &&
   self.active_list_bindings == 0
+}
+
+///|
+/// Also requires all text references to be released and all retirements drained.
+pub fn RetainedDiagnostics::is_strictly_clean(
+  self : RetainedDiagnostics,
+) -> Bool {
+  self.is_clean() &&
+  self.active_shaped_texts == 0 &&
+  self.pending_retired_shaped_texts == 0
 }
 
 ///|
@@ -193,6 +205,8 @@ fn NodeSlot::new(
 /// incremental frame synchronization.
 pub struct SceneGraph {
   priv rt : @delta_core.Runtime
+  priv mut disposing : Bool
+  priv mut dispose_epoch : Int32
   priv arena : @math.GenArena[NodeSlot]
   priv root_id : @math.SceneNodeId
   priv spatial : @spatial.SpatialIndex
@@ -204,5 +218,8 @@ pub struct SceneGraph {
   priv mut active_value_bindings : Int32
   priv mut active_list_bindings : Int32
   priv mut next_binding_token : Int32
-  priv mut retired_shaped_texts : Array[@primitive.ShapedTextId]
+  priv shaped_text_refs : Map[@primitive.ShapedTextId, Int32]
+  // Map preserves insertion order. Removing a reacquired ID unlinks it
+  // immediately so repeated changes never accumulate cancelled entries.
+  priv mut retired_shaped_texts : Map[@primitive.ShapedTextId, Unit]
 }

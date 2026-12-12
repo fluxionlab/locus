@@ -93,7 +93,7 @@ pub fn SceneGraph::set_content_size(
   id : @math.SceneNodeId,
   size : @math.Size,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -112,7 +112,7 @@ pub fn SceneGraph::set_first_baseline(
   id : @math.SceneNodeId,
   baseline : Double?,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -126,31 +126,45 @@ pub fn SceneGraph::set_first_baseline(
 }
 
 ///|
-/// Updates `id`'s external shaped-text handle (single source of truth per
-/// cross-repo contract §3.3).
-///
-/// - Short-circuits on equality without retiring or marking dirty.
-/// - When an existing valid handle is replaced by a different handle (including
-///   `ShapedTextId::none()`), the previous valid handle is deterministically
-///   enqueued into the FIFO retirement queue and `DIRTY_VISUAL` is set so
-///   in-place text replacement triggers redraw damage.
+/// Every slot with a valid ID contributes one reference, even while detached.
+/// Only replacement and destruction release that reference.
+fn SceneGraph::release_shaped_text(self : SceneGraph, slot : NodeSlot) -> Unit {
+  let old = slot.shaped_text
+  if old.is_none() {
+    return
+  }
+  let count = self.shaped_text_refs[old]
+  if count == 1 {
+    self.shaped_text_refs.remove(old)
+    self.retired_shaped_texts.set(old, ())
+  } else {
+    self.shaped_text_refs.set(old, count - 1)
+  }
+  slot.shaped_text = @primitive.ShapedTextId::none()
+}
+
+///|
+/// Replaces or clears `id`'s shaped text and marks changed visuals dirty.
+/// The last local release queues a retirement. Acquiring the ID again before
+/// draining cancels that retirement, including transfers between nodes.
 pub fn SceneGraph::set_shaped_text(
   self : SceneGraph,
   id : @math.SceneNodeId,
   shaped_text : @primitive.ShapedTextId,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
-  let old = slot.shaped_text
-  if old == shaped_text {
+  if slot.shaped_text == shaped_text {
     return true
   }
-  if old.is_valid() {
-    self.retired_shaped_texts.push(old)
+  self.release_shaped_text(slot)
+  if shaped_text.is_valid() {
+    self.retired_shaped_texts.remove(shaped_text)
+    self.shaped_text_refs.update_or_default(shaped_text, 1, count => count + 1)
+    slot.shaped_text = shaped_text
   }
-  slot.shaped_text = shaped_text
   self.mark_dirty(id, DIRTY_VISUAL)
   true
 }
@@ -159,8 +173,8 @@ pub fn SceneGraph::set_shaped_text(
 /// Applies a layout result (`rect`, plus optional `content_size`,
 /// `first_baseline`, and `shaped_text`) directly to `id`.
 ///
-/// Returns `false` without mutating state or the retirement queue when `id` is
-/// invalid or stale.
+/// Returns `false` without changing state or the retirement queue during
+/// graph disposal or when `id` is invalid or stale.
 pub fn SceneGraph::apply_layout(
   self : SceneGraph,
   id : @math.SceneNodeId,
@@ -169,7 +183,7 @@ pub fn SceneGraph::apply_layout(
   first_baseline? : Double?,
   shaped_text? : @primitive.ShapedTextId,
 ) -> Bool {
-  if !self.arena.contains(id) {
+  if self.disposing || !self.arena.contains(id) {
     return false
   }
   ignore(self.set_rect(id, rect))
@@ -235,19 +249,22 @@ pub fn SceneGraph::apply_layout_batch(
 }
 
 ///|
-/// Drains and returns all retired `ShapedTextId` handles in deterministic FIFO
-/// order, emptying the internal retirement queue.
+/// Returns each ID this graph has stopped holding once, in final release order.
+/// Drain after `dispose()` too. L3 may reclaim or reuse an ID only after commit
+/// and once all trees, scenes, native views and in-flight frames have let go.
 pub fn SceneGraph::drain_retired_shaped_texts(
   self : SceneGraph,
 ) -> Array[@primitive.ShapedTextId] {
-  let out = self.retired_shaped_texts
-  self.retired_shaped_texts = []
+  if self.retired_shaped_texts.is_empty() {
+    return []
+  }
+  let out = self.retired_shaped_texts.keys().to_array()
+  self.retired_shaped_texts = Map([])
   out
 }
 
 ///|
-/// Returns the number of retired `ShapedTextId` handles currently queued for
-/// host release.
+/// Returns the number of distinct pending local retirements.
 pub fn SceneGraph::retired_shaped_text_count(self : SceneGraph) -> Int32 {
   self.retired_shaped_texts.length()
 }

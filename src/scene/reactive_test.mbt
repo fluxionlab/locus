@@ -653,3 +653,200 @@ test "bind_children_list adversarial: sort_self/explicit reorder, SetAt duplicat
   assert_true(scene.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "dispose rejects reentrant ownership during node and root cleanup, then permits graph reuse" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+  let owner = rt.create_scope()
+  let list = @delta.rx_list_empty(rt)
+  let node = scene.create_node()
+  let old = @primitive.ShapedTextId::from_raw(42)
+  let next = @primitive.ShapedTextId::from_raw(10)
+  assert_true(scene.set_shaped_text(node, old))
+  let unexpected : Array[String] = []
+  let mut cleanups = 0
+  let getter = fn() {
+    unexpected.push("getter")
+    false
+  }
+  let cleanup = fn() {
+    cleanups += 1
+    scene.dispose()
+    let created = scene.create_node()
+    if created.is_valid() || scene.create_node(scope=owner).is_valid() {
+      unexpected.push("node")
+    }
+    if scene.set_shaped_text(created, next) {
+      unexpected.push("node text")
+    }
+    if scene.set_shaped_text(root, old) {
+      unexpected.push("root text")
+    }
+    let update = @scene.LayoutUpdate::for_node(
+      root,
+      @math.Rect::new(0.0, 0.0, 5.0, 5.0),
+      shaped_text=next,
+    )
+    if scene.apply_layout_batch([update]) != 0 {
+      unexpected.push("root layout")
+    }
+    if scene.bind_visible(root, getter) {
+      unexpected.push("root binding")
+    }
+    if scene.bind_children_list(root, list, scope=owner) {
+      unexpected.push("list binding")
+    }
+  }
+  for target in [node, root] {
+    assert_true(
+      scene.bind_visible(target, () => {
+        rt.on_cleanup(cleanup)
+        true
+      }),
+    )
+  }
+  let before = rt.diagnostics()
+  scene.dispose()
+  assert_eq(cleanups, 2)
+  assert_eq(unexpected, [])
+  assert_eq(rt.diagnostics().created_scopes, before.created_scopes)
+  assert_eq(rt.diagnostics().created_effects, before.created_effects)
+  assert_eq(scene.drain_retired_shaped_texts(), [old])
+  assert_true(scene.diagnostics().is_strictly_clean())
+
+  assert_eq(scene.root(), root)
+  let fresh = scene.create_node(scope=owner)
+  assert_true(fresh.is_valid())
+  assert_true(scene.set_shaped_text(root, next))
+  assert_true(scene.bind_visible(root, () => true, scope=owner))
+  assert_true(scene.bind_children_list(root, list))
+  list.push(fresh)
+  assert_eq(scene.children(root), [fresh])
+  scene.dispose()
+  assert_eq(scene.drain_retired_shaped_texts(), [next])
+  owner.dispose()
+  list.dispose()
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "standalone remove_node still lets cleanup create a successor and transfer text" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let id = @primitive.ShapedTextId::from_raw(10)
+  let node = scene.create_node()
+  assert_true(scene.set_shaped_text(node, id))
+  let mut successor = @math.SceneNodeId::none()
+  assert_true(
+    scene.bind_visible(node, () => {
+      rt.on_cleanup(() => {
+        successor = scene.create_node()
+        ignore(scene.set_shaped_text(successor, id))
+      })
+      true
+    }),
+  )
+  assert_true(scene.remove_node(node))
+  assert_true(scene.contains(successor))
+  assert_eq(scene.shaped_text(successor), Some(id))
+  assert_eq(scene.drain_retired_shaped_texts(), [])
+  scene.dispose()
+  assert_eq(scene.drain_retired_shaped_texts(), [id])
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "dispose from an initial getter cannot write to the reusable root or retain an effect" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+  let bound = scene.bind_visible(root, () => {
+    scene.dispose()
+    false
+  })
+  assert_false(bound)
+  assert_eq(scene.visible(root), Some(true))
+  assert_eq(scene.diagnostics().active_value_bindings, 0)
+  assert_eq(rt.diagnostics().active_effects, 0)
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "dispose in a getter or old cleanup preserves a new binding on the reused root" {
+  for during_getter in [true, false] {
+    let rt = @delta.Runtime::new()
+    let scene = @scene.SceneGraph::new(rt)
+    let root = scene.root()
+    let owner = rt.create_scope()
+    let fresh = rt.create_scope()
+    let z = @delta.atom(rt, 7)
+    let mut installed = false
+    let reuse = fn() {
+      scene.dispose()
+      installed = scene.bind_z_index(root, () => z.get(), scope=fresh)
+    }
+    if !during_getter {
+      assert_true(
+        scene.bind_z_index(root, () => {
+          rt.on_cleanup(reuse)
+          1
+        }),
+      )
+    }
+    let mut read = false
+    let bound = scene.bind_z_index(
+      root,
+      () => {
+        read = true
+        if during_getter {
+          reuse()
+        }
+        99
+      },
+      scope=owner,
+    )
+    assert_true(installed)
+    assert_eq(read, during_getter)
+    assert_false(bound)
+    assert_true(rt.is_scope_empty(owner.id()))
+    assert_eq(scene.z_index(root), Some(7))
+    assert_eq(scene.diagnostics().active_value_bindings, 1)
+    assert_eq(rt.diagnostics().active_effects, 1)
+    owner.dispose()
+    z.set(8)
+    assert_eq(scene.z_index(root), Some(8))
+    fresh.dispose()
+    z.dispose()
+    assert_true(scene.diagnostics().is_strictly_clean())
+    assert_true(rt.diagnostics().is_clean())
+  }
+}
+
+///|
+test "root cleanup cannot leave a stale dirty flag across graph reuse" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let root = scene.root()
+  let mut wrote = false
+  assert_true(
+    scene.bind_visible(root, () => {
+      rt.on_cleanup(() => wrote = scene.set_visible(root, false))
+      true
+    }),
+  )
+  scene.dispose()
+  assert_true(scene.set_visible(root, true))
+  assert_true(scene.set_visible(root, false))
+  assert_true(scene.is_dirty())
+  assert_false(wrote)
+  ignore(scene.flush_frame())
+  assert_false(scene.is_dirty())
+  scene.dispose()
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

@@ -121,7 +121,9 @@ pub fn wire_encoder(capacity? : Int32) -> WireEncoder {
 }
 
 ///|
-/// Flushes dirty scene regions and builds a damage-clipped `DisplayFrame`.
+/// Flushes dirty regions and builds a `DisplayFrame`. The host clips to their
+/// union, clears it, replays the ops and presents even when only damage remains.
+/// Use `DisplayFrame::is_noop` to skip idle frames.
 pub fn render_frame(
   scene : SceneGraph,
   viewport? : Rect,
@@ -132,7 +134,7 @@ pub fn render_frame(
 }
 
 ///|
-/// Flushes dirty scene regions and builds a damage-clipped `DisplayFrame`
+/// Flushes dirty scene regions and builds a damage-culled `DisplayFrame`
 /// together with traversal and culling `BuildStats`.
 pub fn render_frame_with_stats(
   scene : SceneGraph,
@@ -144,8 +146,10 @@ pub fn render_frame_with_stats(
 }
 
 ///|
-/// Flushes dirty scene regions, builds a damage-clipped `DisplayFrame`, and
+/// Flushes dirty scene regions, builds a damage-culled `DisplayFrame`, and
 /// encodes it into an 8-byte naturally aligned binary wire buffer.
+/// A nonzero damage count requires clearing and presentation even with zero
+/// commands. Only skip a frame when both counts are zero.
 ///
 /// Reuses `encoder` when provided; otherwise allocates a fresh one-shot buffer.
 pub fn render_frame_wire(

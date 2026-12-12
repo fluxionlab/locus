@@ -24,6 +24,8 @@ pub fn SceneGraph::new(
   }
   {
     rt,
+    disposing: false,
+    dispose_epoch: 0,
     arena,
     root_id,
     spatial: @spatial.SpatialIndex::new(),
@@ -35,7 +37,8 @@ pub fn SceneGraph::new(
     active_value_bindings: 0,
     active_list_bindings: 0,
     next_binding_token: 1,
-    retired_shaped_texts: [],
+    shaped_text_refs: Map([]),
+    retired_shaped_texts: Map([]),
   }
 }
 
@@ -58,7 +61,7 @@ pub fn SceneGraph::contains(self : SceneGraph, id : @math.SceneNodeId) -> Bool {
 }
 
 ///|
-/// Returns live retained-node and reactive-binding diagnostics.
+/// Returns a snapshot of retained nodes, reactive bindings and shaped text.
 pub fn SceneGraph::diagnostics(self : SceneGraph) -> RetainedDiagnostics {
   let raw_active = self.arena.active_count() - 1
   let active_nodes = if raw_active < 0 { 0 } else { raw_active }
@@ -66,6 +69,8 @@ pub fn SceneGraph::diagnostics(self : SceneGraph) -> RetainedDiagnostics {
     active_nodes,
     active_value_bindings: self.active_value_bindings,
     active_list_bindings: self.active_list_bindings,
+    active_shaped_texts: self.shaped_text_refs.length(),
+    pending_retired_shaped_texts: self.retired_shaped_text_count(),
   }
 }
 
@@ -73,8 +78,22 @@ pub fn SceneGraph::diagnostics(self : SceneGraph) -> RetainedDiagnostics {
 /// Removes all user nodes, disposes all owned scopes and reactive bindings
 /// (including bindings attached to `root()`), retires any valid `ShapedTextId`
 /// handles into the retirement queue, and resets spatial and damage state while
-/// keeping the root sentinel intact.
+/// keeping the root sentinel intact. Drain retirements even after the last frame.
+///
+/// During teardown, nested disposal is a no-op and cleanup callbacks cannot
+/// create nodes, install bindings or write node properties. The graph is
+/// reusable on return. Standalone `remove_node` permits creation during cleanup.
 pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
+  if self.disposing {
+    return
+  }
+  self.disposing = true
+  // The root keeps its handle. Invalidate pending getters before any cleanup
+  // can dispose and reuse the graph within a single binding call.
+  self.dispose_epoch += 1
+  defer {
+    self.disposing = false
+  }
   let all_ids = self.arena.ids()
   for i = 0; i < all_ids.length(); i = i + 1 {
     let id = all_ids[i]
@@ -87,10 +106,7 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
   let scopes_to_dispose : Array[@delta_core.ScopeId] = []
   match self.arena.get(self.root_id) {
     Some(root_slot) => {
-      if root_slot.shaped_text.is_valid() {
-        self.retired_shaped_texts.push(root_slot.shaped_text)
-        root_slot.shaped_text = @primitive.ShapedTextId::none()
-      }
+      self.release_shaped_text(root_slot)
       self.collect_slot_bindings_for_teardown(
         root_slot, effects_to_dispose, subs_to_dispose, scopes_to_dispose,
       )
@@ -125,17 +141,34 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
 }
 
 ///|
-/// Allocates a new detached scene node in the Arena.
-///
-/// Ownership scope attachment follows cross-repo contract §3.5:
-/// - If an explicit `scope` is provided and `!scope.is_alive()`, allocation is
-///   rejected immediately with `SceneNodeId::none()` without mutating active
-///   node counts or `@delta` runtime state.
-/// - If a live explicit `scope` is provided, or if `scope` is omitted while
-///   `rt.current_scope()` is active, a lightweight child scope is created and
-///   wired to call `remove_node(id)` on disposal; manual `remove_node(id)`
-///   disposes that child scope in `O(1)` so parent scopes never accumulate
-///   stale closures.
+/// Nodes and bindings must distinguish a rejected explicit owner from a
+/// successful unowned registration. Only the implicit path follows Delta's
+/// automatic collection policy, including detachment during a pause.
+fn SceneGraph::resolve_child_scope(
+  self : SceneGraph,
+  scope : @delta_core.OwnerScope?,
+) -> (Bool, @delta_core.OwnerScope?) {
+  if self.disposing {
+    return (false, None)
+  }
+  match scope {
+    Some(s) => {
+      let child = self.rt.try_create_child_scope(owner=s)
+      (child is Some(_), child)
+    }
+    None =>
+      match self.rt.current_scope() {
+        Some(_) => (true, Some(self.rt.create_scope()))
+        None => (true, None)
+      }
+  }
+}
+
+///|
+/// Allocates a detached scene node. An explicit owner must be active in this
+/// runtime, otherwise this returns `SceneNodeId::none()` before allocation.
+/// With no explicit owner, automatic cleanup follows the current scope unless
+/// child collection is paused. Manual removal disposes the child scope in O(1).
 pub fn SceneGraph::create_node(
   self : SceneGraph,
   visual~ : @primitive.NodeVisual = @primitive.NodeVisual::container(),
@@ -147,18 +180,9 @@ pub fn SceneGraph::create_node(
   z_index~ : Int32 = 0,
   scope? : @delta_core.OwnerScope,
 ) -> @math.SceneNodeId {
-  let node_scope : @delta_core.OwnerScope? = match scope {
-    Some(s) => {
-      if !s.is_alive() {
-        return @math.SceneNodeId::none()
-      }
-      Some(self.rt.with_scope(s, () => self.rt.create_scope()))
-    }
-    None =>
-      match self.rt.current_scope() {
-        Some(_) => Some(self.rt.create_scope())
-        None => None
-      }
+  let (scope_ok, node_scope) = self.resolve_child_scope(scope)
+  if !scope_ok {
+    return @math.SceneNodeId::none()
   }
   let slot = NodeSlot::new(
     visual, rect, local_transform, transform_origin, scroll_offset, visible, z_index,
@@ -218,10 +242,7 @@ pub fn SceneGraph::remove_node(
               self.damage.record_removal(slot.rendered_world_aabb)
             }
             ignore(self.spatial.remove(cur))
-            if slot.shaped_text.is_valid() {
-              self.retired_shaped_texts.push(slot.shaped_text)
-              slot.shaped_text = @primitive.ShapedTextId::none()
-            }
+            self.release_shaped_text(slot)
             self.collect_slot_bindings_for_teardown(
               slot, effects_to_dispose, subs_to_dispose, scopes_to_dispose,
             )
@@ -591,6 +612,19 @@ pub fn SceneGraph::path_from_root(
 }
 
 ///|
+/// A cleanup must not requeue the root while disposal clears the dirty queues.
+fn SceneGraph::writable_slot(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> NodeSlot? {
+  if self.disposing {
+    None
+  } else {
+    self.arena.get(id)
+  }
+}
+
+///|
 /// Updates `id`'s visual description with fine-grained dirty classification
 /// (`DIRTY_CLIP`, `DIRTY_COMPOSITE`, `DIRTY_VISUAL`). Short-circuits on
 /// equality.
@@ -599,7 +633,7 @@ pub fn SceneGraph::set_visual(
   id : @math.SceneNodeId,
   visual : @primitive.NodeVisual,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -633,7 +667,7 @@ pub fn SceneGraph::set_rect(
   id : @math.SceneNodeId,
   rect : @math.Rect,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -658,7 +692,7 @@ pub fn SceneGraph::set_local_transform(
   id : @math.SceneNodeId,
   transform : @math.Transform2D,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -678,7 +712,7 @@ pub fn SceneGraph::set_transform_origin(
   id : @math.SceneNodeId,
   origin : @math.Vec2,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -699,7 +733,7 @@ pub fn SceneGraph::set_scroll_offset(
   id : @math.SceneNodeId,
   scroll : @math.Vec2,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -718,7 +752,7 @@ pub fn SceneGraph::set_visible(
   id : @math.SceneNodeId,
   visible : Bool,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
@@ -738,7 +772,7 @@ pub fn SceneGraph::set_z_index(
   id : @math.SceneNodeId,
   z_index : Int32,
 ) -> Bool {
-  let slot = match self.arena.get(id) {
+  let slot = match self.writable_slot(id) {
     None => return false
     Some(s) => s
   }
