@@ -545,9 +545,8 @@ pub fn ListenerHandle::is_none(self : ListenerHandle) -> Bool {
 /// Runtime retention diagnostics snapshot for `PointerRouter`.
 ///
 /// `is_clean()` verifies that zero listeners and zero `@delta` listener child
-/// scopes remain retained (allowing `OwnerScope::dispose()` teardown assertions
-/// even when historical pointer coordinates remain tracked; `PointerRouter::dispose()`
-/// additionally clears all pointer and capture entries).
+/// scopes remain retained. Pointer state and captures may outlive a listener's
+/// owner. Use `is_strictly_clean()` after `PointerRouter::dispose()`.
 #derive(Eq, Debug)
 pub struct RouterDiagnostics {
   active_listeners : Int32
@@ -561,4 +560,10 @@ pub struct RouterDiagnostics {
 /// scopes remain retained.
 pub fn RouterDiagnostics::is_clean(self : RouterDiagnostics) -> Bool {
   self.active_listeners == 0 && self.active_listener_scopes == 0
+}
+
+///|
+/// Requires all listeners, listener scopes, pointers and captures to be gone.
+pub fn RouterDiagnostics::is_strictly_clean(self : RouterDiagnostics) -> Bool {
+  self.is_clean() && self.active_pointers == 0 && self.active_captures == 0
 }

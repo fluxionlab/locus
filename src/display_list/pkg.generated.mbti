@@ -53,7 +53,10 @@ pub fn DisplayFrame::damage_rect_count(Self) -> Int32
 pub fn DisplayFrame::damage_rects(Self) -> Array[@math.Rect]
 pub fn DisplayFrame::empty() -> Self
 pub fn DisplayFrame::from_parts(Array[@math.Rect], Array[RenderOp], pixel_snapped? : Bool) -> Self
+pub fn DisplayFrame::has_damage(Self) -> Bool
+pub fn DisplayFrame::has_ops(Self) -> Bool
 pub fn DisplayFrame::is_empty(Self) -> Bool
+pub fn DisplayFrame::is_noop(Self) -> Bool
 pub fn DisplayFrame::is_pixel_snapped(Self) -> Bool
 pub fn DisplayFrame::is_stack_balanced(Self) -> Bool
 pub fn DisplayFrame::op_at(Self, Int32) -> RenderOp?

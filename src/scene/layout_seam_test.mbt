@@ -266,3 +266,96 @@ test "ShapedTextId deterministic FIFO retirement across replacement, subtree rem
   assert_true(scene.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "shared shaped text: last node retires once across separate or same-frame removals" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let shared = @primitive.ShapedTextId::from_raw(42)
+  let rect = @math.Rect::new(0.0, 0.0, 24.0, 12.0)
+  for split_frame in [true, false] {
+    let a = scene.create_node(visual=text_visual(0, 0, 0))
+    let b = scene.create_node(visual=text_visual(0, 0, 0))
+    assert_true(scene.append_child(scene.root(), a))
+    assert_true(scene.append_child(scene.root(), b))
+    assert_eq(
+      scene.apply_layout_batch([
+        @scene.LayoutUpdate::for_node(a, rect, shaped_text=shared),
+        @scene.LayoutUpdate::for_node(b, rect, shaped_text=shared),
+      ]),
+      2,
+    )
+    assert_eq(scene.diagnostics().active_shaped_texts, 1)
+    ignore(scene.flush_frame())
+    assert_true(scene.remove_node(a))
+    if split_frame {
+      ignore(scene.flush_frame())
+      assert_eq(scene.retired_shaped_text_count(), 0)
+      assert_eq(scene.drain_retired_shaped_texts(), [])
+      assert_eq(scene.shaped_text(b), Some(shared))
+    }
+    assert_true(scene.remove_node(b))
+    ignore(scene.flush_frame())
+    assert_eq(scene.retired_shaped_text_count(), 1)
+    assert_eq(scene.drain_retired_shaped_texts(), [shared])
+    assert_eq(scene.drain_retired_shaped_texts(), [])
+  }
+  scene.dispose()
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "shaped text: handoff cancels retirement, detach keeps ownership and dispose releases root last" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let id = @primitive.ShapedTextId::from_raw(42)
+  let first = scene.create_node()
+  let second = scene.create_node()
+  assert_true(scene.append_child(scene.root(), second))
+  assert_true(scene.set_shaped_text(first, id))
+  assert_true(scene.remove_node(first))
+  assert_eq(scene.retired_shaped_text_count(), 1)
+  assert_true(scene.set_shaped_text(second, id))
+  assert_eq(scene.retired_shaped_text_count(), 0)
+  assert_true(scene.remove_child(scene.root(), second))
+  ignore(scene.flush_frame())
+  assert_eq(scene.drain_retired_shaped_texts(), [])
+  assert_true(scene.set_shaped_text(scene.root(), id))
+  assert_true(scene.set_shaped_text(second, @primitive.ShapedTextId::none()))
+  assert_eq(scene.drain_retired_shaped_texts(), [])
+  assert_true(scene.set_shaped_text(second, id))
+  scene.dispose()
+  scene.dispose()
+  assert_eq(scene.drain_retired_shaped_texts(), [id])
+  assert_eq(scene.drain_retired_shaped_texts(), [])
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "shaped text: FIFO follows the final release after repeated reacquisition" {
+  let rt = @delta.Runtime::new()
+  let scene = @scene.SceneGraph::new(rt)
+  let node = scene.create_node()
+  let a = @primitive.ShapedTextId::from_raw(42)
+  let b = @primitive.ShapedTextId::from_raw(43)
+  let c = @primitive.ShapedTextId::from_raw(44)
+  for cycles in [1, 4096] {
+    assert_true(scene.set_shaped_text(node, a))
+    for _ in 0..<cycles {
+      assert_true(scene.set_shaped_text(node, b))
+      assert_true(scene.set_shaped_text(node, a))
+    }
+    assert_eq(scene.retired_shaped_text_count(), 1)
+    assert_true(scene.set_shaped_text(node, c))
+    assert_eq(scene.drain_retired_shaped_texts(), [b, a])
+    assert_true(scene.set_shaped_text(node, @primitive.ShapedTextId::none()))
+    assert_true(scene.set_shaped_text(node, @primitive.ShapedTextId::none()))
+    assert_eq(scene.drain_retired_shaped_texts(), [c])
+  }
+  scene.dispose()
+  assert_eq(scene.drain_retired_shaped_texts(), [])
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

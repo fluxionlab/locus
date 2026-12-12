@@ -183,6 +183,7 @@ pub struct RouterDiagnostics {
   active_captures : Int32
 }
 pub fn RouterDiagnostics::is_clean(Self) -> Bool
+pub fn RouterDiagnostics::is_strictly_clean(Self) -> Bool
 
 // Type aliases
 

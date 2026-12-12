@@ -32,8 +32,11 @@ pub struct RetainedDiagnostics {
   active_nodes : Int32
   active_value_bindings : Int32
   active_list_bindings : Int32
+  active_shaped_texts : Int32
+  pending_retired_shaped_texts : Int32
 }
 pub fn RetainedDiagnostics::is_clean(Self) -> Bool
+pub fn RetainedDiagnostics::is_strictly_clean(Self) -> Bool
 
 pub struct SceneGraph {
   // private fields

@@ -207,11 +207,10 @@ fn PointerRouter::remove_listener_internal(
 ///
 /// Scope attachment mirrors `SceneGraph`:
 /// - Invalid `node` handles are rejected with `ListenerHandle::none()`.
-/// - An explicit disposed `scope` (`!scope.is_alive()`) is rejected with
-///   `ListenerHandle::none()` without mutating counts or `@delta` state.
-/// - A live explicit `scope`, or ambient `rt.current_scope()` when `scope` is
-///   omitted, attaches a lightweight child scope that idempotently unregisters
-///   the listener upon disposal.
+/// - An explicit owner must be active in this runtime. Otherwise registration
+///   returns `ListenerHandle::none()` without allocating a listener or scope.
+/// - Omitting `scope` follows automatic child collection. While collection is
+///   paused, the listener stays detached and needs manual cleanup.
 pub fn PointerRouter::on(
   self : PointerRouter,
   node : @math.SceneNodeId,
@@ -224,10 +223,11 @@ pub fn PointerRouter::on(
   }
   let child_scope : @delta_core.OwnerScope? = match scope {
     Some(s) => {
-      if !s.is_alive() {
+      let child = self.rt.try_create_child_scope(owner=s)
+      if child is None {
         return ListenerHandle::none()
       }
-      Some(self.rt.with_scope(s, () => self.rt.create_scope()))
+      child
     }
     None =>
       match self.rt.current_scope() {

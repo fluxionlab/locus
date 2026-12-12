@@ -11,6 +11,10 @@ Import the unified root facade `fluxionlab/locus` (`@locus`, together with `@del
 
 Bind visual materials and local transforms directly to `@delta` signals and `Computed` derivations under an `OwnerScope`. Disposing the scope and scene releases every node and reactive subscription with zero Perceus leaks.
 
+An explicit `scope` for a node, value binding, child list or listener must be active in the same runtime. A disposing, disposed, stale or foreign owner is rejected before allocating a resource, evaluating a getter or replacing a binding. Omitting `scope` follows automatic child collection. With no current scope or during `pause_collect_child()`, the caller is responsible for cleanup. An explicit active owner still collects its children during a pause.
+
+During `scene.dispose()`, nested disposal has no effect and cleanup callbacks cannot add nodes, install bindings or write properties. The graph can be reused when disposal returns. If a getter or a previous binding's cleanup disposes the graph, the interrupted binding cannot overwrite the reused root. Cleanup during standalone `remove_node()` can still create nodes.
+
 ```mbt check
 ///|
 test "readme: reactive scene graph and @delta bindings" {
@@ -125,9 +129,19 @@ test "readme: scroll clip container and IME local_to_world_rect" {
 }
 ```
 
-## 3. Damage-Clipped Display Lists & 8-Byte Aligned Binary Wire Protocol
+### Shaped text lifetime
 
-Use `render_frame_with_stats` for zero-serialization JS/Wasm-GC inspection or `render_frame_wire` with a reusable `WireEncoder` for single-call 8-byte aligned Native C-FFI submission. Static frames emit zero render operations.
+Nodes can share a non-empty `ShapedTextId`. Detached nodes and the root keep their references. Replacing or clearing text and destroying nodes retire an ID only when its last reference in this graph disappears. Reacquiring it before `scene.drain_retired_shaped_texts()` cancels the notification. Each drain reports IDs once in final release order. Drain after `scene.dispose()` even if no frame follows.
+
+A drain reports that this graph has released its references. L3 must wait for the commit to take effect and for all layout trees, scene graphs, native views and in-flight frames to release the resource before reclaiming it or reusing its ID.
+
+## 3. Damage Tracking, Display Lists & 8-Byte Aligned Binary Wire Protocol
+
+Use `render_frame_with_stats` for zero-serialization JS/Wasm-GC inspection or `render_frame_wire` with a reusable `WireEncoder` for single-call 8-byte aligned Native C-FFI submission.
+
+**Skip a frame only when `frame.is_noop()` is true** or both wire counts are zero. `has_damage()` and `has_ops()` report the two counts independently. The existing `is_empty()` checks only for zero operations. Removing the last primitive leaves damaged pixels that still need clearing and presentation.
+
+Locus culls unaffected subtrees. Individual draw operations can extend beyond the damage rectangles. The host must clip to their union, clear or restore the background in that region, replay the operations in order under the clip, and present the result. Preserve pixels outside the clip and avoid drawing overlaps twice.
 
 ```mbt check
 ///|
@@ -150,7 +164,8 @@ test "readme: display list wire round-trip and static zero-op frame" {
   assert_true(scene.append_child(scene.root(), badge))
 
   let (frame, stats) = @locus.render_frame_with_stats(scene, viewport~)
-  assert_false(frame.is_empty())
+  assert_true(frame.has_damage())
+  assert_true(frame.has_ops())
   assert_true(frame.is_stack_balanced())
   assert_true(stats.visited_nodes() > 0)
 
@@ -170,7 +185,7 @@ test "readme: display list wire round-trip and static zero-op frame" {
     Err(_) => fail("expected valid 8-byte aligned wire layout")
   }
   match @locus.decode_frame(wire_bytes) {
-    Ok(decoded) => assert_false(decoded.is_empty())
+    Ok(decoded) => assert_false(decoded.is_noop())
     Err(_) => fail("expected lossless display frame decode")
   }
 
@@ -180,8 +195,12 @@ test "readme: display list wire round-trip and static zero-op frame" {
   assert_eq(@locus.decode_frame(static_bytes), Ok(@locus.DisplayFrame::empty()))
 
   scope.dispose()
+  let clear = @locus.render_frame(scene, viewport~)
+  assert_true(clear.has_damage())
+  assert_true(clear.is_empty())
+  assert_false(clear.is_noop())
   scene.dispose()
-  assert_true(scene.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_strictly_clean())
   assert_true(rt.diagnostics().is_clean())
 }
 ```
@@ -189,6 +208,8 @@ test "readme: display list wire round-trip and static zero-op frame" {
 ## 4. Geometric Hit-Testing & `PointerRouter` Event Routing
 
 Combine exact geometric `hit_test` with `PointerRouter` to derive LCA Hover `Enter`/`Leave`, explicit `set_pointer_capture`, and bubbling `stop_propagation` with automatic `OwnerScope` listener teardown.
+
+`scene.diagnostics().is_clean()` checks non-root nodes and bindings. `router.diagnostics().is_clean()` checks listeners and their scopes. For final teardown use `is_strictly_clean()` on both snapshots after disposing the router and scene and draining retired text. This also checks for tracked pointers, captures, live shaped-text IDs and pending retirements.
 
 ```mbt check
 ///|
@@ -292,8 +313,8 @@ test "readme: hit_test and PointerRouter hover, capture, and bubbling" {
   scope.dispose()
   router.dispose()
   scene.dispose()
-  assert_true(scene.diagnostics().is_clean())
-  assert_true(router.diagnostics().is_clean())
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(router.diagnostics().is_strictly_clean())
   assert_true(rt.diagnostics().is_clean())
 }
 ```

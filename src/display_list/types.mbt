@@ -399,9 +399,30 @@ pub fn DisplayFrame::op_count(self : DisplayFrame) -> Int32 {
 }
 
 ///|
-/// Returns `true` when the frame contains zero render instructions.
+/// Returns `true` when the frame contains zero render instructions, even if
+/// old pixels must be cleared. Use `is_noop()` to decide whether to skip a frame.
 pub fn DisplayFrame::is_empty(self : DisplayFrame) -> Bool {
   self.ops.is_empty()
+}
+
+///|
+/// Returns whether the host must update any damaged pixels. Clip to the union
+/// of these rectangles, clear it, replay the ops within the clip and present,
+/// even when removing the last primitive left zero ops.
+pub fn DisplayFrame::has_damage(self : DisplayFrame) -> Bool {
+  !self.damage_rects.is_empty()
+}
+
+///|
+/// Returns whether the frame contains any render instructions.
+pub fn DisplayFrame::has_ops(self : DisplayFrame) -> Bool {
+  !self.ops.is_empty()
+}
+
+///|
+/// Only a frame with neither damage nor render instructions needs no update.
+pub fn DisplayFrame::is_noop(self : DisplayFrame) -> Bool {
+  !self.has_damage() && !self.has_ops()
 }
 
 ///|

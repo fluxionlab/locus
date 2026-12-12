@@ -167,65 +167,66 @@ fn SceneGraph::alloc_binding_token(self : SceneGraph) -> Int32 {
 }
 
 ///|
-fn SceneGraph::resolve_binding_scope(
-  self : SceneGraph,
-  scope : @delta_core.OwnerScope?,
-) -> (Bool, @delta_core.OwnerScope?) {
-  match scope {
-    Some(s) =>
-      if !s.is_alive() {
-        (false, None)
-      } else {
-        (true, Some(self.rt.with_scope(s, () => self.rt.create_scope())))
-      }
-    None =>
-      match self.rt.current_scope() {
-        Some(_) => (true, Some(self.rt.create_scope()))
-        None => (true, None)
-      }
-  }
-}
-
-///|
-fn SceneGraph::bind_value(
+fn[T] SceneGraph::bind_value(
   self : SceneGraph,
   id : @math.SceneNodeId,
   kind : ValueBindingKind,
   scheduler : &@delta_core.Scheduler?,
   scope : @delta_core.OwnerScope?,
-  apply : () -> Unit,
+  getter : () -> T,
+  setter : (SceneGraph, @math.SceneNodeId, T) -> Bool,
 ) -> Bool {
   let existing_slot = match self.arena.get(id) {
     None => return false
     Some(s) => s
   }
-  let (scope_ok, bind_scope) = self.resolve_binding_scope(scope)
+  let (scope_ok, bind_scope) = self.resolve_child_scope(scope)
   if !scope_ok {
     return false
   }
-  ignore(self.detach_value_binding_from_slot(existing_slot, kind))
+  let epoch = self.dispose_epoch
+  // Disposing the old effect can run user cleanup before the new getter.
+  if self.detach_value_binding_from_slot(existing_slot, kind) {
+    if bind_scope is Some(bs) && !bs.is_alive() {
+      return false
+    }
+    if self.dispose_epoch != epoch || !self.arena.contains(id) {
+      if bind_scope is Some(bs) {
+        bs.dispose()
+      }
+      return false
+    }
+  }
   let token = self.alloc_binding_token()
+  let start = fn() {
+    @delta_core.autorun_with_options(self.rt, scheduler?, fn(_ctx) {
+      if self.dispose_epoch == epoch {
+        let value = getter()
+        // The getter can dispose the graph and immediately reuse the root.
+        if self.dispose_epoch == epoch {
+          ignore(setter(self, id, value))
+        }
+      }
+    })
+  }
   let eff = match bind_scope {
-    Some(bs) =>
-      self.rt.with_scope(bs, () => {
-        @delta_core.autorun_with_options(self.rt, scheduler?, fn(_ctx) {
-          apply()
-        })
-      })
-    None =>
-      self.rt.without_owner(() => {
-        @delta_core.autorun_with_options(self.rt, scheduler?, fn(_ctx) {
-          apply()
-        })
-      })
+    Some(bs) => self.rt.with_scope(bs, start)
+    None => self.rt.without_owner(start)
+  }
+  // The getter can rebind this property. Run that binding's cleanup before
+  // the final liveness checks, as it too may remove the node or the owner.
+  if self.dispose_epoch == epoch && eff.is_alive() {
+    ignore(self.detach_value_binding_from_slot(existing_slot, kind))
   }
   let scope_still_alive = match bind_scope {
     Some(bs) => bs.is_alive()
     None => true
   }
   match self.arena.get(id) {
-    Some(slot) if scope_still_alive && eff.is_alive() => {
-      ignore(self.detach_value_binding_from_slot(slot, kind))
+    Some(slot) if self.dispose_epoch == epoch &&
+      scope_still_alive &&
+      eff.is_alive() &&
+      get_value_binding(slot, kind) is None => {
       let bsid = bind_scope.map(bs => bs.id())
       set_value_binding(
         slot,
@@ -259,8 +260,9 @@ fn SceneGraph::bind_value(
 ///
 /// Synchronizes the initial value immediately, short-circuits equal values,
 /// replaces any previous visual binding idempotently, and attaches to `scope`
-/// or `rt.current_scope()` when present. Rejects invalid nodes and dead scopes
-/// with `false` without mutating existing state.
+/// or the current collecting owner. Returns `false` before evaluating the
+/// getter or unbinding if the node is invalid or an explicit owner is
+/// inactive or belongs to a different runtime.
 pub fn SceneGraph::bind_visual(
   self : SceneGraph,
   id : @math.SceneNodeId,
@@ -268,10 +270,7 @@ pub fn SceneGraph::bind_visual(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, Visual, scheduler, scope, () => {
-    let v = getter()
-    ignore(self.set_visual(id, v))
-  })
+  self.bind_value(id, Visual, scheduler, scope, getter, SceneGraph::set_visual)
 }
 
 ///|
@@ -293,10 +292,14 @@ pub fn SceneGraph::bind_local_transform(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, LocalTransform, scheduler, scope, () => {
-    let t = getter()
-    ignore(self.set_local_transform(id, t))
-  })
+  self.bind_value(
+    id,
+    LocalTransform,
+    scheduler,
+    scope,
+    getter,
+    SceneGraph::set_local_transform,
+  )
 }
 
 ///|
@@ -318,10 +321,14 @@ pub fn SceneGraph::bind_transform_origin(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, TransformOrigin, scheduler, scope, () => {
-    let origin = getter()
-    ignore(self.set_transform_origin(id, origin))
-  })
+  self.bind_value(
+    id,
+    TransformOrigin,
+    scheduler,
+    scope,
+    getter,
+    SceneGraph::set_transform_origin,
+  )
 }
 
 ///|
@@ -343,10 +350,7 @@ pub fn SceneGraph::bind_rect(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, Rect, scheduler, scope, () => {
-    let r = getter()
-    ignore(self.set_rect(id, r))
-  })
+  self.bind_value(id, Rect, scheduler, scope, getter, SceneGraph::set_rect)
 }
 
 ///|
@@ -368,10 +372,14 @@ pub fn SceneGraph::bind_scroll_offset(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, ScrollOffset, scheduler, scope, () => {
-    let s = getter()
-    ignore(self.set_scroll_offset(id, s))
-  })
+  self.bind_value(
+    id,
+    ScrollOffset,
+    scheduler,
+    scope,
+    getter,
+    SceneGraph::set_scroll_offset,
+  )
 }
 
 ///|
@@ -393,10 +401,14 @@ pub fn SceneGraph::bind_visible(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, Visible, scheduler, scope, () => {
-    let vis = getter()
-    ignore(self.set_visible(id, vis))
-  })
+  self.bind_value(
+    id,
+    Visible,
+    scheduler,
+    scope,
+    getter,
+    SceneGraph::set_visible,
+  )
 }
 
 ///|
@@ -418,10 +430,7 @@ pub fn SceneGraph::bind_z_index(
   scheduler? : &@delta_core.Scheduler,
   scope? : @delta_core.OwnerScope,
 ) -> Bool {
-  self.bind_value(id, ZIndex, scheduler, scope, () => {
-    let z = getter()
-    ignore(self.set_z_index(id, z))
-  })
+  self.bind_value(id, ZIndex, scheduler, scope, getter, SceneGraph::set_z_index)
 }
 
 ///|
@@ -812,9 +821,8 @@ fn SceneGraph::apply_children_patch(
 /// via incremental `ListPatch` consumption (`Splice`, `SetAt`, `Reorder`,
 /// `ReplaceAll`, `Clear`).
 ///
-/// - Rejects invalid `parent`, disposed `children` (`!children.is_alive()`), or
-///   disposed explicit `scope` (`!scope.is_alive()`) with `false` without
-///   disturbing existing state or active binding counters.
+/// - Returns `false` for an invalid parent, disposed list, or inactive or
+///   foreign explicit owner, leaving existing bindings and children intact.
 /// - Preserves unaffected surviving siblings without detaching them or
 ///   triggering redundant transform recomputation.
 /// - Removed list entries are only detached (`remove_child`), never destroyed
@@ -836,7 +844,7 @@ pub fn SceneGraph::bind_children_list(
   if !children.is_alive() {
     return false
   }
-  let (scope_ok, bind_scope) = self.resolve_binding_scope(scope)
+  let (scope_ok, bind_scope) = self.resolve_child_scope(scope)
   if !scope_ok {
     return false
   }
