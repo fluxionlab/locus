@@ -87,8 +87,10 @@ pub using @display_list {
   build_display_list,
   build_display_list_with_stats,
   decode_frame,
+  decode_frame_view,
   encode_frame,
   inspect_wire_layout,
+  validate_frame_view,
   validate_stack_balance,
   WIRE_ALIGNMENT,
   WIRE_FLAG_PIXEL_SNAPPED,
@@ -162,5 +164,25 @@ pub fn render_frame_wire(
   match encoder {
     Some(enc) => enc.encode(frame)
     None => encode_frame(frame)
+  }
+}
+
+///|
+/// Flushes dirty scene regions, builds a damage-culled `DisplayFrame`, and
+/// encodes it into an 8-byte naturally aligned zero-copy `ArrayView[Byte]`
+/// backed by `encoder`'s reusable buffer (or a fresh buffer if omitted).
+///
+/// The returned view is valid until the next `encode_view`, `encode`, or
+/// `reset` call on `encoder`.
+pub fn render_frame_wire_view(
+  scene : SceneGraph,
+  viewport? : Rect,
+  config? : DisplayListConfig,
+  encoder? : WireEncoder,
+) -> ArrayView[Byte] {
+  let frame = render_frame(scene, viewport?, config?)
+  match encoder {
+    Some(enc) => enc.encode_view(frame)
+    None => WireEncoder::new().encode_view(frame)
   }
 }
