@@ -1,0 +1,27 @@
+=== Changed files vs 86bb2d84 ===
+.github/workflows/ci.yml
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_encode_wbtest.mbt
+src/display_list/wire_test.mbt
+src/facade.mbt
+src/locus_test.mbt
+src/pkg.generated.mbti
+=== extern check in src/ ===
+src/display_list/types.mbt:69:/// Declared as a read-only `pub enum` so external consumers can pattern-match
+src/primitive/handle.mbt:2:/// Value-type external resource handle referencing a host-shaped text run
+src/primitive/handle.mbt:50:/// Value-type external resource handle referencing a host-managed image texture.
+src/primitive/downstream_test.mbt:7:///   retirement queue (strictly external to `TextRunVisual`).
+src/primitive/downstream_test.mbt:460:  // 3. TextRun paired with external ShapedTextId + first_baseline
+src/primitive/visual_test.mbt:286:  // Defensive copy of shadows array prevents external alias mutation
+src/primitive/visual.mbt:291:/// Returns `true` when `image` references a valid external image handle.
+=== .deps/delta status ===
+delta HEAD: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+=== git push -u origin locus-wire-view-and-ci-hardening ===
+Everything up-to-date
+branch 'locus-wire-view-and-ci-hardening' set up to track 'origin/locus-wire-view-and-ci-hardening'.

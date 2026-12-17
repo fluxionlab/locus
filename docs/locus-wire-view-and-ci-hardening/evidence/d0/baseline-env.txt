@@ -1,0 +1,19 @@
+=== Git & Toolchain Baseline ===
+HEAD: 86bb2d8474acc2eb1a07abc5231d6258119be721
+Branch: locus-wire-view-and-ci-hardening
+origin/main: 86bb2d8474acc2eb1a07abc5231d6258119be721
+git status:
+?? docs/locus-wire-view-and-ci-hardening/
+moon version:
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+.deps/delta target: /Users/draco/Work/fluxionlab/delta
+.deps/delta HEAD: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+gh auth status:
+github.com
+  ✓ Logged in to github.com account sskyy (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************
+  - Token scopes: 'gist', 'read:org', 'repo'

@@ -1,0 +1,30 @@
+=== Pre-merge PR checks ===
+check (macos-latest)	pass	56s	https://github.com/fluxionlab/locus/actions/runs/50025461561/job/154219347302	
+check (ubuntu-latest)	pass	35s	https://github.com/fluxionlab/locus/actions/runs/50025461561/job/154219350241	
+=== Merging PR #6 (without --delete-branch) ===
+=== Post-merge gh pr view ===
+{"headRefOid":"291ee694e790d137e71bd1aa63c5b1c6e1ca5f69","mergeCommit":{"oid":"2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73"},"number":6,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-17T09:54:55Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/50025461561/job/154219350241","name":"check (ubuntu-latest)","startedAt":"2026-12-17T09:54:20Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-17T10:11:36Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/locus/actions/runs/50025461561/job/154219347302","name":"check (macos-latest)","startedAt":"2026-12-17T10:10:40Z","status":"COMPLETED","workflowName":"CI"}],"url":"https://github.com/fluxionlab/locus/pull/6"}
+=== git fetch origin & ancestor verification ===
+From github.com:fluxionlab/locus
+   86bb2d8..2af908e  main       -> origin/main
+PR_HEAD=291ee694e790d137e71bd1aa63c5b1c6e1ca5f69
+ORIGIN_MAIN=2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+IS_ANCESTOR=OK
+=== git diff 86bb2d84..origin/main --name-only ===
+.github/workflows/ci.yml
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_encode_wbtest.mbt
+src/display_list/wire_test.mbt
+src/facade.mbt
+src/locus_test.mbt
+src/pkg.generated.mbti
+=== Local branch check ===
+locus-wire-view-and-ci-hardening
+=== Timestamp (UTC) ===
+2026-12-17T10:12:06Z

@@ -1,0 +1,84 @@
+=== HEAD ===
+76f477cb007d7e1ebef8cf99e7ae022c2f5d5bea
+=== git diff --name-only 86bb2d84..HEAD ===
+README.mbt.md
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_encode_wbtest.mbt
+src/display_list/wire_test.mbt
+src/facade.mbt
+src/locus_test.mbt
+src/pkg.generated.mbti
+=== git diff 86bb2d84..HEAD -- src/display_list/pkg.generated.mbti src/pkg.generated.mbti ===
+diff --git a/src/display_list/pkg.generated.mbti b/src/display_list/pkg.generated.mbti
+index 1c6b194..2e9f5de 100644
+--- a/src/display_list/pkg.generated.mbti
++++ b/src/display_list/pkg.generated.mbti
+@@ -27,10 +27,14 @@ pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], confi
+ 
+ pub fn decode_frame(Bytes) -> Result[DisplayFrame, WireError]
+ 
++pub fn decode_frame_view(BytesView) -> Result[DisplayFrame, WireError]
++
+ pub fn encode_frame(DisplayFrame) -> Bytes
+ 
+ pub fn inspect_wire_layout(Bytes) -> Result[(WireHeader, Array[WireRecordSpan]), WireError]
+ 
++pub fn validate_frame_view(BytesView) -> Result[Int32, WireError]
++
+ pub fn validate_stack_balance(Array[RenderOp]) -> Result[Unit, StackBalanceError]
+ 
+ // Errors
+@@ -128,6 +132,7 @@ pub struct WireEncoder {
+   // private fields
+ }
+ pub fn WireEncoder::encode(Self, DisplayFrame) -> Bytes
++pub fn WireEncoder::encode_view(Self, DisplayFrame) -> ArrayView[Byte]
+ pub fn WireEncoder::last_byte_length(Self) -> Int32
+ pub fn WireEncoder::new(capacity? : Int32) -> Self
+ pub fn WireEncoder::reset(Self) -> Unit
+diff --git a/src/pkg.generated.mbti b/src/pkg.generated.mbti
+index 1a6cdef..a2f8e23 100644
+--- a/src/pkg.generated.mbti
++++ b/src/pkg.generated.mbti
+@@ -30,6 +30,8 @@ pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], confi
+ 
+ pub fn decode_frame(Bytes) -> Result[@display_list.DisplayFrame, @display_list.WireError]
+ 
++pub fn decode_frame_view(BytesView) -> Result[@display_list.DisplayFrame, @display_list.WireError]
++
+ pub fn encode_frame(@display_list.DisplayFrame) -> Bytes
+ 
+ pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> @input.HitTestResult?
+@@ -52,10 +54,14 @@ pub fn render_frame(@scene.SceneGraph, viewport? : @math.Rect, config? : @displa
+ 
+ pub fn render_frame_wire(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig, encoder? : @display_list.WireEncoder) -> Bytes
+ 
++pub fn render_frame_wire_view(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig, encoder? : @display_list.WireEncoder) -> ArrayView[Byte]
++
+ pub fn render_frame_with_stats(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
+ 
+ pub fn scene_graph(@core.Runtime, damage_config? : @spatial.DamageConfig) -> @scene.SceneGraph
+ 
++pub fn validate_frame_view(BytesView) -> Result[Int32, @display_list.WireError]
++
+ pub fn validate_stack_balance(Array[@display_list.RenderOp]) -> Result[Unit, @display_list.StackBalanceError]
+ 
+ pub fn version() -> String
+=== extern scan in src/ ===
+extern_count=0
+=== src/display_list/moon.pkg ===
+import {
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
+  "fluxionlab/locus/scene",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/locus/spatial",
+} for "test"
+=== .deps/delta status ===
+## main...origin/main

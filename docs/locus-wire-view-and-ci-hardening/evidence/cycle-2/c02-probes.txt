@@ -1,0 +1,32 @@
+=== [Probe 0] Shell syntax & YAML validity ===
+PASS: bash -n scripts/ci.sh scripts/ensure-deps.sh
+PASS: .github/workflows/ci.yml YAML & all REQ-06 fields verified
+PASS: .github/workflows/ci.yml matches headless template byte-for-byte
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+PASS: local moon version --all matches MOONBIT_INSTALL_VERSION assertion
+
+=== [Probe 1] ensure-deps.sh heals stale */_build/*, */_build, _build/*, _build, dangling, and chained symlinks ===
+PASS 1a: healed absolute */_build/* existing -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1b: healed absolute */_build existing -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1c: healed relative _build/* existing -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1d: healed relative _build existing -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1e: healed dangling relative _build/* -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1f: healed dangling absolute */_build/* -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+PASS 1g: healed chained symlink resolving into */_build/* -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws1/delta
+
+=== [Probe 2] ensure-deps.sh skips candidates inside _build during candidate search ===
+PASS 2: skipped sibling _build/delta and selected outer real delta -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws2/delta
+
+=== [Probe 3] ensure-deps.sh preserves CI real non-symlink .deps/delta directory & respects DELTA_DIR override ===
+PASS 3a: CI real non-symlink .deps/delta preserved untouched
+PASS 3b: DELTA_DIR override linked to /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws3b/custom_delta
+PASS 3c: valid non-_build symlink (my_build_dir) preserved -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.4nyHO4YQaN/ws3c/my_build_dir/delta
+
+=== [Probe 4] scripts/ci.sh README.mbt.md / src/README.mbt.md negative & positive probes ===
+PASS 4a: missing src/README.mbt.md failed (exit=1): error: src/README.mbt.md is missing or not a readable regular file (must mirror README.mbt.md for doctests).
+PASS 4b: dangling src/README.mbt.md failed (exit=1): error: src/README.mbt.md is missing or not a readable regular file (must mirror README.mbt.md for doctests).
+PASS 4c: drifted src/README.mbt.md failed (exit=1): error: src/README.mbt.md differs from README.mbt.md. Keep src/README.mbt.md symlinked to ../README.mbt.md or byte-identical.
+PASS 4d: missing root README.mbt.md failed (exit=1): error: README.mbt.md is missing or not a readable regular file.
+PASS 4e: byte-identical regular copy passed [0/7] and proceeded to [1/7]
+
+=== ALL C-02 PROBES PASSED ===

@@ -1,0 +1,69 @@
+=== Experiment: Negative probe on current scripts/ensure-deps.sh with */_build/* symlink ===
+Before ensure-deps.sh: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.K8leLfEdxh/fake_ws/_build/stale_delta
+After ensure-deps.sh: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.K8leLfEdxh/fake_ws/_build/stale_delta
+CONFIRMED_BUG: current ensure-deps.sh failed to heal stale */_build/* symlink
+=== Experiment: Static audit of .github/workflows/ci.yml and scripts/ci.sh ===
+CONFIRMED_MISSING_IN_CI_YML: pinned delta SHA, token fallback, MOONBIT_INSTALL_VERSION
+CONFIRMED_MISSING_IN_CI_SH: src/README.mbt.md check
+=== Experiment: Verify MoonBit FixedArray[Byte] / BytesView / ArrayView[Byte] stdlib APIs ===
+/Users/draco/.moon/lib/core/compress/flate/optimal_parse.mbt:210:  ll_freq.blit_to(ll_freq_eob, len=286)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/optimal_test.mbt:59:  let src = Bytes::from_array(arr)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/optimal_test.mbt:83:  let src = Bytes::from_array(arr)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:64:  let large = Bytes::from_array(Array::make(20000, b'X'))
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:81:    Bytes::from_array(Array::make(8191, b'a')),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:82:    Bytes::from_array(Array::make(8192, b'b')),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:83:    Bytes::from_array(Array::make(8193, b'c')),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:84:    Bytes::from_array(Array::make(30000, b'z')),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:85:    Bytes::from_array(patterned),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:114:  let source = Bytes::from_array(Array::make(20000, b'X'))
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/api_tightening_test.mbt:154:  let source = Bytes::from_array(Array::make(30000, b'A'))
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/inflate_streaming_test.mbt:45:        decoded.write_bytesview(Bytes::from_array(output[3:3 + written]))
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/inflate_streaming_test.mbt:71:  @test.assert_eq(Bytes::from_array(output), b"hello")
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:19:    let source = Bytes::from_array(
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:51:  Bytes::from_array(buffer[:length])
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:63:    Bytes::from_array(Array::make(20000, b'R')),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:64:    Bytes::from_array(varied),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:87:      let compressed = Bytes::from_array(output[:length])
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:98:      @test.assert_eq(Bytes::from_array(output[:length]), compressed)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:99:      @test.assert_eq(Bytes::from_array(storage[:7]), Bytes::make(7, b'\xA5'))
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:101:        Bytes::from_array(storage[7 + capacity:]),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:113:      @test.assert_eq(Bytes::from_array(decoded_output), source)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:115:        Bytes::from_array(decoded_storage[:9]),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:119:        Bytes::from_array(decoded_storage[9 + source.length():]),
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:147:      @test.assert_eq(Bytes::from_array(storage[1:1 + length]), expected)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/direct_buffer_test.mbt:158:      @test.assert_eq(Bytes::from_array(decoded[:result.produced]), source)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/deflate_streaming_test.mbt:28:  let src = Bytes::from_array(arr)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/deflate_streaming_test.mbt:62:  let prefix = Bytes::from_array(obuf[:p1])
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/deflate_streaming_test.mbt:67:  @test.assert_eq(Bytes::from_array(dbuf[:dst_result.produced]), part1)
+/Users/draco/.moon/lib/core/compress/flate/inspect_test/deflate_streaming_test.mbt:76:    out.write_bytesview(Bytes::from_array(obuf[:st_result.produced]))
+=== Check layout wire encode compiles on same moonc ===
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:45:  dst.unsafe_write_uint32_le(HEADER_OFFSET_MAGIC, WIRE_MAGIC)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:46:  dst.unsafe_write_uint16_le(HEADER_OFFSET_VERSION, WIRE_VERSION)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:47:  dst.unsafe_write_uint16_le(HEADER_OFFSET_FLAGS, WIRE_HEADER_FLAGS_NONE)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:48:  dst.unsafe_write_uint32_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:52:  dst.unsafe_write_uint32_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:64:        dst.unsafe_write_uint64_le(remove_off + REMOVE_OFFSET_USER_TAG, user_tag)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:65:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:80:        dst.unsafe_write_uint64_le(upsert_off + UPSERT_OFFSET_USER_TAG, user_tag)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:81:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:85:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:89:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:93:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:97:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:101:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:105:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:109:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:113:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:117:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:121:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:125:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:129:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:133:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:137:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:141:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:145:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:149:        dst.unsafe_write_uint64_le(
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:203:    self.buf.blit_to(next_buf, len=self.len)
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:228:/// `ArrayView[Byte]` valid for synchronous consumption before the next
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:233:) -> ArrayView[Byte] {
+/Users/draco/Work/fluxionlab/layout/main/src/wire/encode.mbt:249:  Bytes::from_array(view)

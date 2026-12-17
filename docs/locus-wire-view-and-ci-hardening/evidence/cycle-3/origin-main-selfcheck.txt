@@ -1,0 +1,49 @@
+=== Verify remote CI logs (delta SHA & moonc version) ===
+--- ubuntu-latest (job 154219350241) ---
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:22.9689813Z   ref: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:23.2256907Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:23.8142801Z  * branch            7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e -> FETCH_HEAD
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:23.8241587Z [command]/usr/bin/git checkout --progress --force 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:23.8549464Z Note: switching to '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e'.
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:23.8634560Z 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:31.6638468Z moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:46.3732916Z Total tests: 188, passed: 188, failed: 0.
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:49.0558038Z Total tests: 188, passed: 188, failed: 0.
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:51.6827852Z Total tests: 188, passed: 188, failed: 0.
+check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T09:54:51.7034244Z ==> All CI gates passed.
+--- macos-latest (job 154219347302) ---
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T10:10:46.7446130Z   ref: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T10:10:47.5788610Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T10:10:48.2291070Z  * branch            7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e -> FETCH_HEAD
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T10:10:48.2644090Z [command]/opt/homebrew/bin/git checkout --progress --force 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T10:10:48.3518290Z 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Install MoonBit toolchain	2026-12-17T10:11:02.8878020Z moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+check (macos-latest)	Run CI gates	2026-12-17T10:11:23.0499100Z Total tests: 188, passed: 188, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T10:11:26.6756990Z Total tests: 188, passed: 188, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T10:11:30.2212130Z Total tests: 188, passed: 188, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T10:11:30.4217480Z ==> All CI gates passed.
+=== Temporary clean clone self-check of origin/main ===
+Expected origin/main: 2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+Clone HEAD:           2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+==> [0/7] Verifying README.mbt.md and src/README.mbt.md consistency...
+==> [1/7] Ensuring local workspace dependencies (.deps/delta)...
+==> [2/7] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 10 tasks, now up to date
+==> [3/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 17 tasks, now up to date
+==> [4/7] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [5/7] Running test suite on native backend...
+Total tests: 188, passed: 188, failed: 0.
+==> [6/7] Running test suite on js backend...
+Total tests: 188, passed: 188, failed: 0.
+==> [7/7] Running test suite on wasm-gc backend...
+Total tests: 188, passed: 188, failed: 0.
+==> All CI gates passed.
+Clone git status after ci.sh:
+Upstream delta status:
+Upstream delta HEAD: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+=== Self-check complete (UTC) ===
+2026-12-17T10:12:54Z

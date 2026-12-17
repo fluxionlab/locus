@@ -1,0 +1,94 @@
+=== Cycle 2 Independent Clean-Clone Acceptance ===
+Commit under verification: 291ee694e790d137e71bd1aa63c5b1c6e1ca5f69
+Temp root: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l
+
+=== [1] Clone & Checkout Clean Copy ===
+Clone HEAD: 291ee694e790d137e71bd1aa63c5b1c6e1ca5f69
+PASS: clean clone matches 291ee694e790d137e71bd1aa63c5b1c6e1ca5f69
+
+=== [2] Scope, Diff & .mbti / extern Audit ===
+Files changed in M-02 (76f477cb007d7e1ebef8cf99e7ae022c2f5d5bea..291ee694e790d137e71bd1aa63c5b1c6e1ca5f69):
+.github/workflows/ci.yml
+scripts/ci.sh
+scripts/ensure-deps.sh
+Files changed since baseline (86bb2d8474acc2eb1a07abc5231d6258119be721..291ee694e790d137e71bd1aa63c5b1c6e1ca5f69):
+.github/workflows/ci.yml
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/display_list/moon.pkg
+src/display_list/pkg.generated.mbti
+src/display_list/wire_decode.mbt
+src/display_list/wire_encode.mbt
+src/display_list/wire_encode_wbtest.mbt
+src/display_list/wire_test.mbt
+src/facade.mbt
+src/locus_test.mbt
+src/pkg.generated.mbti
+src/ extern count: 0
+Checking .mbti diff vs baseline has zero deletions:
+PASS: zero .mbti removals/breaking changes
+
+=== [3] Clean-Clone Cold Run of scripts/ci.sh ===
+==> [0/7] Verifying README.mbt.md and src/README.mbt.md consistency...
+==> [1/7] Ensuring local workspace dependencies (.deps/delta)...
+==> [2/7] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 10 tasks, now up to date
+==> [3/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 17 tasks, now up to date
+==> [4/7] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [5/7] Running test suite on native backend...
+Total tests: 188, passed: 188, failed: 0.
+==> [6/7] Running test suite on js backend...
+Total tests: 188, passed: 188, failed: 0.
+==> [7/7] Running test suite on wasm-gc backend...
+Total tests: 188, passed: 188, failed: 0.
+==> All CI gates passed.
+PASS: clean-clone bash scripts/ci.sh succeeded
+
+=== [4] YAML AST & REQ-06 Verification ===
+PASS: bash -n syntax check passed
+PASS: Ruby YAML AST & all REQ-06 assertions passed
+PASS: ci.yml matches headless template byte-for-byte
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+PASS: local moon version --all matches locked MOONBIT_INSTALL_VERSION
+
+=== [5] Adversarial Probes for scripts/ci.sh README Consistency ===
+PASS [A: missing src/README.mbt.md]: exit=1, matched 'src/README.mbt.md is missing or not a readable regular file'
+PASS [B: directory src/README.mbt.md]: exit=1, matched 'src/README.mbt.md is missing or not a readable regular file'
+PASS [C: dangling symlink src/README.mbt.md]: exit=1, matched 'src/README.mbt.md is missing or not a readable regular file'
+PASS [D: 1-byte drifted src/README.mbt.md]: exit=1, matched 'src/README.mbt.md differs from README.mbt.md'
+PASS [E: unreadable src/README.mbt.md]: exit=1, matched 'src/README.mbt.md is missing or not a readable regular file'
+PASS [F: missing root README.mbt.md]: exit=1, matched 'README.mbt.md is missing or not a readable regular file'
+Finished. moon: ran 10 tasks, now up to date
+Finished. moon: ran 17 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+PASS [G: byte-identical regular copy passes full scripts/ci.sh end-to-end]
+
+=== [6] Adversarial Probes for scripts/ensure-deps.sh ===
+PASS [H: absolute */_build/* existing]: healed '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/stale/_build/cache/delta' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [I: absolute */_build existing]: healed '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/stale/_build' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [J: relative _build/* existing]: healed '_build/rel' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [K: relative ../_build/* existing]: healed '../_build/parent_rel' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [L: dangling relative _build]: healed '_build' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [M: chained symlink -> */_build/*]: healed '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/chain/alias_dir' -> '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/ws1/delta'
+PASS [N: non-_build symlink my_build_dir preserved]: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/wsn/my_build_dir/delta
+PASS [N: non-_build symlink foo_build preserved]: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.b7cWlYc81l/wsn/foo_build/delta
+PASS [O: real non-symlink CI .deps/delta preserved untouched]
+PASS [P: non-symlink .deps/delta missing moon.mod rejected safely (exit=1)]
+PASS [Q1: DELTA_DIR replaced stale symlink]
+PASS [Q2: DELTA_DIR missing moon.mod rejected (exit=1)]
+PASS [Q3: DELTA_DIR refuses to overwrite different real non-symlink dir (exit=1)]
+PASS [Q4: DELTA_DIR pointing to same real non-symlink dir succeeds]
+PASS [R: candidate search skipped _build symlink and selected outer real delta]
+PASS [S: spaces in workspace/target paths handled cleanly]
+
+=== [7] Verify Upstream .deps/delta Untouched ===
+PASS: upstream delta clean at 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+
+=== ALL CYCLE 2 CLEAN-CLONE ACCEPTANCE CHECKS PASSED ===
