@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 2/3
+cycle: 3/3
 current-milestone: M-03
-milestones: 2/3
-risks: 5/6
-progress: requirements_verified(up): 0, 5, 7
+milestones: 3/3
+risks: 6/6
+progress: requirements_verified(up): 0, 5, 7, 8
 reentries: 0
-next-step: M-03 / Step 1
+next-step: 无（已完成）
 ```
 
 # 设计文档：零拷贝 Wire View 编解码校验、Int64 长度防护与 CI 门禁加固（`locus-wire-view-and-ci-hardening`）
@@ -111,7 +111,7 @@ next-step: M-03 / Step 1
 | `R-03` | `validate_frame_view` 与 `decode_frame_view` 在 17 类指令与全量畸形变异（含深度 >64 嵌套栈溢出路径、跨类型栈失配、非零偏移子切片）上的 100% 语义等价性与热路径零分配 | `D-03`, `D-04` | **已退休（Cycle 1）** | `M-01` 已通过 17 类指令正反例、深度 `1/32/63/64/65/80` 混排与回卷波次及独立对抗探针（`Int32::MIN`/非活跃槽/复合畸形），双 `UInt64` 寄存器栈热路径零堆分配经源码审阅与三后端单测确认（证据：`evidence/cycle-1/acceptance-clean-clone.txt`）。 |
 | `R-04` | `Int64` 长度受检算术在不分配超大内存条件下对各类溢出路径的可测试性与正确性 | `D-02` | **已退休（Cycle 1）** | `M-01` 已通过 `wire_encode_wbtest.mbt` 三后端确定性验证 `0x7FFF_FFF8L` 上限、`damage_count` 32 位乘法回绕陷阱、梯度停止点与多记录累加溢出拦截（证据：`evidence/cycle-1/acceptance-clean-clone.txt`）。 |
 | `R-05` | `scripts/ensure-deps.sh` 陈旧 `*/_build/*` 自愈与 `scripts/ci.sh` README 同步断言在临时隔离目录、CI 真实目录和软链场景下的边界兼容性 | `D-06` | **已退休（Cycle 2）** | `M-02` 已在干净克隆与隔离临时目录通过全套 19 项正负向对抗探针（`scripts/ci.sh` 缺失/目录/悬空/漂移/不可读/副本端到端与 `scripts/ensure-deps.sh` 绝对/相对/悬空/链式 `_build` 软链自愈、`_build` 候选跳过、非 `_build` 软链与 CI 非软链真实目录保护、`DELTA_DIR` 覆盖及含空格路径），全部通过（证据：`evidence/cycle-2/acceptance-clean-clone.txt`）。 |
-| `R-06` | 远端 GitHub Actions（`ubuntu-latest` + `macos-latest`）使用固定 `delta` SHA、`FLUXIONLAB_READ_TOKEN \|\| github.token` 与 `MOONBIT_INSTALL_VERSION: '1.0.0-rc2+ca74ebe6d'` 实跑成功 | `D-05` | 开放 | 在 `M-03` 推送分支创建 PR 并通过 `gh pr checks --watch` 实跑验证双平台全绿；若远端因权限或版本号格式失败，按 CI 日志精准修正后重推验证，未全绿绝不合入 `main`。 |
+| `R-06` | 远端 GitHub Actions（`ubuntu-latest` + `macos-latest`）使用固定 `delta` SHA、`FLUXIONLAB_READ_TOKEN \|\| github.token` 与 `MOONBIT_INSTALL_VERSION: '1.0.0-rc2+ca74ebe6d'` 实跑成功 | `D-05` | **已退休（Cycle 3）** | PR [#6](https://github.com/fluxionlab/locus/pull/6)（Run `50025461561`）与合入后 `main` push（Run `50028702909`，`2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73`）的双平台 `ubuntu-latest` 与 `macos-latest` 均实跑全绿，日志确认检出 `delta` SHA `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`、安装校验 `moonc v1.0.0-rc2+ca74ebe6d` 且三后端 `188/188` 全绿（证据：`evidence/cycle-3/acceptance-origin-main.txt`）。 |
 
 ## 5. 验收契约
 
@@ -201,7 +201,7 @@ next-step: M-03 / Step 1
 - **初始步划分**：
   - `M-02 / Step 1`：修改 `.github/workflows/ci.yml`、`scripts/ci.sh`、`scripts/ensure-deps.sh`，运行正负向探针并保存输出到 `evidence/cycle-<c+1>/`，通过 `bash scripts/ci.sh` 并提交检查点推送至 `origin locus-wire-view-and-ci-hardening`。
 
-### M-03：合入 `main` 与 `origin/main` 干净克隆终验（状态：`待审`）
+### M-03：合入 `main` 与 `origin/main` 干净克隆终验（状态：`已完成`）
 
 - **可观察结果**：
   1. 分支合并最新 `origin/main`（`git fetch origin && git merge --no-edit origin/main`，不用 rebase），`bash scripts/ci.sh` 全绿。

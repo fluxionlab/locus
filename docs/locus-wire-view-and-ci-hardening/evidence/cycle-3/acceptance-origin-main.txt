@@ -1,0 +1,80 @@
+# Cycle 3 Independent Final Acceptance Evidence (origin/main clean clone)
+Date: 2026-12-17 UTC
+Acceptor: Independent Acceptor (Cycle 3)
+Target Milestone: M-03 (Merge to main & origin/main clean clone final verification)
+Requirements Verified: REQ-08 (cumulative 8/8: REQ-01..REQ-08)
+Risk Retired: R-06 (cumulative 6/6: R-01..R-06)
+
+## 1. Git Refs, Ancestry & Scope Boundary Audit
+- Local worktree branch: locus-wire-view-and-ci-hardening
+- Local HEAD: 01599469c444bb9490ffd98dd6aa544640543b42 (aligned with origin/locus-wire-view-and-ci-hardening)
+- Remote origin/main (`git ls-remote origin refs/heads/main`): 2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+- Ancestry checks:
+  - git merge-base --is-ancestor 291ee694e790d137e71bd1aa63c5b1c6e1ca5f69 origin/main -> PASS (ANCESTOR_OK=true)
+  - git merge-base --is-ancestor 76f477cb007d7e1ebef8cf99e7ae022c2f5d5bea origin/main -> PASS (M01_ANCESTOR_OK=true)
+- `git diff --name-status 86bb2d8474acc2eb1a07abc5231d6258119be721..origin/main` (13 files, 100% within task boundary; zero changes to docs/locus-v2/locus-v2.md or .deps/delta):
+  M	.github/workflows/ci.yml
+  M	README.mbt.md
+  M	scripts/ci.sh
+  M	scripts/ensure-deps.sh
+  M	src/display_list/moon.pkg
+  M	src/display_list/pkg.generated.mbti
+  M	src/display_list/wire_decode.mbt
+  M	src/display_list/wire_encode.mbt
+  A	src/display_list/wire_encode_wbtest.mbt
+  M	src/display_list/wire_test.mbt
+  M	src/facade.mbt
+  M	src/locus_test.mbt
+  M	src/pkg.generated.mbti
+- `git diff --name-status origin/main..HEAD`: strictly docs/locus-wire-view-and-ci-hardening/* only (zero code divergence).
+
+## 2. PR #6 & GitHub Actions Dual-Platform Verification
+- PR: https://github.com/fluxionlab/locus/pull/6
+  - state: MERGED (mergedAt: 2026-12-17T10:11:58Z)
+  - baseRefName: main, headRefName: locus-wire-view-and-ci-hardening
+  - headRefOid: 291ee694e790d137e71bd1aa63c5b1c6e1ca5f69
+  - mergeCommit: 2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+- PR #6 Run 50025461561 (event: pull_request, attempt: 2, conclusion: success):
+  - check (ubuntu-latest): SUCCESS (35s), checked out delta SHA 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e, moonc v1.0.0-rc2+ca74ebe6d (2026-12-04), [0/7] README check, 3 targets 188/188 passed, 0 failed.
+  - check (macos-latest): SUCCESS (56s), checked out delta SHA 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e, moonc v1.0.0-rc2+ca74ebe6d (2026-12-04), [0/7] README check, 3 targets 188/188 passed, 0 failed.
+- Post-merge main Push Run 50028702909 (event: push, headSha: 2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73, attempt: 1, conclusion: success):
+  - check (ubuntu-latest): SUCCESS (29s), delta 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e, moonc v1.0.0-rc2+ca74ebe6d, 3 targets 188/188 passed, 0 failed.
+  - check (macos-latest): SUCCESS (50s), delta 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e, moonc v1.0.0-rc2+ca74ebe6d, 3 targets 188/188 passed, 0 failed.
+
+## 3. Clean Clone Directly from Remote origin (main @ 2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73)
+- Command: `git clone --branch main git@github.com:fluxionlab/locus.git <tmp> && DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`
+- CLONE_HEAD=2af908ee23f46a9a5c8d982a7c8afef2cdb8cb73
+- CLONE_STATUS_BEFORE=0, CLONE_STATUS_AFTER_CI=0
+- [0/7] README.mbt.md & src/README.mbt.md consistency: PASS
+- [1/7] ensure-deps.sh (.deps/delta -> /Users/draco/Work/fluxionlab/delta): PASS
+- [2/7] moon fmt --check ./src: PASS
+- [3/7] moon info & zero .mbti drift: PASS
+- [4/7] moon check --deny-warn (native / js / wasm-gc): PASS (0 warnings)
+- [5/7] native backend: Total tests: 188, passed: 188, failed: 0.
+- [6/7] js backend: Total tests: 188, passed: 188, failed: 0.
+- [7/7] wasm-gc backend: Total tests: 188, passed: 188, failed: 0.
+- Release mode `--release --deny-warn` across all 7 packages + README.mbt.md:
+  - native: Total tests: 188, passed: 188, failed: 0.
+  - js: Total tests: 188, passed: 188, failed: 0.
+  - wasm-gc: Total tests: 188, passed: 188, failed: 0.
+
+## 4. Regression & Contract Final Audit on origin/main
+- .mbti diff vs baseline 86bb2d8474acc2eb1a07abc5231d6258119be721:
+  - MBTI_REMOVED_LINES=0 (100% backward compatible; purely additive: decode_frame_view, validate_frame_view, WireEncoder::encode_view in src/display_list; decode_frame_view, render_frame_wire_view, validate_frame_view in src/)
+- SRC_EXTERN_HITS=0
+- UNUSED_BUFFER_IMPORT=0 (moonbitlang/core/buffer removed from src/display_list/moon.pkg)
+- WIRE_MAGIC = 0x5344434CU, WIRE_VERSION = 1 (authoritative constants intact)
+- YAML_AST_AUDIT=OK (.github/workflows/ci.yml locked delta SHA, token fallback, workflow_dispatch upstream_main=false, MOONBIT_INSTALL_VERSION='1.0.0-rc2+ca74ebe6d', version assertion)
+- C-02 Probes on isolated origin/main copy:
+  - PROBE_MISSING_README_FAILS=OK
+  - PROBE_DRIFTED_README_FAILS=OK
+  - PROBE_STALE_BUILD_HEALED=OK
+  - PROBE_CI_REAL_DIR_PRESERVED=OK
+- Upstream /Users/draco/Work/fluxionlab/delta:
+  - DELTA_HEAD=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+  - DELTA_DIRTY=0
+- Temporary clone & probe directories cleaned up via EXIT trap.
+
+## Verdict
+ALL FINAL ACCEPTANCE CRITERIA PASSED (0 defects, 0 verification gaps).
+M-03 -> 已完成, R-06 -> 已退休, requirements_verified(up) -> 8, status -> 已完成.
