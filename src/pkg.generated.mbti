@@ -30,6 +30,8 @@ pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], confi
 
 pub fn decode_frame(Bytes) -> Result[@display_list.DisplayFrame, @display_list.WireError]
 
+pub fn decode_frame_view(BytesView) -> Result[@display_list.DisplayFrame, @display_list.WireError]
+
 pub fn encode_frame(@display_list.DisplayFrame) -> Bytes
 
 pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> @input.HitTestResult?
@@ -52,9 +54,13 @@ pub fn render_frame(@scene.SceneGraph, viewport? : @math.Rect, config? : @displa
 
 pub fn render_frame_wire(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig, encoder? : @display_list.WireEncoder) -> Bytes
 
+pub fn render_frame_wire_view(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig, encoder? : @display_list.WireEncoder) -> ArrayView[Byte]
+
 pub fn render_frame_with_stats(@scene.SceneGraph, viewport? : @math.Rect, config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
 
 pub fn scene_graph(@core.Runtime, damage_config? : @spatial.DamageConfig) -> @scene.SceneGraph
+
+pub fn validate_frame_view(BytesView) -> Result[Int32, @display_list.WireError]
 
 pub fn validate_stack_balance(Array[@display_list.RenderOp]) -> Result[Unit, @display_list.StackBalanceError]
 

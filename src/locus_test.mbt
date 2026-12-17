@@ -463,3 +463,73 @@ test "facade: display_list re-exports, wire constants, and render_frame pipeline
   assert_true(scene.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "facade: render_frame_wire_view, encode_view, decode_frame_view, and validate_frame_view" {
+  let rt = @delta.Runtime::new()
+  let scene = @locus.scene_graph(rt)
+  let scope = rt.create_scope()
+  let viewport = @locus.Rect::new(0.0, 0.0, 640.0, 480.0)
+
+  let card = scene.create_node(
+    visual=@locus.NodeVisual::from_box(
+      @locus.BoxVisual::solid(
+        @locus.Color::from_rgb8(56, 189, 248),
+        radii=@locus.CornerRadii::uniform(8.0),
+      ),
+    ),
+    rect=@locus.Rect::new(20.0, 30.0, 140.0, 56.0),
+    scope~,
+  )
+  assert_true(scene.append_child(scene.root(), card))
+
+  let enc = @locus.wire_encoder(capacity=0)
+  let view1 = @locus.render_frame_wire_view(scene, viewport~, encoder=enc)
+  assert_eq(view1.length(), enc.last_byte_length())
+  assert_true(view1.length() > @locus.WIRE_HEADER_BYTES)
+  assert_eq(view1.length() % @locus.WIRE_ALIGNMENT, 0)
+
+  // Wrap view1 bytes inside a non-zero offset parent envelope and verify decode_frame_view + validate_frame_view.
+  let env_arr : Array[Byte] = [b'\xDE', b'\xAD', b'\xBE', b'\xEF', b'\x01']
+  for i = 0; i < view1.length(); i = i + 1 {
+    env_arr.push(view1[i])
+  }
+  env_arr.push(b'\xFF')
+  let envelope = Bytes::from_array(env_arr)
+  let sub = envelope[5:5 + view1.length()]
+  match (@locus.decode_frame_view(sub), @locus.validate_frame_view(sub)) {
+    (Ok(decoded), Ok(op_count)) => {
+      assert_eq(decoded.op_count(), op_count)
+      assert_true(op_count > 0)
+      assert_true(decoded.is_stack_balanced())
+      // Encoding the decoded frame via encode_view matches byte-for-byte.
+      let reencoded = enc.encode_view(decoded)
+      assert_eq(Bytes::from_array(reencoded)[:], sub)
+    }
+    _ => fail("expected valid non-zero offset wire slice decode and validate")
+  }
+
+  // Static frame through reusable encoder produces header-only view (0 ops).
+  let static_view = @locus.render_frame_wire_view(scene, viewport~, encoder=enc)
+  assert_eq(static_view.length(), @locus.WIRE_HEADER_BYTES)
+  assert_eq(enc.last_byte_length(), @locus.WIRE_HEADER_BYTES)
+  let static_bytes = Bytes::from_array(static_view)
+  assert_eq(@locus.validate_frame_view(static_bytes[:]), Ok(0))
+  assert_eq(
+    @locus.decode_frame_view(static_bytes[:]),
+    Ok(@locus.DisplayFrame::empty()),
+  )
+
+  // One-shot render_frame_wire_view without explicit encoder also works cleanly.
+  let oneshot_view = @locus.render_frame_wire_view(scene, viewport~)
+  assert_eq(oneshot_view.length(), @locus.WIRE_HEADER_BYTES)
+  assert_eq(
+    @locus.validate_frame_view(Bytes::from_array(oneshot_view)[:]),
+    Ok(0),
+  )
+
+  scope.dispose()
+  scene.dispose()
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

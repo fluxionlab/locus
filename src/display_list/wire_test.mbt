@@ -1328,3 +1328,882 @@ test "exhaustive prefix-truncation sweep and negative record_bytes never panic" 
     Err(@display_list.WireError::NonZeroPadding(offset=68)),
   )
 }
+
+
+///|
+fn wrap_envelope(
+  payload : Bytes,
+  prefix_len : Int32,
+  suffix_len : Int32,
+) -> (Bytes, BytesView) {
+  let arr : Array[Byte] = []
+  for i = 0; i < prefix_len; i = i + 1 {
+    arr.push(((0xA0 + (i % 16)) & 0xFF).to_byte())
+  }
+  for i = 0; i < payload.length(); i = i + 1 {
+    arr.push(payload[i])
+  }
+  for i = 0; i < suffix_len; i = i + 1 {
+    arr.push(((0x50 + (i % 16)) & 0xFF).to_byte())
+  }
+  let full = Bytes::from_array(arr)
+  (full, full[prefix_len:prefix_len + payload.length()])
+}
+
+///|
+fn assert_view_and_validator_reject_eq(
+  payload : Bytes,
+  expected : @display_list.WireError,
+) -> Unit raise {
+  assert_eq(@display_list.decode_frame(payload), Err(expected))
+  assert_eq(@display_list.decode_frame_view(payload[:]), Err(expected))
+  assert_eq(@display_list.validate_frame_view(payload[:]), Err(expected))
+  // Also verify identical error and relative offset inside a non-zero, non-8-aligned envelope.
+  let (_env, sub) = wrap_envelope(payload, 13, 19)
+  assert_eq(@display_list.decode_frame_view(sub), Err(expected))
+  assert_eq(@display_list.validate_frame_view(sub), Err(expected))
+}
+
+///|
+fn inflate_single_op_record(raw : Bytes, extra_bytes : Int32) -> Bytes {
+  let old_total = raw.length()
+  let old_rec_bytes = raw[28].to_int() |
+    (raw[29].to_int() << 8) |
+    (raw[30].to_int() << 16) |
+    (raw[31].to_int() << 24)
+  patch_i32_le(
+    patch_i32_le(
+      append_zero_bytes(raw, extra_bytes),
+      16,
+      old_total + extra_bytes,
+    ),
+    28,
+    old_rec_bytes + extra_bytes,
+  )
+}
+
+///|
+test "encode_view, decode_frame_view, and validate_frame_view across all 17 opcodes and non-zero offsets" {
+  let c1 = @math.Color::from_rgba(0.25, 0.5, 0.75, 1.0)
+  let c2 = @math.Color::from_rgba(0.9, 0.1, 0.2, 0.6)
+  let lin = @primitive.Paint::linear_gradient(
+    @math.Vec2::new(0.0, 0.0),
+    @math.Vec2::new(40.0, 20.0),
+    [
+      @primitive.GradientStop::new(0.0, c1),
+      @primitive.GradientStop::new(1.0, c2),
+    ],
+  )
+  let rad = @primitive.Paint::radial_gradient(
+    @math.Vec2::new(10.0, 10.0),
+    15.0,
+    [@primitive.GradientStop::new(0.5, c2)],
+  )
+  let rect = @math.Rect::new(4.0, 8.0, 64.0, 32.0)
+  let rrect = @math.RoundedRect::uniform(rect, 6.0)
+  let path = sample_bezier_path(@primitive.FillRule::EvenOdd)
+  let stroke = @primitive.StrokeStyle::new(
+    2.0,
+    lin,
+    cap=@primitive.StrokeCap::Round,
+    join=@primitive.StrokeJoin::Bevel,
+    miter_limit=3.5,
+    alignment=@primitive.StrokeAlignment::Inside,
+  )
+  let shadow = @primitive.BoxShadow::new(
+    @math.Vec2::new(2.0, 4.0),
+    8.0,
+    1.0,
+    c2,
+    inset=true,
+  )
+  let ops : Array[@display_list.RenderOp] = [
+    @display_list.RenderOp::push_transform(
+      @math.Transform2D::translate(12.5, -4.25),
+    ),
+    @display_list.RenderOp::push_clip_rect(rect),
+    @display_list.RenderOp::push_clip_rounded_rect(rrect),
+    @display_list.RenderOp::push_clip_path(path),
+    @display_list.RenderOp::push_opacity_layer(
+      0.8,
+      rect,
+      blend_mode=@primitive.BlendMode::Multiply,
+    ),
+    @display_list.RenderOp::draw_rect_fill(rect, @primitive.Paint::solid(c1)),
+    @display_list.RenderOp::draw_rect_stroke(rect, stroke),
+    @display_list.RenderOp::draw_rounded_rect_fill(rrect, rad),
+    @display_list.RenderOp::draw_rounded_rect_stroke(rrect, stroke),
+    @display_list.RenderOp::draw_box_shadow(rrect, shadow),
+    @display_list.RenderOp::draw_path_fill(path, lin),
+    @display_list.RenderOp::draw_path_stroke(path, stroke),
+    @display_list.RenderOp::draw_text_run(
+      @primitive.ShapedTextId::from_raw(9),
+      rect,
+      @primitive.TextRunVisual::new(
+        c1,
+        decoration=@primitive.TextDecoration::Underline,
+        decoration_color=Some(c2),
+        decoration_thickness=1.5,
+      ),
+      baseline=Some(12.0),
+    ),
+    @display_list.RenderOp::draw_image(
+      @primitive.ImageId::from_raw(3),
+      rect,
+      source_rect=Some(@math.Rect::new(0.0, 0.0, 32.0, 16.0)),
+      fit=@primitive.ImageFit::Cover,
+      radii=@math.CornerRadii::uniform(4.0),
+    ),
+    @display_list.RenderOp::pop_opacity_layer(),
+    @display_list.RenderOp::pop_clip(),
+    @display_list.RenderOp::pop_clip(),
+    @display_list.RenderOp::pop_clip(),
+    @display_list.RenderOp::pop_transform(),
+  ]
+  let full_frame = @display_list.DisplayFrame::from_parts(
+    [@math.Rect::new(0.0, 0.0, 200.0, 100.0)],
+    ops,
+    pixel_snapped=true,
+  )
+  let small_frame = @display_list.DisplayFrame::from_parts(
+    [@math.Rect::new(2.0, 2.0, 8.0, 8.0)],
+    [
+      @display_list.RenderOp::draw_rect_fill(
+        @math.Rect::new(2.0, 2.0, 8.0, 8.0),
+        @primitive.Paint::None,
+      ),
+    ],
+  )
+  let empty_frame = @display_list.DisplayFrame::empty()
+
+  // Encoder starting with capacity=0 grows cleanly and matches encode_frame byte-for-byte.
+  let enc = @display_list.WireEncoder::new(capacity=0)
+  let view_full = enc.encode_view(full_frame)
+  let expected_full = @display_list.encode_frame(full_frame)
+  assert_eq(enc.last_byte_length(), expected_full.length())
+  assert_eq(Bytes::from_array(view_full), expected_full)
+
+  // Non-zero offsets (odd 7, odd 13, aligned 24) decode and validate identically.
+  let offsets = [0, 7, 13, 24]
+  for i = 0; i < offsets.length(); i = i + 1 {
+    let off = offsets[i]
+    let (_env, sub) = wrap_envelope(expected_full, off, 11 + i)
+    assert_eq(@display_list.decode_frame_view(sub), Ok(full_frame))
+    assert_eq(
+      @display_list.validate_frame_view(sub),
+      Ok(full_frame.op_count()),
+    )
+  }
+
+  // Multi-frame reuse: full -> small -> empty -> full without residue; encode() stays immutable.
+  let snap_full = enc.encode(full_frame)
+  let view_small = enc.encode_view(small_frame)
+  let expected_small = @display_list.encode_frame(small_frame)
+  assert_eq(enc.last_byte_length(), expected_small.length())
+  assert_eq(Bytes::from_array(view_small), expected_small)
+  assert_eq(
+    @display_list.validate_frame_view(expected_small[:]),
+    Ok(small_frame.op_count()),
+  )
+
+  let view_empty = enc.encode_view(empty_frame)
+  assert_eq(enc.last_byte_length(), @display_list.WIRE_HEADER_BYTES)
+  let expected_empty = @display_list.encode_frame(empty_frame)
+  assert_eq(Bytes::from_array(view_empty), expected_empty)
+  let (_env_e, sub_e) = wrap_envelope(expected_empty, 13, 5)
+  assert_eq(@display_list.decode_frame_view(sub_e), Ok(empty_frame))
+  assert_eq(@display_list.validate_frame_view(sub_e), Ok(0))
+
+  // Earlier immutable Bytes snapshot is completely unaffected by subsequent encode_view calls.
+  assert_eq(snap_full, expected_full)
+  assert_eq(@display_list.decode_frame(snap_full), Ok(full_frame))
+
+  enc.reset()
+  assert_eq(enc.last_byte_length(), 0)
+  let view_full2 = enc.encode_view(full_frame)
+  assert_eq(Bytes::from_array(view_full2), expected_full)
+}
+
+///|
+test "validate_frame_view and decode_frame_view 100% agree across all 17 opcodes and malformed mutations" {
+  let nan_bits : UInt64 = 0x7FF8_0000_0000_0000UL
+  let pos_inf_bits : UInt64 = 0x7FF0_0000_0000_0000UL
+  let neg_inf_bits : UInt64 = 0xFFF0_0000_0000_0000UL
+
+  // 1) Header mutations including explicit "LCUS" (0x5355434CU) magic rejection.
+  let base = @display_list.encode_frame(@display_list.DisplayFrame::empty())
+  assert_view_and_validator_reject_eq(b"", @display_list.WireError::TruncatedHeader)
+  assert_view_and_validator_reject_eq(
+    Bytes::make(23, b'\x00'),
+    @display_list.WireError::TruncatedHeader,
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u32_le(base, 0, 0x5355434CU),
+    @display_list.WireError::InvalidMagic(0x5355434CU),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 4, 2),
+    @display_list.WireError::UnsupportedVersion(2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 8, -1),
+    @display_list.WireError::NegativeCount(-1),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 12, -2),
+    @display_list.WireError::NegativeCount(-2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 20, 2),
+    @display_list.WireError::InvalidFlags(2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(append_zero_bytes(base, 4), 16, 28),
+    @display_list.WireError::UnalignedLength(28),
+  )
+  assert_view_and_validator_reject_eq(
+    append_zero_bytes(base, 8),
+    @display_list.WireError::LengthMismatch(expected=24, actual=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(append_zero_bytes(base, 8), 16, 32),
+    @display_list.WireError::TrailingBytes(offset=24),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 8, 0x10000000),
+    @display_list.WireError::TruncatedPayload(offset=24),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(base, 12, 0x10000000),
+    @display_list.WireError::TruncatedPayload(offset=24),
+  )
+
+  // 2) Damage rect mutations.
+  let dmg = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts(
+      [@math.Rect::new(0.0, 0.0, 10.0, 10.0)],
+      [],
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(dmg, 24, nan_bits),
+    @display_list.WireError::NonFiniteFloat(offset=24),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(dmg, 32, pos_inf_bits),
+    @display_list.WireError::NonFiniteFloat(offset=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(dmg, 40, neg_inf_bits),
+    @display_list.WireError::NonFiniteFloat(offset=40),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(dmg, 40, 0.0),
+    @display_list.WireError::InvalidValue(offset=24),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(patch_double_le(dmg, 24, 1.0e308), 40, 1.0e308),
+    @display_list.WireError::InvalidValue(offset=24),
+  )
+
+  // 3) Fixed record length mismatch & field mutations across ALL fixed opcodes (1, 2, 3, 4, 6, 7, 8, 13, 16, 17).
+  let rect = @math.Rect::new(1.0, 2.0, 20.0, 10.0)
+  let rrect = @math.RoundedRect::uniform(rect, 3.0)
+  let path = sample_bezier_path(@primitive.FillRule::NonZero)
+  let stroke = @primitive.StrokeStyle::solid(2.0, @math.Color::black())
+
+  let op1 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_transform(@math.Transform2D::identity()),
+      @display_list.RenderOp::pop_transform(),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op1, 24, 0),
+    @display_list.WireError::UnknownOpcode(offset=24, opcode=0),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op1, 24, 18),
+    @display_list.WireError::UnknownOpcode(offset=24, opcode=18),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op1, 28, 12),
+    @display_list.WireError::UnalignedRecord(offset=24, record_bytes=12),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op1, 28, -8),
+    @display_list.WireError::UnalignedRecord(offset=24, record_bytes=-8),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op1, 28, 48),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=56,
+      actual=48,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(op1, 32, nan_bits),
+    @display_list.WireError::NonFiniteFloat(offset=32),
+  )
+  // PopTransform fixed length mismatch (offset 80: header 8 -> inflated to 16).
+  let op2_bad = patch_i32_le(
+    patch_i32_le(append_zero_bytes(op1, 8), 16, op1.length() + 8),
+    84,
+    16,
+  )
+  assert_view_and_validator_reject_eq(
+    op2_bad,
+    @display_list.WireError::RecordLengthMismatch(
+      offset=80,
+      expected=8,
+      actual=16,
+    ),
+  )
+
+  let op3 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_clip_rect(rect),
+      @display_list.RenderOp::pop_clip(),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op3, 28, 32),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=40,
+      actual=32,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op3, 48, 0.0),
+    @display_list.WireError::InvalidValue(offset=32),
+  )
+  // PopClip fixed length mismatch at offset 64.
+  let op6_bad = patch_i32_le(
+    patch_i32_le(append_zero_bytes(op3, 8), 16, op3.length() + 8),
+    68,
+    16,
+  )
+  assert_view_and_validator_reject_eq(
+    op6_bad,
+    @display_list.WireError::RecordLengthMismatch(
+      offset=64,
+      expected=8,
+      actual=16,
+    ),
+  )
+
+  let op4 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_clip_rounded_rect(rrect),
+      @display_list.RenderOp::pop_clip(),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op4, 28, 96),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=104,
+      actual=96,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op4, 64, -1.0),
+    @display_list.WireError::InvalidValue(offset=64),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op4, 72, 0.0),
+    @display_list.WireError::InvalidValue(offset=64),
+  )
+  let empty_rrect_nonzero = patch_double_le(
+    patch_double_le(
+      patch_double_le(patch_double_le(op4, 32, 0.0), 40, 0.0),
+      48,
+      0.0,
+    ),
+    56,
+    0.0,
+  )
+  assert_view_and_validator_reject_eq(
+    empty_rrect_nonzero,
+    @display_list.WireError::InvalidValue(offset=32),
+  )
+
+  let op7 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_opacity_layer(0.5, rect),
+      @display_list.RenderOp::pop_opacity_layer(),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op7, 28, 48),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=56,
+      actual=48,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op7, 32, 1.5),
+    @display_list.WireError::InvalidValue(offset=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(op7, 32, nan_bits),
+    @display_list.WireError::NonFiniteFloat(offset=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op7, 72, 10),
+    @display_list.WireError::InvalidEnumTag(offset=72, tag=10),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op7, 76, 1),
+    @display_list.WireError::NonZeroPadding(offset=76),
+  )
+  // PopOpacityLayer fixed length mismatch at offset 80.
+  let op8_bad = patch_i32_le(
+    patch_i32_le(append_zero_bytes(op7, 8), 16, op7.length() + 8),
+    84,
+    16,
+  )
+  assert_view_and_validator_reject_eq(
+    op8_bad,
+    @display_list.WireError::RecordLengthMismatch(
+      offset=80,
+      expected=8,
+      actual=16,
+    ),
+  )
+
+  let op13 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::draw_box_shadow(
+        rrect,
+        @primitive.BoxShadow::new(
+          @math.Vec2::zero(),
+          4.0,
+          0.0,
+          @math.Color::black(),
+        ),
+      ),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op13, 28, 168),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=176,
+      actual=168,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op13, 144, -0.5),
+    @display_list.WireError::InvalidValue(offset=144),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op13, 192, 2),
+    @display_list.WireError::InvalidEnumTag(offset=192, tag=2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op13, 196, 1),
+    @display_list.WireError::NonZeroPadding(offset=196),
+  )
+
+  let op16 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::draw_text_run(
+        @primitive.ShapedTextId::from_raw(2),
+        rect,
+        @primitive.TextRunVisual::new(@math.Color::black()),
+      ),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op16, 28, 128),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=136,
+      actual=128,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op16, 32, -1),
+    @display_list.WireError::InvalidValue(offset=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op16, 36, 2),
+    @display_list.WireError::InvalidEnumTag(offset=36, tag=2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_u64_le(op16, 40, nan_bits),
+    @display_list.WireError::NonFiniteFloat(offset=40),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op16, 112, 4),
+    @display_list.WireError::InvalidEnumTag(offset=112, tag=4),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op16, 116, 2),
+    @display_list.WireError::InvalidEnumTag(offset=116, tag=2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op16, 152, -1.0),
+    @display_list.WireError::InvalidValue(offset=152),
+  )
+
+  let op17 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::draw_image(
+        @primitive.ImageId::from_raw(5),
+        rect,
+      ),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op17, 28, 144),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=152,
+      actual=144,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op17, 32, -1),
+    @display_list.WireError::InvalidValue(offset=32),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op17, 36, 5),
+    @display_list.WireError::InvalidEnumTag(offset=36, tag=5),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op17, 40, 2),
+    @display_list.WireError::InvalidEnumTag(offset=40, tag=2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op17, 44, 1),
+    @display_list.WireError::NonZeroPadding(offset=44),
+  )
+
+  // 4) Variable-length record mismatch & field mutations across ALL variable opcodes (5, 9, 10, 11, 12, 14, 15).
+  let var_ops : Array[@display_list.RenderOp] = [
+    @display_list.RenderOp::draw_rect_fill(rect, @primitive.Paint::None),
+    @display_list.RenderOp::draw_rect_stroke(rect, stroke),
+    @display_list.RenderOp::draw_rounded_rect_fill(rrect, @primitive.Paint::None),
+    @display_list.RenderOp::draw_rounded_rect_stroke(rrect, stroke),
+    @display_list.RenderOp::draw_path_fill(path, @primitive.Paint::None),
+    @display_list.RenderOp::draw_path_stroke(path, stroke),
+  ]
+  for i = 0; i < var_ops.length(); i = i + 1 {
+    let raw = @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], [var_ops[i]]),
+    )
+    let expected_rec = raw.length() - 24
+    let inflated = inflate_single_op_record(raw, 8)
+    assert_view_and_validator_reject_eq(
+      inflated,
+      @display_list.WireError::RecordLengthMismatch(
+        offset=24,
+        expected=expected_rec,
+        actual=expected_rec + 8,
+      ),
+    )
+  }
+  // Opcode 5 (PushClipPath) inflated record + invalid FillRule / PathCommand / cmd pad.
+  let op5_raw = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_clip_path(path),
+      @display_list.RenderOp::pop_clip(),
+    ]),
+  )
+  let op5_only = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::push_clip_path(path),
+    ]),
+  )
+  let op5_rec = op5_only.length() - 24
+  assert_view_and_validator_reject_eq(
+    inflate_single_op_record(op5_only, 8),
+    @display_list.WireError::RecordLengthMismatch(
+      offset=24,
+      expected=op5_rec,
+      actual=op5_rec + 8,
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op5_raw, 32, 2),
+    @display_list.WireError::InvalidEnumTag(offset=32, tag=2),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op5_raw, 36, -1),
+    @display_list.WireError::NegativeCount(-1),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op5_raw, 40, 5),
+    @display_list.WireError::InvalidEnumTag(offset=40, tag=5),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op5_raw, 44, 1),
+    @display_list.WireError::NonZeroPadding(offset=44),
+  )
+
+  // Paint, Stroke, GradientStop & Color mutations.
+  let op9_rad = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::draw_rect_fill(
+        rect,
+        @primitive.Paint::radial_gradient(@math.Vec2::new(1.0, 2.0), 5.0, [
+          @primitive.GradientStop::new(0.5, @math.Color::white()),
+        ]),
+      ),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op9_rad, 64, 4),
+    @display_list.WireError::InvalidEnumTag(offset=64, tag=4),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op9_rad, 68, -1),
+    @display_list.WireError::NegativeCount(-1),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op9_rad, 88, -0.1),
+    @display_list.WireError::InvalidValue(offset=88),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op9_rad, 96, 1.2),
+    @display_list.WireError::InvalidValue(offset=96),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op9_rad, 104, 1.1),
+    @display_list.WireError::InvalidValue(offset=104),
+  )
+
+  let op10 = @display_list.encode_frame(
+    @display_list.DisplayFrame::from_parts([], [
+      @display_list.RenderOp::draw_rect_stroke(rect, stroke),
+    ]),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op10, 64, -1.0),
+    @display_list.WireError::InvalidValue(offset=64),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_double_le(op10, 72, 0.99),
+    @display_list.WireError::InvalidValue(offset=72),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op10, 80, 3),
+    @display_list.WireError::InvalidEnumTag(offset=80, tag=3),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op10, 84, 3),
+    @display_list.WireError::InvalidEnumTag(offset=84, tag=3),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op10, 88, 3),
+    @display_list.WireError::InvalidEnumTag(offset=88, tag=3),
+  )
+  assert_view_and_validator_reject_eq(
+    patch_i32_le(op10, 92, 1),
+    @display_list.WireError::NonZeroPadding(offset=92),
+  )
+
+  // 5) Exhaustive prefix truncation sweep on non-zero offset BytesView.
+  let sweep_frame = @display_list.DisplayFrame::from_parts(
+    [@math.Rect::new(0.0, 0.0, 100.0, 100.0)],
+    [
+      @display_list.RenderOp::push_transform(@math.Transform2D::identity()),
+      @display_list.RenderOp::draw_path_fill(
+        path,
+        @primitive.Paint::solid(@math.Color::black()),
+      ),
+      @display_list.RenderOp::pop_transform(),
+    ],
+  )
+  let sweep_full = @display_list.encode_frame(sweep_frame)
+  for cut = 0; cut < sweep_full.length(); cut = cut + 1 {
+    let prefix = truncate_bytes(sweep_full, cut)
+    let (_env, sub) = wrap_envelope(prefix, 9, 7)
+    assert_true(@display_list.decode_frame_view(sub) is Err(_))
+    assert_true(@display_list.validate_frame_view(sub) is Err(_))
+    if cut >= 24 && cut % 8 == 0 {
+      let patched = patch_i32_le(prefix, 16, cut)
+      let (_env2, sub2) = wrap_envelope(patched, 9, 7)
+      assert_true(@display_list.decode_frame_view(sub2) is Err(_))
+      assert_true(@display_list.validate_frame_view(sub2) is Err(_))
+    }
+  }
+}
+
+///|
+fn push_op_for_level(level : Int32, phase : Int32) -> @display_list.RenderOp {
+  let rect = @math.Rect::new(0.0, 0.0, 16.0, 16.0)
+  match (level + phase) % 3 {
+    0 => @display_list.RenderOp::push_transform(@math.Transform2D::identity())
+    1 =>
+      match level % 3 {
+        0 => @display_list.RenderOp::push_clip_rect(rect)
+        1 =>
+          @display_list.RenderOp::push_clip_rounded_rect(
+            @math.RoundedRect::uniform(rect, 2.0),
+          )
+        _ =>
+          @display_list.RenderOp::push_clip_path(
+            @primitive.VectorPath::empty(),
+          )
+      }
+    _ => @display_list.RenderOp::push_opacity_layer(0.5, rect)
+  }
+}
+
+///|
+fn pop_op_for_level(level : Int32, phase : Int32) -> @display_list.RenderOp {
+  match (level + phase) % 3 {
+    0 => @display_list.RenderOp::pop_transform()
+    1 => @display_list.RenderOp::pop_clip()
+    _ => @display_list.RenderOp::pop_opacity_layer()
+  }
+}
+
+///|
+fn stack_kind_for_level(level : Int32, phase : Int32) -> @display_list.StackKind {
+  match (level + phase) % 3 {
+    0 => @display_list.StackKind::Transform
+    1 => @display_list.StackKind::Clip
+    _ => @display_list.StackKind::OpacityLayer
+  }
+}
+
+///|
+test "validate_frame_view LIFO stack balance across depths 1/32/63/64/65/80, reuse wave, and errors" {
+  // 1) Balanced mixed-kind nesting across register boundaries (lo: 0..31, hi: 32..63, overflow: 64..79).
+  let depths = [1, 32, 63, 64, 65, 80]
+  for d_idx = 0; d_idx < depths.length(); d_idx = d_idx + 1 {
+    let depth = depths[d_idx]
+    let ops : Array[@display_list.RenderOp] = []
+    for lv = 0; lv < depth; lv = lv + 1 {
+      ops.push(push_op_for_level(lv, 0))
+    }
+    for lv = depth - 1; lv >= 0; lv = lv - 1 {
+      ops.push(pop_op_for_level(lv, 0))
+    }
+    let frame = @display_list.DisplayFrame::from_parts([], ops)
+    let bytes = @display_list.encode_frame(frame)
+    let (_env, sub) = wrap_envelope(bytes, 11, 13)
+    assert_eq(@display_list.decode_frame_view(sub), Ok(frame))
+    assert_eq(@display_list.validate_frame_view(sub), Ok(ops.length()))
+  }
+
+  // 2) Push-pop-push wave across all 80 levels with rotated StackKinds to verify zero stale bit pollution.
+  let wave_ops : Array[@display_list.RenderOp] = []
+  for lv = 0; lv < 80; lv = lv + 1 {
+    wave_ops.push(push_op_for_level(lv, 0))
+  }
+  for lv = 79; lv >= 10; lv = lv - 1 {
+    wave_ops.push(pop_op_for_level(lv, 0))
+  }
+  for lv = 10; lv < 80; lv = lv + 1 {
+    wave_ops.push(push_op_for_level(lv, 1))
+  }
+  for lv = 79; lv >= 10; lv = lv - 1 {
+    wave_ops.push(pop_op_for_level(lv, 1))
+  }
+  for lv = 9; lv >= 0; lv = lv - 1 {
+    wave_ops.push(pop_op_for_level(lv, 0))
+  }
+  let wave_frame = @display_list.DisplayFrame::from_parts([], wave_ops)
+  let wave_bytes = @display_list.encode_frame(wave_frame)
+  assert_eq(@display_list.decode_frame_view(wave_bytes[:]), Ok(wave_frame))
+  assert_eq(
+    @display_list.validate_frame_view(wave_bytes[:]),
+    Ok(wave_ops.length()),
+  )
+
+  // 3) Underflow for all 3 pop kinds.
+  assert_view_and_validator_reject_eq(
+    @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], [
+        @display_list.RenderOp::pop_transform(),
+      ]),
+    ),
+    @display_list.WireError::UnbalancedStack(
+      @display_list.StackBalanceError::Underflow(
+        op_index=0,
+        found=@display_list.StackKind::Transform,
+      ),
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], [
+        @display_list.RenderOp::pop_clip(),
+      ]),
+    ),
+    @display_list.WireError::UnbalancedStack(
+      @display_list.StackBalanceError::Underflow(
+        op_index=0,
+        found=@display_list.StackKind::Clip,
+      ),
+    ),
+  )
+  assert_view_and_validator_reject_eq(
+    @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], [
+        @display_list.RenderOp::pop_opacity_layer(),
+      ]),
+    ),
+    @display_list.WireError::UnbalancedStack(
+      @display_list.StackBalanceError::Underflow(
+        op_index=0,
+        found=@display_list.StackKind::OpacityLayer,
+      ),
+    ),
+  )
+
+  // 4) Cross-nested mismatch at depth 2, depth 33 (lo->hi), depth 65 (hi->overflow), and depth 80.
+  let mismatch_depths = [2, 33, 65, 80]
+  for m_idx = 0; m_idx < mismatch_depths.length(); m_idx = m_idx + 1 {
+    let depth = mismatch_depths[m_idx]
+    let ops : Array[@display_list.RenderOp] = []
+    for lv = 0; lv < depth; lv = lv + 1 {
+      ops.push(push_op_for_level(lv, 0))
+    }
+    // Emit wrong pop kind for the top level (phase=1 instead of phase=0).
+    let top_lv = depth - 1
+    ops.push(pop_op_for_level(top_lv, 1))
+    let bytes = @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], ops),
+    )
+    assert_view_and_validator_reject_eq(
+      bytes,
+      @display_list.WireError::UnbalancedStack(
+        @display_list.StackBalanceError::MismatchedPop(
+          op_index=depth,
+          expected=stack_kind_for_level(top_lv, 0),
+          found=stack_kind_for_level(top_lv, 1),
+        ),
+      ),
+    )
+  }
+
+  // 5) Unclosed stack at depths 1, 33, 64, and 80 (exact remaining array equality).
+  let unclosed_depths = [1, 33, 64, 80]
+  for u_idx = 0; u_idx < unclosed_depths.length(); u_idx = u_idx + 1 {
+    let depth = unclosed_depths[u_idx]
+    let ops : Array[@display_list.RenderOp] = []
+    let expected_rem : Array[@display_list.StackKind] = []
+    for lv = 0; lv < depth; lv = lv + 1 {
+      ops.push(push_op_for_level(lv, 0))
+      expected_rem.push(stack_kind_for_level(lv, 0))
+    }
+    let bytes = @display_list.encode_frame(
+      @display_list.DisplayFrame::from_parts([], ops),
+    )
+    assert_view_and_validator_reject_eq(
+      bytes,
+      @display_list.WireError::UnbalancedStack(
+        @display_list.StackBalanceError::Unclosed(remaining=expected_rem),
+      ),
+    )
+  }
+}

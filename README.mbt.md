@@ -137,7 +137,7 @@ A drain reports that this graph has released its references. L3 must wait for th
 
 ## 3. Damage Tracking, Display Lists & 8-Byte Aligned Binary Wire Protocol
 
-Use `render_frame_with_stats` for zero-serialization JS/Wasm-GC inspection or `render_frame_wire` with a reusable `WireEncoder` for single-call 8-byte aligned Native C-FFI submission.
+Use `render_frame_with_stats` for zero-serialization JS/Wasm-GC inspection, `render_frame_wire_view` / `WireEncoder::encode_view` for zero-copy `ArrayView[Byte]` Native C-FFI submission, `render_frame_wire` for an immutable `Bytes` snapshot, and `validate_frame_view` / `decode_frame_view` for zero-copy `BytesView` envelope validation and decoding.
 
 **Skip a frame only when `frame.is_noop()` is true** or both wire counts are zero. `has_damage()` and `has_ops()` report the two counts independently. The existing `is_empty()` checks only for zero operations. Removing the last primitive leaves damaged pixels that still need clearing and presentation.
 
@@ -185,13 +185,33 @@ test "readme: display list wire round-trip and static zero-op frame" {
     Err(_) => fail("expected valid 8-byte aligned wire layout")
   }
   match @locus.decode_frame(wire_bytes) {
-    Ok(decoded) => assert_false(decoded.is_noop())
+    Ok(decoded) => {
+      assert_false(decoded.is_noop())
+      assert_eq(
+        @locus.validate_frame_view(wire_bytes[:]),
+        Ok(decoded.op_count()),
+      )
+      // Zero-copy encode_view matches encode_frame byte-for-byte, and non-zero offset
+      // BytesView sub-slices validate and decode without copying.
+      let view = encoder.encode_view(decoded)
+      assert_eq(view.length(), wire_bytes.length())
+      let framed : Array[Byte] = [b'\xAA', b'\xBB', b'\xCC']
+      for i = 0; i < view.length(); i = i + 1 {
+        framed.push(view[i])
+      }
+      let envelope = Bytes::from_array(framed)
+      let sub = envelope[3:3 + view.length()]
+      assert_eq(@locus.validate_frame_view(sub), Ok(decoded.op_count()))
+      assert_eq(@locus.decode_frame_view(sub), Ok(decoded))
+    }
     Err(_) => fail("expected lossless display frame decode")
   }
 
-  // Subsequent frame without mutations produces 0 ops (header-only wire payload).
-  let static_bytes = @locus.render_frame_wire(scene, viewport~, encoder~)
-  assert_eq(static_bytes.length(), @locus.WIRE_HEADER_BYTES)
+  // Subsequent frame without mutations produces 0 ops (header-only zero-copy wire view).
+  let static_view = @locus.render_frame_wire_view(scene, viewport~, encoder~)
+  assert_eq(static_view.length(), @locus.WIRE_HEADER_BYTES)
+  let static_bytes = Bytes::from_array(static_view)
+  assert_eq(@locus.validate_frame_view(static_bytes[:]), Ok(0))
   assert_eq(@locus.decode_frame(static_bytes), Ok(@locus.DisplayFrame::empty()))
 
   scope.dispose()
