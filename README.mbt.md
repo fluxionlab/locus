@@ -339,6 +339,113 @@ test "readme: hit_test and PointerRouter hover, capture, and bubbling" {
 }
 ```
 
+## 5. Render Planes, Per-Plane Damage & Subtree/Plane Hit-Testing
+
+Partition a single unified `SceneGraph` across multiple render planes (default `@locus.BASE_PLANE = 0`, plus overlay planes such as `1` for sandwich compositing over native views) with physically isolated per-plane damage tracking (`flush_frame_by_plane`), state-stack-balanced per-plane display lists (`build_display_list_for_plane`), and `O(1)/O(K)` subtree/plane hit-testing (`hit_test_subtree*`, `hit_test_plane*`, including inkless transparent dismiss scrims).
+
+```mbt check
+///|
+test "readme: render planes, per-plane display lists, and subtree/plane hit-testing" {
+  let rt = @delta.Runtime::new()
+  let scene = @locus.scene_graph(rt)
+  let scope = rt.create_scope()
+  let viewport = @locus.Rect::new(0.0, 0.0, 800.0, 600.0)
+  let overlay_plane = 1
+
+  let base_card = scene.create_node(
+    visual=@locus.NodeVisual::from_box(
+      @locus.BoxVisual::solid(@locus.Color::from_rgb8(226, 232, 240)),
+    ),
+    rect=@locus.Rect::new(20.0, 20.0, 200.0, 120.0),
+    scope~,
+  )
+  let overlay_layer = scene.create_node(
+    visual=@locus.NodeVisual::container(),
+    rect=viewport,
+    plane=Some(overlay_plane),
+    scope~,
+  )
+  let dismiss_scrim = scene.create_node(
+    visual=@locus.NodeVisual::from_box(
+      @locus.BoxVisual::new(fill=@locus.Paint::none()),
+      pointer_events=@locus.PointerEvents::Auto,
+    ),
+    rect=@locus.Rect::new(0.0, 0.0, 400.0, 300.0),
+    scope~,
+  )
+  let popover = scene.create_node(
+    visual=@locus.NodeVisual::from_box(
+      @locus.BoxVisual::solid(
+        @locus.Color::from_rgb8(37, 99, 235),
+        radii=@locus.CornerRadii::uniform(8.0),
+      ),
+    ),
+    rect=@locus.Rect::new(60.0, 60.0, 120.0, 48.0),
+    scope~,
+  )
+  assert_true(scene.append_child(scene.root(), base_card))
+  assert_true(scene.append_child(scene.root(), overlay_layer))
+  assert_true(scene.append_child(overlay_layer, dismiss_scrim))
+  assert_true(scene.append_child(overlay_layer, popover))
+
+  // Initial flush partitions damage per plane; each plane builds a balanced frame.
+  let dmg0 = scene.flush_frame_by_plane(viewport~)
+  let base_frame = @locus.build_display_list_for_plane(
+    scene,
+    @locus.BASE_PLANE,
+    dmg0.get(@locus.BASE_PLANE).unwrap_or([]),
+  )
+  let overlay_frame = @locus.build_display_list_for_plane(
+    scene,
+    overlay_plane,
+    dmg0.get(overlay_plane).unwrap_or([]),
+  )
+  assert_true(base_frame.has_ops() && base_frame.is_stack_balanced())
+  assert_true(overlay_frame.has_ops() && overlay_frame.is_stack_balanced())
+
+  // Updating the base plane leaves the overlay plane completely idle (is_noop).
+  assert_true(
+    scene.set_rect(base_card, @locus.Rect::new(32.0, 20.0, 200.0, 120.0)),
+  )
+  let dmg1 = scene.flush_frame_by_plane(viewport~)
+  assert_true(dmg1.contains(@locus.BASE_PLANE))
+  assert_false(dmg1.contains(overlay_plane))
+  assert_true(
+    @locus.build_display_list_for_plane(
+      scene,
+      overlay_plane,
+      dmg1.get(overlay_plane).unwrap_or([]),
+    ).is_noop(),
+  )
+
+  // Plane/subtree hit-testing hits popover and inkless DismissScrim, and passes through blank space.
+  assert_eq(
+    @locus.hit_test_plane(scene, overlay_plane, @locus.Vec2::new(100.0, 84.0)).map(r => {
+        r.target()
+      },
+    ),
+    Some(popover),
+  )
+  assert_eq(
+    @locus.hit_test_subtree(
+      scene,
+      overlay_layer,
+      @locus.Vec2::new(300.0, 200.0),
+    ).map(r => r.target()),
+    Some(dismiss_scrim),
+  )
+  assert_eq(
+    @locus.hit_test_plane(scene, overlay_plane, @locus.Vec2::new(700.0, 500.0)),
+    None,
+  )
+
+  scope.dispose()
+  scene.dispose()
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+```
+
 ## Development Gates
 
 ```bash

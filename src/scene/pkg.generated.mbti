@@ -11,6 +11,7 @@ import {
 }
 
 // Values
+pub const BASE_PLANE : Int32 = 0
 
 // Errors
 
@@ -49,6 +50,7 @@ pub fn SceneGraph::apply_layout_batch(Self, Array[LayoutUpdate]) -> Int32
 pub fn SceneGraph::apply_layout_by_user_tag(Self, UInt64, @math.Rect, content_size? : @math.Size, first_baseline? : Double?, shaped_text? : @primitive.ShapedTextId) -> Bool
 pub fn SceneGraph::bind_children_list(Self, @math.SceneNodeId, @list.RxList[@math.SceneNodeId], scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
 pub fn SceneGraph::bind_local_transform(Self, @math.SceneNodeId, () -> @math.Transform2D, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
+pub fn SceneGraph::bind_plane(Self, @math.SceneNodeId, () -> Int32?, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
 pub fn SceneGraph::bind_rect(Self, @math.SceneNodeId, () -> @math.Rect, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
 pub fn SceneGraph::bind_scroll_offset(Self, @math.SceneNodeId, () -> @math.Vec2, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
 pub fn SceneGraph::bind_transform_origin(Self, @math.SceneNodeId, () -> @math.Vec2, scheduler? : &@core.Scheduler, scope? : @core.OwnerScope) -> Bool
@@ -61,12 +63,15 @@ pub fn SceneGraph::children_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Re
 pub fn SceneGraph::children_in_paint_order(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
 pub fn SceneGraph::contains(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::content_size(Self, @math.SceneNodeId) -> @math.Size?
-pub fn SceneGraph::create_node(Self, visual? : @primitive.NodeVisual, rect? : @math.Rect, local_transform? : @math.Transform2D, transform_origin? : @math.Vec2, scroll_offset? : @math.Vec2, visible? : Bool, z_index? : Int32, scope? : @core.OwnerScope) -> @math.SceneNodeId
+pub fn SceneGraph::create_node(Self, visual? : @primitive.NodeVisual, rect? : @math.Rect, local_transform? : @math.Transform2D, transform_origin? : @math.Vec2, scroll_offset? : @math.Vec2, visible? : Bool, z_index? : Int32, plane? : Int32?, scope? : @core.OwnerScope) -> @math.SceneNodeId
 pub fn SceneGraph::diagnostics(Self) -> RetainedDiagnostics
 pub fn SceneGraph::dispose(Self) -> Unit
 pub fn SceneGraph::drain_retired_shaped_texts(Self) -> Array[@primitive.ShapedTextId]
+pub fn SceneGraph::effective_plane(Self, @math.SceneNodeId) -> Int32?
 pub fn SceneGraph::first_baseline(Self, @math.SceneNodeId) -> Double?
 pub fn SceneGraph::flush_frame(Self, viewport? : @math.Rect) -> Array[@math.Rect]
+pub fn SceneGraph::flush_frame_by_plane(Self, viewport? : @math.Rect) -> Map[Int32, Array[@math.Rect]]
+pub fn SceneGraph::has_dirty_plane(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::insert_child(Self, @math.SceneNodeId, Int32, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::is_dirty(Self) -> Bool
 pub fn SceneGraph::is_effectively_visible(Self, @math.SceneNodeId) -> Bool
@@ -75,9 +80,11 @@ pub fn SceneGraph::local_to_world_point(Self, @math.SceneNodeId, @math.Vec2) -> 
 pub fn SceneGraph::local_to_world_rect(Self, @math.SceneNodeId, @math.Rect) -> @math.Rect?
 pub fn SceneGraph::local_transform(Self, @math.SceneNodeId) -> @math.Transform2D?
 pub fn SceneGraph::mark_full_viewport_dirty(Self) -> Unit
+pub fn SceneGraph::mark_plane_full_viewport_dirty(Self, Int32) -> Unit
 pub fn SceneGraph::new(@core.Runtime, damage_config? : @spatial.DamageConfig) -> Self
 pub fn SceneGraph::parent(Self, @math.SceneNodeId) -> @math.SceneNodeId?
 pub fn SceneGraph::path_from_root(Self, @math.SceneNodeId) -> Array[@math.SceneNodeId]
+pub fn SceneGraph::plane_override(Self, @math.SceneNodeId) -> Int32?
 pub fn SceneGraph::query_point(Self, @math.Vec2) -> Array[@math.SceneNodeId]
 pub fn SceneGraph::query_point_each(Self, @math.Vec2, (@math.SceneNodeId) -> Unit) -> Unit
 pub fn SceneGraph::query_rect(Self, @math.Rect) -> Array[@math.SceneNodeId]
@@ -95,6 +102,7 @@ pub fn SceneGraph::self_clip_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
 pub fn SceneGraph::set_content_size(Self, @math.SceneNodeId, @math.Size) -> Bool
 pub fn SceneGraph::set_first_baseline(Self, @math.SceneNodeId, Double?) -> Bool
 pub fn SceneGraph::set_local_transform(Self, @math.SceneNodeId, @math.Transform2D) -> Bool
+pub fn SceneGraph::set_plane(Self, @math.SceneNodeId, Int32?) -> Bool
 pub fn SceneGraph::set_rect(Self, @math.SceneNodeId, @math.Rect) -> Bool
 pub fn SceneGraph::set_scroll_offset(Self, @math.SceneNodeId, @math.Vec2) -> Bool
 pub fn SceneGraph::set_shaped_text(Self, @math.SceneNodeId, @primitive.ShapedTextId) -> Bool
@@ -105,10 +113,12 @@ pub fn SceneGraph::set_z_index(Self, @math.SceneNodeId, Int32) -> Bool
 pub fn SceneGraph::shaped_text(Self, @math.SceneNodeId) -> @primitive.ShapedTextId?
 pub fn SceneGraph::size(Self, @math.SceneNodeId) -> @math.Size?
 pub fn SceneGraph::spatial_index_count(Self) -> Int32
+pub fn SceneGraph::subtree_may_contain_plane(Self, @math.SceneNodeId, Int32) -> Bool
 pub fn SceneGraph::subtree_world_aabb(Self, @math.SceneNodeId) -> @math.Rect?
 pub fn SceneGraph::transform_origin(Self, @math.SceneNodeId) -> @math.Vec2?
 pub fn SceneGraph::unbind_children_list(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::unbind_local_transform(Self, @math.SceneNodeId) -> Bool
+pub fn SceneGraph::unbind_plane(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::unbind_rect(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::unbind_scroll_offset(Self, @math.SceneNodeId) -> Bool
 pub fn SceneGraph::unbind_transform_origin(Self, @math.SceneNodeId) -> Bool

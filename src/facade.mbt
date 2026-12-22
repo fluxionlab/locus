@@ -47,7 +47,12 @@ pub using @primitive {
 pub using @spatial {type DamageConfig, type DamageTracker, type SpatialIndex}
 
 ///|
-pub using @scene {type LayoutUpdate, type RetainedDiagnostics, type SceneGraph}
+pub using @scene {
+  type LayoutUpdate,
+  type RetainedDiagnostics,
+  type SceneGraph,
+  BASE_PLANE,
+}
 
 ///|
 pub using @input {
@@ -66,9 +71,21 @@ pub using @input {
   type RouterDiagnostics,
   hit_test,
   hit_test_all,
+  hit_test_all_subtree,
+  hit_test_plane,
+  hit_test_plane_all,
+  hit_test_plane_with_stats,
+  hit_test_plane_xy,
+  hit_test_plane_xy_all,
+  hit_test_plane_xy_with_stats,
+  hit_test_subtree,
+  hit_test_subtree_with_stats,
+  hit_test_subtree_xy,
+  hit_test_subtree_xy_with_stats,
   hit_test_with_stats,
   hit_test_xy,
   hit_test_xy_all,
+  hit_test_xy_all_subtree,
   hit_test_xy_with_stats,
 }
 
@@ -85,7 +102,9 @@ pub using @display_list {
   type WireHeader,
   type WireRecordSpan,
   build_display_list,
+  build_display_list_for_plane,
   build_display_list_with_stats,
+  build_display_list_with_stats_for_plane,
   decode_frame,
   decode_frame_view,
   encode_frame,

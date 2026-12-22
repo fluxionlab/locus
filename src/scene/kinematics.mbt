@@ -33,6 +33,84 @@ fn intersect_opt_rect(a : @math.Rect?, b : @math.Rect?) -> @math.Rect? {
 }
 
 ///|
+fn SceneGraph::plane_tracker(
+  self : SceneGraph,
+  plane : Int32,
+) -> @spatial.DamageTracker {
+  match self.plane_damages.get(plane) {
+    Some(tracker) => tracker
+    None => {
+      let tracker = @spatial.DamageTracker::new(config=self.damage_config)
+      self.plane_damages.set(plane, tracker)
+      tracker
+    }
+  }
+}
+
+///|
+fn SceneGraph::record_plane_dirty_rect(
+  self : SceneGraph,
+  plane : Int32,
+  rect : @math.Rect,
+) -> Unit {
+  if !rect.is_empty() {
+    self.plane_tracker(plane).record_dirty_rect(rect)
+  }
+}
+
+///|
+fn SceneGraph::record_plane_removal(
+  self : SceneGraph,
+  plane : Int32,
+  old_aabb : @math.Rect,
+) -> Unit {
+  if !old_aabb.is_empty() {
+    self.plane_tracker(plane).record_removal(old_aabb)
+  }
+}
+
+///|
+fn SceneGraph::or_plane_mask_up(
+  self : SceneGraph,
+  start : @math.SceneNodeId,
+  bits : UInt64,
+) -> Unit {
+  let mut cur = start
+  while cur.is_valid() {
+    match self.arena.get(cur) {
+      None => break
+      Some(slot) => {
+        let next_mask = slot.subtree_plane_mask | bits
+        if next_mask == slot.subtree_plane_mask {
+          break
+        }
+        slot.subtree_plane_mask = next_mask
+        cur = slot.parent
+      }
+    }
+  }
+}
+
+///|
+fn SceneGraph::live_effective_plane_unchecked(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32 {
+  let mut cur = id
+  while cur.is_valid() {
+    match self.arena.get(cur) {
+      None => break
+      Some(slot) =>
+        match slot.plane_override {
+          Some(p) => return p
+          None => cur = slot.parent
+        }
+    }
+  }
+  BASE_PLANE
+}
+
+///|
 fn SceneGraph::mark_dirty(
   self : SceneGraph,
   id : @math.SceneNodeId,
@@ -41,12 +119,30 @@ fn SceneGraph::mark_dirty(
   match self.arena.get(id) {
     None => ()
     Some(slot) => {
+      if (flags & DIRTY_PLANE) != 0 && (slot.dirty_flags & DIRTY_PLANE) == 0 {
+        self.dirty_plane_count = self.dirty_plane_count + 1
+      }
       slot.dirty_flags = slot.dirty_flags | flags
       if !slot.in_dirty_queue {
         slot.in_dirty_queue = true
         self.dirty_nodes.push(id)
       }
     }
+  }
+}
+
+///|
+fn SceneGraph::enqueue_subtree_planes(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Unit {
+  match self.arena.get(id) {
+    None => ()
+    Some(slot) =>
+      if (slot.dirty_flags & DIRTY_SUBTREE_PLANES) == 0 {
+        slot.dirty_flags = slot.dirty_flags | DIRTY_SUBTREE_PLANES
+        self.dirty_subtree_planes_ancestors.push(id)
+      }
   }
 }
 
@@ -229,6 +325,68 @@ pub fn SceneGraph::world_children_transform(
       } else {
         self.evaluate_live_transforms(id).map(pair => pair.1)
       }
+  }
+}
+
+///|
+/// Returns `id`'s effective render plane (resolving inheritance from ancestors
+/// and falling back to `BASE_PLANE`), or `None` if `id` is invalid.
+///
+/// Reads the cached value in `O(1)` when clean; when uncommitted plane or
+/// detach mutations exist, evaluates live along the `O(depth)` ancestor chain.
+pub fn SceneGraph::effective_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32? {
+  match self.arena.get(id) {
+    None => None
+    Some(slot) =>
+      if self.dirty_plane_count == 0 &&
+        self.pending_detached.is_empty() &&
+        slot.synced {
+        Some(slot.effective_plane)
+      } else {
+        Some(self.live_effective_plane_unchecked(id))
+      }
+  }
+}
+
+///|
+/// Returns `true` if `id` or any descendant in its subtree may belong to
+/// `plane`. Guaranteed zero false negatives in both clean and dirty states;
+/// skips unrelated subtrees in `O(1)` via the 64-bit `subtree_plane_mask`.
+pub fn SceneGraph::subtree_may_contain_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  plane : Int32,
+) -> Bool {
+  match self.arena.get(id) {
+    None => false
+    Some(slot) => {
+      let bit = plane_bit(plane)
+      if (slot.subtree_plane_mask & bit) != 0UL {
+        true
+      } else if self.dirty_plane_count == 0 &&
+        self.pending_detached.is_empty() &&
+        slot.synced {
+        false
+      } else {
+        self.live_effective_plane_unchecked(id) == plane
+      }
+    }
+  }
+}
+
+///|
+/// Returns `true` if `id` has an uncommitted `DIRTY_PLANE` mutation waiting
+/// for frame commit.
+pub fn SceneGraph::has_dirty_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Bool {
+  match self.arena.get(id) {
+    None => false
+    Some(slot) => (slot.dirty_flags & DIRTY_PLANE) != 0
   }
 }
 
@@ -418,12 +576,19 @@ fn SceneGraph::clear_detached_subtree(
           None => ()
           Some(slot) => {
             if !slot.rendered_world_aabb.is_empty() {
-              self.damage.record_removal(slot.rendered_world_aabb)
+              self.record_plane_removal(
+                slot.committed_plane,
+                slot.rendered_world_aabb,
+              )
               slot.rendered_world_aabb = @math.Rect::empty()
             }
+            slot.committed_plane = slot.effective_plane
             ignore(self.spatial.remove(cur))
             slot.subtree_world_aabb = @math.Rect::empty()
             slot.effective_visible = false
+            if (slot.dirty_flags & DIRTY_PLANE) != 0 {
+              self.dirty_plane_count = self.dirty_plane_count - 1
+            }
             slot.dirty_flags = DIRTY_NONE
             slot.in_dirty_queue = false
             slot.in_pending_detached = false
@@ -439,22 +604,71 @@ fn SceneGraph::clear_detached_subtree(
 }
 
 ///|
+fn SceneGraph::record_subtree_damage_by_plane(
+  self : SceneGraph,
+  root_id : @math.SceneNodeId,
+  use_committed_plane : Bool,
+) -> Unit {
+  let slot = match self.arena.get(root_id) {
+    None => return
+    Some(s) => s
+  }
+  if slot.subtree_world_aabb.is_empty() {
+    return
+  }
+  match single_non_overflow_plane(slot.subtree_plane_mask) {
+    Some(p) => self.record_plane_dirty_rect(p, slot.subtree_world_aabb)
+    None => {
+      let stack : Array[@math.SceneNodeId] = [root_id]
+      while !stack.is_empty() {
+        match stack.pop() {
+          None => break
+          Some(cur) =>
+            match self.arena.get(cur) {
+              None => ()
+              Some(nslot) => {
+                if !nslot.rendered_world_aabb.is_empty() {
+                  let plane = if use_committed_plane {
+                    nslot.committed_plane
+                  } else {
+                    nslot.effective_plane
+                  }
+                  self.record_plane_dirty_rect(plane, nslot.rendered_world_aabb)
+                }
+                for i = 0; i < nslot.children.length(); i = i + 1 {
+                  stack.push(nslot.children[i])
+                }
+              }
+            }
+        }
+      }
+    }
+  }
+}
+
+///|
 fn SceneGraph::flush_subtree(
   self : SceneGraph,
   id : @math.SceneNodeId,
   parent_w_children : @math.Transform2D,
   parent_effective_visible : Bool,
   parent_children_clip : @math.Rect?,
+  parent_effective_plane : Int32,
   force_transform : Bool,
   force_clip : Bool,
   force_visible : Bool,
+  force_plane : Bool,
 ) -> Unit {
   let slot = match self.arena.get(id) {
     None => return
     Some(s) => s
   }
   let flags = slot.dirty_flags
-  slot.dirty_flags = flags & (DIRTY_SUBTREE_BOUNDS | DIRTY_SUBTREE_SHRINK)
+  if (flags & DIRTY_PLANE) != 0 {
+    self.dirty_plane_count = self.dirty_plane_count - 1
+  }
+  slot.dirty_flags = flags &
+    (DIRTY_SUBTREE_BOUNDS | DIRTY_SUBTREE_SHRINK | DIRTY_SUBTREE_PLANES)
   let was_synced = slot.synced
   let need_self_transform = !was_synced ||
     force_transform ||
@@ -469,6 +683,7 @@ fn SceneGraph::flush_subtree(
     force_visible ||
     (flags & DIRTY_VISIBLE) != 0
   let need_visual = (flags & DIRTY_VISUAL) != 0
+  let need_plane = !was_synced || force_plane || (flags & DIRTY_PLANE) != 0
 
   if need_self_transform || need_children_transform || need_clip || need_visible {
     self.last_recomputed_nodes = self.last_recomputed_nodes + 1
@@ -527,26 +742,77 @@ fn SceneGraph::flush_subtree(
     }
   }
 
+  let mut child_force_plane = false
+  if need_plane {
+    let old_eff_plane = slot.effective_plane
+    let new_eff_plane = match slot.plane_override {
+      Some(p) => p
+      None => parent_effective_plane
+    }
+    slot.effective_plane = new_eff_plane
+    if !was_synced || new_eff_plane != old_eff_plane {
+      child_force_plane = true
+    }
+    if !was_synced ||
+      new_eff_plane != old_eff_plane ||
+      (flags & DIRTY_PLANE) != 0 {
+      self.enqueue_subtree_planes(id)
+    }
+  }
+
   slot.synced = true
 
-  if need_self_transform || need_clip || need_visible || need_visual {
+  let old_committed_plane = slot.committed_plane
+  let new_eff_plane = slot.effective_plane
+  let plane_changed = old_committed_plane != new_eff_plane
+
+  if need_self_transform ||
+    need_clip ||
+    need_visible ||
+    need_visual ||
+    plane_changed {
     let old_rendered = slot.rendered_world_aabb
-    let new_rendered = if !slot.effective_visible {
-      @math.Rect::empty()
-    } else {
-      let local_ink = slot.visual.local_ink_bounds(slot.rect.size())
-      if local_ink.is_empty() {
+    let new_rendered = if need_self_transform ||
+      need_clip ||
+      need_visible ||
+      need_visual {
+      if !slot.effective_visible {
         @math.Rect::empty()
       } else {
-        let world_ink = slot.world_self.transform_rect_aabb(local_ink)
-        match slot.ancestor_clip_world_aabb {
-          None => world_ink
-          Some(clip_r) => world_ink.intersection(clip_r)
+        let local_ink = slot.visual.local_ink_bounds(slot.rect.size())
+        if local_ink.is_empty() {
+          @math.Rect::empty()
+        } else {
+          let world_ink = slot.world_self.transform_rect_aabb(local_ink)
+          match slot.ancestor_clip_world_aabb {
+            None => world_ink
+            Some(clip_r) => world_ink.intersection(clip_r)
+          }
         }
       }
+    } else {
+      old_rendered
     }
-    if new_rendered != old_rendered {
-      self.damage.record_transition(Some(old_rendered), Some(new_rendered))
+    if plane_changed {
+      self.record_plane_removal(old_committed_plane, old_rendered)
+      self.record_plane_dirty_rect(new_eff_plane, new_rendered)
+      slot.committed_plane = new_eff_plane
+      if new_rendered != old_rendered {
+        slot.rendered_world_aabb = new_rendered
+        if new_rendered.is_empty() {
+          ignore(self.spatial.remove(id))
+        } else {
+          ignore(self.spatial.upsert(id, new_rendered))
+        }
+        if old_rendered.is_empty() || new_rendered.contains_rect(old_rendered) {
+          self.enqueue_subtree_expand(id, new_rendered)
+        } else {
+          self.enqueue_subtree_shrink(id)
+        }
+      }
+    } else if new_rendered != old_rendered {
+      self.record_plane_removal(old_committed_plane, old_rendered)
+      self.record_plane_dirty_rect(new_eff_plane, new_rendered)
       slot.rendered_world_aabb = new_rendered
       if new_rendered.is_empty() {
         ignore(self.spatial.remove(id))
@@ -558,24 +824,31 @@ fn SceneGraph::flush_subtree(
       } else {
         self.enqueue_subtree_shrink(id)
       }
-    } else if !new_rendered.is_empty() && (need_visual || self_transform_changed) {
-      self.damage.record_dirty_rect(new_rendered)
+    } else if !new_rendered.is_empty() &&
+      (need_visual || self_transform_changed) {
+      self.record_plane_dirty_rect(new_eff_plane, new_rendered)
     }
   }
 
-  if child_force_transform || child_force_clip || child_force_visible {
+  if child_force_transform ||
+    child_force_clip ||
+    child_force_visible ||
+    child_force_plane {
     let w_children = slot.world_children
     let eff_vis = slot.effective_visible
     let c_clip = slot.children_clip_world_aabb
+    let eff_plane = slot.effective_plane
     for i = 0; i < slot.children.length(); i = i + 1 {
       self.flush_subtree(
         slot.children[i],
         w_children,
         eff_vis,
         c_clip,
+        eff_plane,
         child_force_transform,
         child_force_clip,
         child_force_visible,
+        child_force_plane,
       )
     }
   }
@@ -594,24 +867,14 @@ fn push_into_depth_bucket(
 }
 
 ///|
-/// Incrementally commits all pending scene mutations in `O(|Δ_scene|)` time:
-///
-/// 1. Processes `pending_detached` subtrees (emitting removal tombstones and
-///    clearing latched bounds if still detached from `root()`).
-/// 2. Cascades world transforms, clips, visibility, and latched
-///    `rendered_world_aabb` across maximal dirty subtrees, updating
-///    `SpatialIndex` and `DamageTracker`.
-/// 3. Emits pre-update and post-update `subtree_world_aabb` damage for
-///    group-compositing (`opacity`/`blend_mode`), stacking-order (`z_index` /
-///    sibling reorder), and active-children clip-shape changes, while refreshing
-///    `subtree_world_aabb` bottom-up (with exact child scans on shrink/detach
-///    and `O(1)` union on monotonic expansion).
-/// 4. Flushes and returns bounded coalesced damage rectangles (clipped to
-///    `viewport` when provided). Static frames strictly return `[]`.
-pub fn SceneGraph::flush_frame(
+/// Incrementally commits all pending scene mutations in `O(|Δ_scene|)` time
+/// and returns bounded coalesced damage rectangles partitioned by render plane
+/// (ascending plane IDs, omitting planes with empty damage; static frames
+/// strictly return an empty `Map`).
+pub fn SceneGraph::flush_frame_by_plane(
   self : SceneGraph,
   viewport? : @math.Rect,
-) -> Array[@math.Rect] {
+) -> Map[Int32, Array[@math.Rect]] {
   self.last_recomputed_nodes = 0
 
   // Step 1: Process detached subtrees.
@@ -648,6 +911,9 @@ pub fn SceneGraph::flush_frame(
             !slot.subtree_world_aabb.is_empty() {
             self.clear_detached_subtree(id)
           } else {
+            if (slot.dirty_flags & DIRTY_PLANE) != 0 {
+              self.dirty_plane_count = self.dirty_plane_count - 1
+            }
             slot.dirty_flags = DIRTY_NONE
             slot.pending_expand_aabb = @math.Rect::empty()
           }
@@ -658,13 +924,24 @@ pub fn SceneGraph::flush_frame(
             subtree_damage_nodes.push(id)
           }
           slot.dirty_flags = flags &
-            (DIRTY_KINEMATIC_MASK | DIRTY_SUBTREE_BOUNDS | DIRTY_SUBTREE_SHRINK)
+            (
+              DIRTY_KINEMATIC_MASK |
+              DIRTY_SUBTREE_BOUNDS |
+              DIRTY_SUBTREE_SHRINK |
+              DIRTY_SUBTREE_PLANES
+            )
           if (slot.dirty_flags & DIRTY_KINEMATIC_MASK) != 0 {
             push_into_depth_bucket(dirty_buckets, d, id)
           }
         }
       }
     }
+  }
+
+  // Record pre-update subtree damage BEFORE Step 2 mutates rendered bounds and
+  // committed planes on descendants.
+  for i = 0; i < subtree_damage_nodes.length(); i = i + 1 {
+    self.record_subtree_damage_by_plane(subtree_damage_nodes[i], true)
   }
 
   for d = 0; d < dirty_buckets.length(); d = d + 1 {
@@ -681,6 +958,8 @@ pub fn SceneGraph::flush_frame(
                 @math.Transform2D::identity(),
                 true,
                 None,
+                BASE_PLANE,
+                false,
                 false,
                 false,
                 false,
@@ -694,6 +973,8 @@ pub fn SceneGraph::flush_frame(
                     pslot.world_children,
                     pslot.effective_visible,
                     pslot.children_clip_world_aabb,
+                    pslot.effective_plane,
+                    false,
                     false,
                     false,
                     false,
@@ -705,19 +986,7 @@ pub fn SceneGraph::flush_frame(
     }
   }
 
-  // Step 3a: Record pre-update subtree damage for composite/order/clip nodes.
-  for i = 0; i < subtree_damage_nodes.length(); i = i + 1 {
-    let id = subtree_damage_nodes[i]
-    match self.arena.get(id) {
-      Some(slot) =>
-        if !slot.subtree_world_aabb.is_empty() {
-          self.damage.record_dirty_rect(slot.subtree_world_aabb)
-        }
-      None => ()
-    }
-  }
-
-  // Step 3b: Bottom-up subtree_world_aabb refresh (deepest first).
+  // Step 3a: Bottom-up subtree_world_aabb refresh (deepest first).
   let raw_sub = self.dirty_subtree_bounds_ancestors
   self.dirty_subtree_bounds_ancestors = []
   let sub_buckets : Array[Array[@math.SceneNodeId]] = []
@@ -800,40 +1069,194 @@ pub fn SceneGraph::flush_frame(
     d = d - 1
   }
 
-  // Step 3c: Record post-update subtree damage for composite/order/clip nodes.
-  for i = 0; i < subtree_damage_nodes.length(); i = i + 1 {
-    let id = subtree_damage_nodes[i]
+  // Step 3b: Bottom-up subtree_plane_mask refresh (independent of AABB changes).
+  let raw_sub_planes = self.dirty_subtree_planes_ancestors
+  self.dirty_subtree_planes_ancestors = []
+  let sub_plane_buckets : Array[Array[@math.SceneNodeId]] = []
+  for i = 0; i < raw_sub_planes.length(); i = i + 1 {
+    let id = raw_sub_planes[i]
     match self.arena.get(id) {
-      Some(slot) =>
-        if !slot.subtree_world_aabb.is_empty() {
-          self.damage.record_dirty_rect(slot.subtree_world_aabb)
-        }
       None => ()
+      Some(slot) => {
+        let pd = self.depth_if_in_root_tree(id)
+        if pd < 0 {
+          slot.dirty_flags = slot.dirty_flags & DIRTY_SUBTREE_PLANES.lnot()
+        } else {
+          push_into_depth_bucket(sub_plane_buckets, pd, id)
+        }
+      }
     }
   }
 
-  // Step 4: Flush bounded coalesced damage rectangles.
+  let mut dp = sub_plane_buckets.length() - 1
+  while dp >= 0 {
+    let bucket = sub_plane_buckets[dp]
+    for i = 0; i < bucket.length(); i = i + 1 {
+      let id = bucket[i]
+      match self.arena.get(id) {
+        None => ()
+        Some(slot) => {
+          slot.dirty_flags = slot.dirty_flags & DIRTY_SUBTREE_PLANES.lnot()
+          let old_mask = slot.subtree_plane_mask
+          let mut new_mask = plane_bit(slot.effective_plane)
+          for j = 0; j < slot.children.length(); j = j + 1 {
+            match self.arena.get(slot.children[j]) {
+              Some(cslot) => new_mask = new_mask | cslot.subtree_plane_mask
+              None => ()
+            }
+          }
+          if new_mask != old_mask {
+            slot.subtree_plane_mask = new_mask
+            if dp > 0 && slot.parent.is_valid() {
+              match self.arena.get(slot.parent) {
+                None => ()
+                Some(pslot) =>
+                  if (pslot.dirty_flags & DIRTY_SUBTREE_PLANES) == 0 {
+                    pslot.dirty_flags = pslot.dirty_flags | DIRTY_SUBTREE_PLANES
+                    sub_plane_buckets[dp - 1].push(slot.parent)
+                  }
+              }
+            }
+          }
+        }
+      }
+    }
+    dp = dp - 1
+  }
+
+  // Step 3c: Record post-update subtree damage for composite/order/clip nodes.
+  for i = 0; i < subtree_damage_nodes.length(); i = i + 1 {
+    self.record_subtree_damage_by_plane(subtree_damage_nodes[i], false)
+  }
+
+  // Step 4: Expand full_viewport_all_planes across all active planes and flush.
+  if self.full_viewport_all_planes {
+    self.full_viewport_all_planes = false
+    self.plane_tracker(BASE_PLANE).mark_full_viewport()
+    self.plane_damages.each(fn(_plane, tracker) { tracker.mark_full_viewport() })
+    match self.arena.get(self.root_id) {
+      None => ()
+      Some(root_slot) => {
+        let root_mask = root_slot.subtree_plane_mask
+        for bit_idx = 0; bit_idx < 63; bit_idx = bit_idx + 1 {
+          if (root_mask & (1UL << bit_idx)) != 0UL {
+            self.plane_tracker(bit_idx).mark_full_viewport()
+          }
+        }
+        if (root_mask & PLANE_MASK_OVERFLOW) != 0UL {
+          let stack : Array[@math.SceneNodeId] = [self.root_id]
+          while !stack.is_empty() {
+            match stack.pop() {
+              None => break
+              Some(cur) =>
+                match self.arena.get(cur) {
+                  None => ()
+                  Some(slot) =>
+                    if (slot.subtree_plane_mask & PLANE_MASK_OVERFLOW) != 0UL {
+                      let p = slot.effective_plane
+                      if p < 0 || p >= 63 {
+                        self.plane_tracker(p).mark_full_viewport()
+                      }
+                      for i = 0; i < slot.children.length(); i = i + 1 {
+                        stack.push(slot.children[i])
+                      }
+                    }
+                }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let result : Map[Int32, Array[@math.Rect]] = Map([])
+  if !self.plane_damages.is_empty() {
+    let planes = self.plane_damages.keys().to_array()
+    planes.sort()
+    for i = 0; i < planes.length(); i = i + 1 {
+      let plane = planes[i]
+      match self.plane_damages.get(plane) {
+        None => ()
+        Some(tracker) => {
+          let rects = match viewport {
+            Some(vp) => tracker.flush(viewport=vp)
+            None => tracker.flush()
+          }
+          if !rects.is_empty() {
+            result.set(plane, rects)
+          }
+        }
+      }
+    }
+    self.plane_damages.clear()
+  }
+  result
+}
+
+///|
+/// Incrementally commits all pending scene mutations in `O(|Δ_scene|)` time
+/// and returns bounded coalesced damage rectangles merged across all planes
+/// (clipped to `viewport` when provided). Static frames strictly return `[]`.
+pub fn SceneGraph::flush_frame(
+  self : SceneGraph,
+  viewport? : @math.Rect,
+) -> Array[@math.Rect] {
+  let by_plane = self.flush_frame_by_plane(viewport?)
+  if by_plane.is_empty() {
+    return []
+  }
+  if by_plane.length() == 1 {
+    let mut single : Array[@math.Rect] = []
+    by_plane.each(fn(_plane, rects) { single = rects })
+    return single
+  }
+  let merged = @spatial.DamageTracker::new(config=self.damage_config)
+  by_plane.each(fn(_plane, rects) {
+    for i = 0; i < rects.length(); i = i + 1 {
+      merged.record_dirty_rect(rects[i])
+    }
+  })
   match viewport {
-    Some(vp) => self.damage.flush(viewport=vp)
-    None => self.damage.flush()
+    Some(vp) => merged.flush(viewport=vp)
+    None => merged.flush()
   }
 }
 
 ///|
-/// Marks the full viewport dirty for the next `flush_frame`.
+/// Marks the full viewport dirty for all active planes (at minimum `BASE_PLANE`
+/// plus all planes with live nodes or pending damage) on the next flush.
 pub fn SceneGraph::mark_full_viewport_dirty(self : SceneGraph) -> Unit {
-  self.damage.mark_full_viewport()
+  self.full_viewport_all_planes = true
+}
+
+///|
+/// Marks the full viewport dirty for `plane` only on the next flush, even if
+/// `plane` currently has no live nodes or was just emptied.
+pub fn SceneGraph::mark_plane_full_viewport_dirty(
+  self : SceneGraph,
+  plane : Int32,
+) -> Unit {
+  self.plane_tracker(plane).mark_full_viewport()
 }
 
 ///|
 /// Returns `true` when there are uncommitted scene mutations or pending damage
-/// waiting for `flush_frame`.
+/// waiting for `flush_frame` / `flush_frame_by_plane`.
 pub fn SceneGraph::is_dirty(self : SceneGraph) -> Bool {
-  !self.dirty_nodes.is_empty() ||
-  !self.dirty_subtree_bounds_ancestors.is_empty() ||
-  !self.pending_detached.is_empty() ||
-  !self.damage.is_empty() ||
-  self.damage.is_full_viewport()
+  if !self.dirty_nodes.is_empty() ||
+    !self.dirty_subtree_bounds_ancestors.is_empty() ||
+    !self.dirty_subtree_planes_ancestors.is_empty() ||
+    !self.pending_detached.is_empty() ||
+    self.full_viewport_all_planes {
+    return true
+  }
+  let mut has_plane_damage = false
+  self.plane_damages.each(fn(_plane, tracker) {
+    if !tracker.is_empty() || tracker.is_full_viewport() {
+      has_plane_damage = true
+    }
+  })
+  has_plane_damage
 }
 
 ///|
