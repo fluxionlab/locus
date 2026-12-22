@@ -12,6 +12,8 @@ import {
 }
 
 // Values
+pub const BASE_PLANE : Int32 = 0
+
 pub const WIRE_ALIGNMENT : Int32 = 8
 
 pub const WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
@@ -26,7 +28,11 @@ pub const WIRE_VERSION : Int32 = 1
 
 pub fn build_display_list(@scene.SceneGraph, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> @display_list.DisplayFrame
 
+pub fn build_display_list_for_plane(@scene.SceneGraph, Int32, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> @display_list.DisplayFrame
+
 pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
+
+pub fn build_display_list_with_stats_for_plane(@scene.SceneGraph, Int32, Array[@math.Rect], config? : @display_list.DisplayListConfig) -> (@display_list.DisplayFrame, @display_list.BuildStats)
 
 pub fn decode_frame(Bytes) -> Result[@display_list.DisplayFrame, @display_list.WireError]
 
@@ -38,11 +44,35 @@ pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions)
 
 pub fn hit_test_all(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
 
+pub fn hit_test_all_subtree(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_plane(@scene.SceneGraph, Int32, @math.Vec2, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_plane_all(@scene.SceneGraph, Int32, @math.Vec2, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_plane_with_stats(@scene.SceneGraph, Int32, @math.Vec2, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
+pub fn hit_test_plane_xy(@scene.SceneGraph, Int32, Double, Double, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_plane_xy_all(@scene.SceneGraph, Int32, Double, Double, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_plane_xy_with_stats(@scene.SceneGraph, Int32, Double, Double, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
+pub fn hit_test_subtree(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_subtree_with_stats(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
+pub fn hit_test_subtree_xy(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : @input.HitTestOptions) -> @input.HitTestResult?
+
+pub fn hit_test_subtree_xy_with_stats(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
+
 pub fn hit_test_with_stats(@scene.SceneGraph, @math.Vec2, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
 
 pub fn hit_test_xy(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> @input.HitTestResult?
 
 pub fn hit_test_xy_all(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
+
+pub fn hit_test_xy_all_subtree(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : @input.HitTestOptions) -> Array[@input.HitTestResult]
 
 pub fn hit_test_xy_with_stats(@scene.SceneGraph, Double, Double, options? : @input.HitTestOptions) -> (@input.HitTestResult?, Int32)
 

@@ -13,11 +13,35 @@ pub fn hit_test(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> Hit
 
 pub fn hit_test_all(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> Array[HitTestResult]
 
+pub fn hit_test_all_subtree(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_plane(@scene.SceneGraph, Int32, @math.Vec2, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_plane_all(@scene.SceneGraph, Int32, @math.Vec2, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_plane_with_stats(@scene.SceneGraph, Int32, @math.Vec2, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+pub fn hit_test_plane_xy(@scene.SceneGraph, Int32, Double, Double, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_plane_xy_all(@scene.SceneGraph, Int32, Double, Double, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_plane_xy_with_stats(@scene.SceneGraph, Int32, Double, Double, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+pub fn hit_test_subtree(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_subtree_with_stats(@scene.SceneGraph, @math.SceneNodeId, @math.Vec2, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
+pub fn hit_test_subtree_xy(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : HitTestOptions) -> HitTestResult?
+
+pub fn hit_test_subtree_xy_with_stats(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : HitTestOptions) -> (HitTestResult?, Int32)
+
 pub fn hit_test_with_stats(@scene.SceneGraph, @math.Vec2, options? : HitTestOptions) -> (HitTestResult?, Int32)
 
 pub fn hit_test_xy(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> HitTestResult?
 
 pub fn hit_test_xy_all(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> Array[HitTestResult]
+
+pub fn hit_test_xy_all_subtree(@scene.SceneGraph, @math.SceneNodeId, Double, Double, options? : HitTestOptions) -> Array[HitTestResult]
 
 pub fn hit_test_xy_with_stats(@scene.SceneGraph, Double, Double, options? : HitTestOptions) -> (HitTestResult?, Int32)
 
@@ -44,10 +68,12 @@ pub struct HitTestOptions {
   // private fields
 }
 pub fn HitTestOptions::default() -> Self
-pub fn HitTestOptions::new(tolerance? : Double?, use_spatial_index? : Bool) -> Self
+pub fn HitTestOptions::new(tolerance? : Double?, use_spatial_index? : Bool, plane? : Int32?) -> Self
+pub fn HitTestOptions::plane(Self) -> Int32?
 pub fn HitTestOptions::spatial_pruned() -> Self
 pub fn HitTestOptions::tolerance(Self) -> Double?
 pub fn HitTestOptions::use_spatial_index(Self) -> Bool
+pub fn HitTestOptions::with_plane(Self, Int32?) -> Self
 pub fn HitTestOptions::with_spatial_index(Self, Bool) -> Self
 pub fn HitTestOptions::with_tolerance(Self, Double?) -> Self
 
