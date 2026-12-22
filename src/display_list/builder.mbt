@@ -246,9 +246,21 @@ fn visit_node(
   node : @math.SceneNodeId,
   effective_damage : Array[@math.Rect],
   snap_scale : Double?,
+  target_plane : Int32?,
+  ancestor_plane_dirty : Bool,
   ops : Array[RenderOp],
   stats : MutableBuildStats,
 ) -> Bool {
+  // O(1) render-plane pruning before reading visual or world bounds on
+  // unrelated subtrees; bypassed inside subtrees with uncommitted DIRTY_PLANE.
+  match target_plane {
+    Some(tp) =>
+      if !ancestor_plane_dirty && !scene.subtree_may_contain_plane(node, tp) {
+        stats.culled_subtrees = stats.culled_subtrees + 1
+        return false
+      }
+    None => ()
+  }
   // Unified gating across all nodes (including `scene.root()`):
   // visible, non-transparent, and intersecting subtree world AABB.
   let vis = match scene.visual(node) {
@@ -318,10 +330,25 @@ fn visit_node(
   }
 
   // Self visual renders in `W_self` space, before `self.clip` and without
-  // child `scroll_offset`.
-  let self_emitted = emit_self_visual(
-    scene, node, vis, rect, w_self, effective_damage, snap_scale, ops,
-  )
+  // child `scroll_offset`. When filtering by plane, emit self only if this
+  // node's effective plane matches `target_plane` while still maintaining
+  // ancestor transform/layer/clip/scroll state for descendants.
+  let matches_plane = match target_plane {
+    None => true
+    Some(tp) => scene.effective_plane(node) == Some(tp)
+  }
+  let self_emitted = if matches_plane {
+    emit_self_visual(
+      scene, node, vis, rect, w_self, effective_damage, snap_scale, ops,
+    )
+  } else {
+    false
+  }
+
+  let child_ancestor_plane_dirty = match target_plane {
+    None => false
+    Some(_) => ancestor_plane_dirty || scene.has_dirty_plane(node)
+  }
 
   // Children render inside `self.clip` (still in `W_self`) followed by the
   // child-only scroll translation `Translate(-scroll.x, -scroll.y)`.
@@ -357,6 +384,8 @@ fn visit_node(
               ordered_children[i],
               effective_damage,
               snap_scale,
+              target_plane,
+              child_ancestor_plane_dirty,
               ops,
               stats,
             ) {
@@ -411,6 +440,7 @@ pub fn build_display_list_with_stats(
     return (DisplayFrame::empty(), BuildStats::zero())
   }
   let snap_scale = config.pixel_snap_scale()
+  let target_plane = config.plane()
   let pixel_snapped = match snap_scale {
     Some(_) => true
     None => false
@@ -418,7 +448,16 @@ pub fn build_display_list_with_stats(
   let ops : Array[RenderOp] = []
   let stats : MutableBuildStats = { visited_nodes: 0, culled_subtrees: 0 }
   ignore(
-    visit_node(scene, scene.root(), effective_damage, snap_scale, ops, stats),
+    visit_node(
+      scene,
+      scene.root(),
+      effective_damage,
+      snap_scale,
+      target_plane,
+      false,
+      ops,
+      stats,
+    ),
   )
   let frame : DisplayFrame = {
     damage_rects: effective_damage,
@@ -441,4 +480,35 @@ pub fn build_display_list(
   config~ : DisplayListConfig = DisplayListConfig::default(),
 ) -> DisplayFrame {
   build_display_list_with_stats(scene, damage_rects, config~).0
+}
+
+///|
+/// Builds a damage-culled 2D state-stack display frame filtered to `plane`
+/// together with traversal diagnostics (`visited_nodes`, `culled_subtrees`).
+///
+/// Overrides any plane set on `config` with `Some(plane)` while preserving
+/// other options such as `pixel_snap_scale`.
+pub fn build_display_list_with_stats_for_plane(
+  scene : @scene.SceneGraph,
+  plane : Int32,
+  damage_rects : Array[@math.Rect],
+  config~ : DisplayListConfig = DisplayListConfig::default(),
+) -> (DisplayFrame, BuildStats) {
+  build_display_list_with_stats(
+    scene,
+    damage_rects,
+    config=config.with_plane(Some(plane)),
+  )
+}
+
+///|
+/// Convenience wrapper around `build_display_list_with_stats_for_plane`
+/// returning only the serializable `DisplayFrame`.
+pub fn build_display_list_for_plane(
+  scene : @scene.SceneGraph,
+  plane : Int32,
+  damage_rects : Array[@math.Rect],
+  config~ : DisplayListConfig = DisplayListConfig::default(),
+) -> DisplayFrame {
+  build_display_list_with_stats_for_plane(scene, plane, damage_rects, config~).0
 }

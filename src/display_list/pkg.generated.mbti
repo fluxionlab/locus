@@ -23,7 +23,11 @@ pub const WIRE_VERSION : Int32 = 1
 
 pub fn build_display_list(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> DisplayFrame
 
+pub fn build_display_list_for_plane(@scene.SceneGraph, Int32, Array[@math.Rect], config? : DisplayListConfig) -> DisplayFrame
+
 pub fn build_display_list_with_stats(@scene.SceneGraph, Array[@math.Rect], config? : DisplayListConfig) -> (DisplayFrame, BuildStats)
+
+pub fn build_display_list_with_stats_for_plane(@scene.SceneGraph, Int32, Array[@math.Rect], config? : DisplayListConfig) -> (DisplayFrame, BuildStats)
 
 pub fn decode_frame(Bytes) -> Result[DisplayFrame, WireError]
 
@@ -72,9 +76,11 @@ pub struct DisplayListConfig {
   // private fields
 }
 pub fn DisplayListConfig::default() -> Self
-pub fn DisplayListConfig::new(pixel_snap_scale? : Double?) -> Self
+pub fn DisplayListConfig::new(pixel_snap_scale? : Double?, plane? : Int32?) -> Self
 pub fn DisplayListConfig::pixel_snap_scale(Self) -> Double?
+pub fn DisplayListConfig::plane(Self) -> Int32?
 pub fn DisplayListConfig::with_pixel_snap(Double) -> Self
+pub fn DisplayListConfig::with_plane(Self, Int32?) -> Self
 
 #derive(Eq, @debug.Debug)
 pub enum RenderOp {

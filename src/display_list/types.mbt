@@ -260,12 +260,13 @@ pub fn RenderOp::draw_image(
 #derive(Eq, Debug)
 pub struct DisplayListConfig {
   priv pixel_snap_scale : Double?
+  priv plane : Int32?
 }
 
 ///|
-/// Default display-list configuration (no pixel-grid snapping).
+/// Default display-list configuration (no pixel-grid snapping, all render planes).
 pub fn DisplayListConfig::default() -> DisplayListConfig {
-  { pixel_snap_scale: None }
+  { pixel_snap_scale: None, plane: None }
 }
 
 ///|
@@ -273,15 +274,26 @@ pub fn DisplayListConfig::default() -> DisplayListConfig {
 /// `pixel_snap_scale` values to `None`.
 pub fn DisplayListConfig::new(
   pixel_snap_scale~ : Double? = None,
+  plane~ : Int32? = None,
 ) -> DisplayListConfig {
-  { pixel_snap_scale: sanitize_pixel_snap_scale(pixel_snap_scale) }
+  { pixel_snap_scale: sanitize_pixel_snap_scale(pixel_snap_scale), plane }
 }
 
 ///|
 /// Constructs a `DisplayListConfig` enabling cumulative edge pixel snapping at
 /// `scale` (non-finite or non-positive scales normalize to `None`).
 pub fn DisplayListConfig::with_pixel_snap(scale : Double) -> DisplayListConfig {
-  { pixel_snap_scale: sanitize_pixel_snap_scale(Some(scale)) }
+  { pixel_snap_scale: sanitize_pixel_snap_scale(Some(scale)), plane: None }
+}
+
+///|
+/// Returns a copy of `self` with its render plane filter set to `plane`
+/// (`None` renders all planes; `Some(p)` renders only nodes on plane `p`).
+pub fn DisplayListConfig::with_plane(
+  self : DisplayListConfig,
+  plane : Int32?,
+) -> DisplayListConfig {
+  { pixel_snap_scale: self.pixel_snap_scale, plane }
 }
 
 ///|
@@ -290,6 +302,12 @@ pub fn DisplayListConfig::pixel_snap_scale(
   self : DisplayListConfig,
 ) -> Double? {
   self.pixel_snap_scale
+}
+
+///|
+/// Optional render plane filter (`None` traverses all render planes).
+pub fn DisplayListConfig::plane(self : DisplayListConfig) -> Int32? {
+  self.plane
 }
 
 ///|
@@ -308,14 +326,15 @@ pub fn BuildStats::zero() -> BuildStats {
 }
 
 ///|
-/// Number of scene nodes that passed visibility and damage-rect gating.
+/// Number of scene nodes that passed render-plane, visibility, and damage-rect
+/// gating.
 pub fn BuildStats::visited_nodes(self : BuildStats) -> Int32 {
   self.visited_nodes
 }
 
 ///|
-/// Number of subtrees pruned by visibility, opacity, damage-rect, singular
-/// transform, or empty-clip gating.
+/// Number of subtrees pruned by render-plane, visibility, opacity, damage-rect,
+/// singular transform, or empty-clip gating.
 pub fn BuildStats::culled_subtrees(self : BuildStats) -> Int32 {
   self.culled_subtrees
 }
