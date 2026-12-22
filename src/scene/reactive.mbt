@@ -11,6 +11,7 @@ fn get_value_binding(
     ScrollOffset => slot.bind_scroll_offset
     Visible => slot.bind_visible
     ZIndex => slot.bind_z_index
+    Plane => slot.bind_plane
   }
 }
 
@@ -28,6 +29,7 @@ fn set_value_binding(
     ScrollOffset => slot.bind_scroll_offset = binding
     Visible => slot.bind_visible = binding
     ZIndex => slot.bind_z_index = binding
+    Plane => slot.bind_plane = binding
   }
 }
 
@@ -86,6 +88,10 @@ fn SceneGraph::collect_slot_bindings_for_teardown(
   let b_z = slot.bind_z_index
   slot.bind_z_index = None
   self.collect_value_binding_for_teardown(b_z, effects, scopes)
+
+  let b_plane = slot.bind_plane
+  slot.bind_plane = None
+  self.collect_value_binding_for_teardown(b_plane, effects, scopes)
 
   match slot.bind_children {
     None => ()
@@ -443,6 +449,28 @@ pub fn SceneGraph::unbind_z_index(
 }
 
 ///|
+/// Reactively binds `id`'s render plane override (`Int32?`) to a trackable
+/// getter closure.
+pub fn SceneGraph::bind_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  getter : () -> Int32?,
+  scheduler? : &@delta_core.Scheduler,
+  scope? : @delta_core.OwnerScope,
+) -> Bool {
+  self.bind_value(id, Plane, scheduler, scope, getter, SceneGraph::set_plane)
+}
+
+///|
+/// Unbinds `id`'s reactive render plane binding if present.
+pub fn SceneGraph::unbind_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Bool {
+  self.unbind_value(id, Plane)
+}
+
+///|
 fn SceneGraph::detach_list_binding_from_slot(
   self : SceneGraph,
   slot : NodeSlot,
@@ -529,6 +557,7 @@ fn SceneGraph::detach_all_children(
   pslot.children.clear()
   pslot.children_epoch = pslot.children_epoch + 1
   self.enqueue_subtree_shrink(parent)
+  self.enqueue_subtree_planes(parent)
 }
 
 ///|

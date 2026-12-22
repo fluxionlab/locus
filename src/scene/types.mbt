@@ -1,4 +1,12 @@
 ///|
+/// Default base rendering plane (`0`), inherited by `root()` and all nodes
+/// without an explicit plane override.
+pub const BASE_PLANE : Int32 = 0
+
+///|
+const PLANE_MASK_OVERFLOW : UInt64 = 1UL << 63
+
+///|
 const DIRTY_NONE : Int32 = 0
 
 ///|
@@ -29,11 +37,44 @@ const DIRTY_SUBTREE_BOUNDS : Int32 = 1 << 7
 const DIRTY_SUBTREE_SHRINK : Int32 = 1 << 8
 
 ///|
+const DIRTY_PLANE : Int32 = 1 << 9
+
+///|
+const DIRTY_SUBTREE_PLANES : Int32 = 1 << 10
+
+///|
 const DIRTY_KINEMATIC_MASK : Int32 = DIRTY_TRANSFORM |
   DIRTY_CHILDREN_TRANSFORM |
   DIRTY_CLIP |
   DIRTY_VISIBLE |
-  DIRTY_VISUAL
+  DIRTY_VISUAL |
+  DIRTY_PLANE
+
+///|
+fn plane_bit(plane : Int32) -> UInt64 {
+  if plane >= 0 && plane < 63 {
+    1UL << plane
+  } else {
+    PLANE_MASK_OVERFLOW
+  }
+}
+
+///|
+fn single_non_overflow_plane(mask : UInt64) -> Int32? {
+  if mask == 0UL || (mask & PLANE_MASK_OVERFLOW) != 0UL {
+    return None
+  }
+  if (mask & (mask - 1UL)) != 0UL {
+    return None
+  }
+  let mut p : Int32 = 0
+  let mut m = mask
+  while (m & 1UL) == 0UL {
+    m = m >> 1
+    p = p + 1
+  }
+  Some(p)
+}
 
 ///|
 /// Retained-mode leak diagnostics for `SceneGraph`.
@@ -92,6 +133,7 @@ priv enum ValueBindingKind {
   ScrollOffset
   Visible
   ZIndex
+  Plane
 }
 
 ///|
@@ -122,6 +164,10 @@ priv struct NodeSlot {
   mut scroll_offset : @math.Vec2
   mut visible : Bool
   mut z_index : Int32
+  mut plane_override : Int32?
+  mut effective_plane : Int32
+  mut committed_plane : Int32
+  mut subtree_plane_mask : UInt64
   mut world_self : @math.Transform2D
   mut world_children : @math.Transform2D
   mut effective_visible : Bool
@@ -144,6 +190,7 @@ priv struct NodeSlot {
   mut bind_scroll_offset : ValueBindingSlot?
   mut bind_visible : ValueBindingSlot?
   mut bind_z_index : ValueBindingSlot?
+  mut bind_plane : ValueBindingSlot?
   mut bind_children : ListBindingSlot?
 }
 
@@ -156,9 +203,14 @@ fn NodeSlot::new(
   scroll_offset : @math.Vec2,
   visible : Bool,
   z_index : Int32,
+  plane_override : Int32?,
   effective_visible : Bool,
   synced : Bool,
 ) -> NodeSlot {
+  let init_plane = match plane_override {
+    Some(p) => p
+    None => BASE_PLANE
+  }
   {
     parent: @math.SceneNodeId::none(),
     children: [],
@@ -172,6 +224,10 @@ fn NodeSlot::new(
     scroll_offset,
     visible,
     z_index,
+    plane_override,
+    effective_plane: init_plane,
+    committed_plane: init_plane,
+    subtree_plane_mask: plane_bit(init_plane),
     world_self: @math.Transform2D::identity(),
     world_children: @math.Transform2D::identity(),
     effective_visible,
@@ -194,6 +250,7 @@ fn NodeSlot::new(
     bind_scroll_offset: None,
     bind_visible: None,
     bind_z_index: None,
+    bind_plane: None,
     bind_children: None,
   }
 }
@@ -210,9 +267,13 @@ pub struct SceneGraph {
   priv arena : @math.GenArena[NodeSlot]
   priv root_id : @math.SceneNodeId
   priv spatial : @spatial.SpatialIndex
-  priv damage : @spatial.DamageTracker
+  priv damage_config : @spatial.DamageConfig
+  priv plane_damages : Map[Int32, @spatial.DamageTracker]
+  priv mut full_viewport_all_planes : Bool
   priv mut dirty_nodes : Array[@math.SceneNodeId]
   priv mut dirty_subtree_bounds_ancestors : Array[@math.SceneNodeId]
+  priv mut dirty_subtree_planes_ancestors : Array[@math.SceneNodeId]
+  priv mut dirty_plane_count : Int32
   priv mut pending_detached : Array[@math.SceneNodeId]
   priv mut last_recomputed_nodes : Int32
   priv mut active_value_bindings : Int32

@@ -14,13 +14,14 @@ pub fn SceneGraph::new(
     @math.Vec2::zero(),
     true,
     0,
+    None,
     true,
     true,
   )
   let root_id = arena.alloc(root_slot)
-  let damage = match damage_config {
-    Some(cfg) => @spatial.DamageTracker::new(config=cfg)
-    None => @spatial.DamageTracker::new()
+  let resolved_damage_config = match damage_config {
+    Some(cfg) => cfg
+    None => @spatial.DamageConfig::default()
   }
   {
     rt,
@@ -29,9 +30,13 @@ pub fn SceneGraph::new(
     arena,
     root_id,
     spatial: @spatial.SpatialIndex::new(),
-    damage,
+    damage_config: resolved_damage_config,
+    plane_damages: Map([]),
+    full_viewport_all_planes: false,
     dirty_nodes: [],
     dirty_subtree_bounds_ancestors: [],
+    dirty_subtree_planes_ancestors: [],
+    dirty_plane_count: 0,
     pending_detached: [],
     last_recomputed_nodes: 0,
     active_value_bindings: 0,
@@ -116,6 +121,13 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
       root_slot.first_baseline = None
       root_slot.rendered_world_aabb = @math.Rect::empty()
       root_slot.subtree_world_aabb = @math.Rect::empty()
+      let root_eff = match root_slot.plane_override {
+        Some(p) => p
+        None => BASE_PLANE
+      }
+      root_slot.effective_plane = root_eff
+      root_slot.committed_plane = root_eff
+      root_slot.subtree_plane_mask = plane_bit(root_eff)
       root_slot.dirty_flags = DIRTY_NONE
       root_slot.in_dirty_queue = false
       root_slot.in_pending_detached = false
@@ -134,9 +146,12 @@ pub fn SceneGraph::dispose(self : SceneGraph) -> Unit {
   }
   self.dirty_nodes = []
   self.dirty_subtree_bounds_ancestors = []
+  self.dirty_subtree_planes_ancestors = []
+  self.dirty_plane_count = 0
   self.pending_detached = []
   self.spatial.clear()
-  self.damage.clear()
+  self.plane_damages.clear()
+  self.full_viewport_all_planes = false
   self.last_recomputed_nodes = 0
 }
 
@@ -178,6 +193,7 @@ pub fn SceneGraph::create_node(
   scroll_offset~ : @math.Vec2 = @math.Vec2::zero(),
   visible~ : Bool = true,
   z_index~ : Int32 = 0,
+  plane~ : Int32? = None,
   scope? : @delta_core.OwnerScope,
 ) -> @math.SceneNodeId {
   let (scope_ok, node_scope) = self.resolve_child_scope(scope)
@@ -186,7 +202,7 @@ pub fn SceneGraph::create_node(
   }
   let slot = NodeSlot::new(
     visual, rect, local_transform, transform_origin, scroll_offset, visible, z_index,
-    false, false,
+    plane, false, false,
   )
   let id = self.arena.alloc(slot)
   match node_scope {
@@ -223,6 +239,7 @@ pub fn SceneGraph::remove_node(
         ignore(remove_child_id_from_array(pslot.children, id))
         pslot.children_epoch = pslot.children_epoch + 1
         self.enqueue_subtree_shrink(parent_id)
+        self.enqueue_subtree_planes(parent_id)
       }
       None => ()
     }
@@ -239,7 +256,13 @@ pub fn SceneGraph::remove_node(
           None => ()
           Some(slot) => {
             if !slot.rendered_world_aabb.is_empty() {
-              self.damage.record_removal(slot.rendered_world_aabb)
+              self.record_plane_removal(
+                slot.committed_plane,
+                slot.rendered_world_aabb,
+              )
+            }
+            if (slot.dirty_flags & DIRTY_PLANE) != 0 {
+              self.dirty_plane_count = self.dirty_plane_count - 1
             }
             ignore(self.spatial.remove(cur))
             self.release_shaped_text(slot)
@@ -392,6 +415,7 @@ pub fn SceneGraph::insert_child(
         ignore(remove_child_id_from_array(old_pslot.children, child))
         old_pslot.children_epoch = old_pslot.children_epoch + 1
         self.enqueue_subtree_shrink(old_parent)
+        self.enqueue_subtree_planes(old_parent)
       }
       None => ()
     }
@@ -401,6 +425,10 @@ pub fn SceneGraph::insert_child(
   pslot.children.insert(target, child)
   pslot.children_epoch = pslot.children_epoch + 1
   cslot.parent = parent
+  let new_child_eff = self.live_effective_plane_unchecked(child)
+  let added_mask = cslot.subtree_plane_mask | plane_bit(new_child_eff)
+  cslot.subtree_plane_mask = added_mask
+  self.or_plane_mask_up(parent, added_mask)
   if old_parent.is_valid() && !self.is_in_root_tree(parent) {
     if !cslot.in_pending_detached {
       cslot.in_pending_detached = true
@@ -409,9 +437,10 @@ pub fn SceneGraph::insert_child(
   }
   self.mark_dirty(
     child,
-    DIRTY_TRANSFORM | DIRTY_CLIP | DIRTY_VISIBLE | DIRTY_ORDER,
+    DIRTY_TRANSFORM | DIRTY_CLIP | DIRTY_VISIBLE | DIRTY_ORDER | DIRTY_PLANE,
   )
   self.enqueue_subtree_shrink(parent)
+  self.enqueue_subtree_planes(parent)
   true
 }
 
@@ -443,6 +472,7 @@ pub fn SceneGraph::remove_child(
   pslot.children_epoch = pslot.children_epoch + 1
   cslot.parent = @math.SceneNodeId::none()
   self.enqueue_subtree_shrink(parent)
+  self.enqueue_subtree_planes(parent)
   if !cslot.in_pending_detached {
     cslot.in_pending_detached = true
     self.pending_detached.push(child)
@@ -785,6 +815,30 @@ pub fn SceneGraph::set_z_index(
 }
 
 ///|
+/// Updates `id`'s render plane override (`Some(p)` assigns `id` and inheriting
+/// descendants to plane `p`; `None` inherits from `parent(id)` or falls back
+/// to `BASE_PLANE` at `root()`). Short-circuits on equality.
+pub fn SceneGraph::set_plane(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+  plane : Int32?,
+) -> Bool {
+  let slot = match self.writable_slot(id) {
+    None => return false
+    Some(s) => s
+  }
+  if slot.plane_override == plane {
+    return true
+  }
+  slot.plane_override = plane
+  let new_eff = self.live_effective_plane_unchecked(id)
+  self.or_plane_mask_up(id, plane_bit(new_eff))
+  self.mark_dirty(id, DIRTY_PLANE)
+  self.enqueue_subtree_planes(id)
+  true
+}
+
+///|
 /// Returns `id`'s current `NodeVisual`, or `None` if `id` is invalid.
 pub fn SceneGraph::visual(
   self : SceneGraph,
@@ -878,4 +932,17 @@ pub fn SceneGraph::visible(self : SceneGraph, id : @math.SceneNodeId) -> Bool? {
 /// Returns `id`'s stacking `z_index`, or `None` if invalid.
 pub fn SceneGraph::z_index(self : SceneGraph, id : @math.SceneNodeId) -> Int32? {
   self.arena.get(id).map(slot => slot.z_index)
+}
+
+///|
+/// Returns `id`'s explicit render plane override (`Some(p)` if overridden,
+/// `None` if inheriting or if `id` is invalid).
+pub fn SceneGraph::plane_override(
+  self : SceneGraph,
+  id : @math.SceneNodeId,
+) -> Int32? {
+  match self.arena.get(id) {
+    None => None
+    Some(slot) => slot.plane_override
+  }
 }
